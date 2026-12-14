@@ -32,10 +32,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Collect site files
         run: |
+          node tools/build-single.mjs
           mkdir -p _site
-          cp index.html _site/
+          cp index.html play.html _site/
           cp -r src _site/src
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

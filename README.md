@@ -1,11 +1,14 @@
 # Beam lab
 
+**New here? Start with [INSTRUCTIONS.md](INSTRUCTIONS.md)**: how to play, how to put it online, and how to switch on the scoreboard. To play straight away, double-click `play.html`.
+
 A puzzle game about 2D structures. Place supports and choose steel I-sections so beams and frames carry their loads within deflection and stress limits, using as little steel as possible. A live frame solver (stiffness method, Euler–Bernoulli elements) draws the deformed shape, bending moments and reactions.
 
 The site is plain HTML and JavaScript modules: no build step. The optional scoreboard is a Cloudflare Worker with a D1 database.
 
 ```
-index.html            page and styles
+index.html            page and styles (needs a web server)
+play.html             the whole game in one file, opens by double-click (built by tools/build-single.mjs)
 src/core.js           sections, levels and the solver; shared by the game and the Worker
 src/app.js            game interface
 src/board.js          scoreboard client

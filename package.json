@@ -7,7 +7,8 @@
     "dev:site": "npx --yes http-server -p 8080 -c-1 .",
     "db:local": "cd worker && wrangler d1 execute beamlab --local --file schema.sql",
     "dev:worker": "cd worker && wrangler dev --local --port 8787",
-    "deploy:worker": "cd worker && wrangler deploy"
+    "deploy:worker": "cd worker && wrangler deploy",
+    "build:single": "node tools/build-single.mjs"
   },
   "devDependencies": {
     "wrangler": "^3.114.17"

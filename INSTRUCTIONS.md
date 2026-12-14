@@ -1,0 +1,228 @@
+# Beam lab — instructions
+
+Beam lab is a puzzle game about 2D structures. In each level you place supports and choose steel sections so a beam or frame carries its loads without bending too much or yielding, using as little steel as you can.
+
+**Contents**
+
+1. [What's in this folder](#1-whats-in-this-folder)
+2. [Play it now](#2-play-it-now)
+3. [How to play](#3-how-to-play)
+4. [The engineering behind it](#4-the-engineering-behind-it)
+5. [Put the game online (GitHub Pages)](#5-put-the-game-online-github-pages)
+6. [Turn on the online scoreboard (Cloudflare)](#6-turn-on-the-online-scoreboard-cloudflare)
+7. [Change or add levels](#7-change-or-add-levels)
+8. [Troubleshooting](#8-troubleshooting)
+
+---
+
+## 1. What's in this folder
+
+| File or folder | What it is |
+|---|---|
+| `play.html` | The whole game in one file. Double-click it to play offline. No scoreboard. |
+| `index.html` + `src/` | The online version. Needs a web server (GitHub Pages, or the local server in section 8). |
+| `src/core.js` | Levels, steel sections and the structural solver. Shared by the game and the scoreboard. |
+| `src/config.js` | Where you put the scoreboard address once it exists. |
+| `worker/` | The scoreboard server (Cloudflare Worker) and its database layout. |
+| `test/` | Automatic checks: solver against textbook formulas, every level solvable for 3 stars. |
+| `.github/workflows/` | Automation: tests, publishing to GitHub Pages, deploying the scoreboard. This folder is hidden on Mac and Linux. |
+| `tools/build-single.mjs` | Rebuilds `play.html` from the source files. |
+| `README.md` | Short technical overview for developers. |
+
+## 2. Play it now
+
+Double-click **`play.html`**. It opens in your browser and works without internet, except for the font, which falls back to your system font.
+
+Don't double-click `index.html`: browsers block its scripts when opened from a file, so you'd see an empty page. `index.html` is for the online version.
+
+## 3. How to play
+
+### The goal
+
+Each level shows a structure with loads (orange arrows). Make it **pass** both checks:
+
+- **Deflection**: the largest movement anywhere must stay under the level's limit (for example 24 mm).
+- **Stress**: the largest stress anywhere must stay under 235 MPa, the yield stress of S235 steel.
+
+Passing earns one star. A low **cost** earns two or three stars. Cost = steel mass in kg + the price of the supports. The results card tells you the cost you need for the next star.
+
+### Controls
+
+| To do this | Do this |
+|---|---|
+| Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. |
+| Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **green dot** on a section means the whole structure would pass with it. |
+| Build an optional member (Bridge level) | Tap a dashed member and give it a section. Choose None to remove it. |
+| Close the edit box | Tap the ×, tap empty space, or press Esc. |
+| Undo / start over | **Undo** (or Ctrl/Cmd+Z) and **Reset level**. Reset can be undone. |
+| Show more | Toggle **Deformed**, **Moments** (bending moment diagram) and **Reactions** above the drawing. |
+
+**Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
+
+### Reading the drawing
+
+- The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor.
+- **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it has yielded.
+- **Thickness** shows section size.
+- The **blue ring** marks the largest deflection (δ). The **diamond** marks the highest stress (σ).
+- The **status strip** above the drawing shows pass or fail, stars and cost. A **Next** button appears when you pass.
+
+### Supports
+
+| Support | Holds | Cost |
+|---|---|---|
+| Roller | vertical movement | 50 |
+| Pin | vertical and horizontal movement | 80 |
+| Fixed | movement in both directions and rotation | 150 |
+
+A structure needs at least three independent restraints that stop it sliding and rotating. If it can still move freely, the game says **Mechanism**.
+
+### Levels
+
+| Level | Idea it teaches |
+|---|---|
+| Simple span | Statics: a body in a plane needs three restraints. Deflection PL³/48EI. |
+| Balcony | Cantilevers: the root carries the largest moment, the tip almost none. |
+| Continuous beam | Intermediate supports cut moments and deflections dramatically. |
+| Portal frame | Sway: pinned versus fixed bases, and rigid corner joints. |
+| Bridge | Frame action versus truss action: diagonals carry shear by axial force. |
+| Sandbox | Free build: add nodes and members, set supports and loads. |
+
+**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit). In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
+
+Your stars are saved in your browser too. Clearing browser data resets them.
+
+## 4. The engineering behind it
+
+- **Method:** 2D frame analysis by the direct stiffness method. Each member is a linear-elastic Euler–Bernoulli beam element with 3 degrees of freedom per node (two movements and a rotation). Joints are rigid.
+- **Distributed loads** use equivalent nodal loads. The bent shape inside a member combines the end movements with the exact fixed-end solution, so deflections are exact for the model.
+- **Stress** at each point = |N|/A + |M|/W, checked at 21 points along every member.
+- **Not included (yet):** self-weight, shear stress, buckling, second-order (P-Δ) effects, internal hinges.
+- **Material:** steel, E = 210 GPa, f<sub>y</sub> = 235 MPa.
+- **Units:** m, kN, kN/m, kNm, mm for deflection, MPa for stress.
+
+**Sections (IPE)**
+
+| Section | A (cm²) | I (cm⁴) | W (cm³) | Mass (kg/m) |
+|---|---|---|---|---|
+| IPE 100 | 10.3 | 171 | 34.2 | 8.1 |
+| IPE 140 | 16.4 | 541 | 77.3 | 12.9 |
+| IPE 200 | 28.5 | 1943 | 194 | 22.4 |
+| IPE 240 | 39.1 | 3892 | 324 | 30.7 |
+| IPE 300 | 53.8 | 8356 | 557 | 42.2 |
+| IPE 360 | 72.7 | 16270 | 904 | 57.1 |
+| IPE 400 | 84.5 | 23130 | 1156 | 66.3 |
+
+The automatic tests check the solver against textbook results: a simply supported beam with a central point load and with a distributed load, and a cantilever with a distributed load plus a tip load.
+
+## 5. Put the game online (GitHub Pages)
+
+You need a free GitHub account. Choose one way to get the files into a GitHub repository.
+
+**Option A — ask Claude to push it.** Connect GitHub to Claude, create an empty repository, and give Claude its name, for example `your-user/beam-lab`.
+
+**Option B — GitHub Desktop (no command line).**
+
+1. Install [GitHub Desktop](https://desktop.github.com/) and sign in.
+2. **File → Add local repository**, and choose this folder. It's already a git repository with one commit.
+3. Click **Publish repository**. Untick "Keep this code private" if you want free GitHub Pages.
+
+**Option C — command line.** Create an empty repository on github.com first, then:
+
+```sh
+cd beam-lab
+git remote add origin https://github.com/YOUR-USER/beam-lab.git
+git push -u origin main
+```
+
+Uploading through the github.com website is not recommended. It often skips the hidden `.github` folder that does the publishing.
+
+**Then switch on Pages:**
+
+1. On github.com, open the repository → **Settings → Pages**.
+2. Under **Source**, choose **GitHub Actions**.
+3. Open the **Actions** tab and wait for **Test and publish site** to show a green tick (about a minute). Run it again from that tab if it ran before you changed the setting.
+4. Your game is at `https://YOUR-USER.github.io/beam-lab/`. The offline copy is at `…/play.html`.
+
+Every time you push a change, the tests run and the site updates. If a test fails, the site is not updated.
+
+## 6. Turn on the online scoreboard (Cloudflare)
+
+The scoreboard needs a small server. Cloudflare's free plan is enough. You need [Node.js](https://nodejs.org/) (LTS version) installed. Run these commands in a terminal inside the `beam-lab` folder.
+
+1. **Install the tools** (once):
+   ```sh
+   npm install
+   ```
+2. **Log in to Cloudflare.** A browser window opens; create a free account if needed:
+   ```sh
+   npx wrangler login
+   ```
+3. **Create the database:**
+   ```sh
+   npx wrangler d1 create beamlab
+   ```
+   It prints a `database_id`. Open `worker/wrangler.toml` and paste it over the zeros.
+4. **Create the tables:**
+   ```sh
+   cd worker
+   npx wrangler d1 execute beamlab --remote --file schema.sql
+   ```
+5. **Set a secret salt.** It's used to hide players' IP addresses. Type any long random text when asked:
+   ```sh
+   npx wrangler secret put SALT
+   ```
+6. **Allow only your site.** In `worker/wrangler.toml`, change `ALLOWED_ORIGINS = "*"` to `ALLOWED_ORIGINS = "https://YOUR-USER.github.io"`.
+7. **Deploy the server:**
+   ```sh
+   npx wrangler deploy
+   ```
+   It prints an address like `https://beam-lab-scores.YOUR-NAME.workers.dev`. Open that address followed by `/api/health` in a browser; you should see `{"ok":true,...}`.
+8. **Connect the game to it.** In `src/config.js`, set:
+   ```js
+   export const API = 'https://beam-lab-scores.YOUR-NAME.workers.dev';
+   ```
+   Commit and push. Once the site updates, a **Scoreboard** panel appears under the results.
+
+**Optional — redeploy the server automatically.** On github.com, go to **Settings → Secrets and variables → Actions** and add two secrets:
+
+- `CLOUDFLARE_ACCOUNT_ID`: from the Cloudflare dashboard, right-hand column.
+- `CLOUDFLARE_API_TOKEN`: create it in Cloudflare under *My Profile → API Tokens* using the "Edit Cloudflare Workers" template, plus D1 edit permission.
+
+After that, the server redeploys whenever `src/core.js` or `worker/` changes.
+
+### How the scoreboard works for players
+
+- Players type a nickname in the Scoreboard panel. When they pass a level with a new personal best cost, their design is posted automatically about a second later.
+- **This level** ranks the lowest cost; ties go to whoever got there first. **Overall** gives each level 1000 × (best cost anyone posted ÷ your cost), added up.
+- The game sends the design, not the score. The server re-runs the solver and rejects anything that doesn't pass or that the level doesn't allow. Players can't type in a fake score.
+- Each player is tied to a random key saved in their browser. On a different browser or device they start a new entry.
+
+## 7. Change or add levels
+
+Levels are in the `LV` list in `src/core.js`. Each level has:
+
+- `nodes`: `[x, y, canHaveSupport, Fx, Fy]` in m and kN.
+- `members`: `[nodeA, nodeB, distributedLoad, optional]` in kN/m, acting downward.
+- `limit`: deflection limit in mm.
+- `stars`: `[cost for 3 stars, cost for 2 stars]`.
+- `brief` and `concept`: the text shown in the side panel.
+
+After any change:
+
+1. **Increase that level's `v`** (version). The scoreboard then starts a fresh table for it, and old designs can't be posted to the changed level.
+2. For a new level, add a known 3-star design to `test/core.test.js` and run `npm test`.
+3. Rebuild the offline file: `npm run build:single`. The online site builds its own copy automatically.
+
+## 8. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Empty page when opening `index.html` | Open `play.html` instead, or run a local server: `npm run dev:site`, then go to http://localhost:8080 |
+| No Scoreboard panel online | `API` in `src/config.js` is empty, or the site hasn't updated yet. Check the Actions tab. |
+| "Scoreboard unavailable" | The server address is wrong, or `ALLOWED_ORIGINS` doesn't match your site address exactly (no trailing slash). |
+| "Level has changed, reload the game" | The page in the browser is older than the server. Reload. |
+| "Too many submissions" | More than 30 posts in a minute from one network. Wait a minute. |
+| Actions shows a red cross | Open it to see which test failed. The site keeps the last good version. |
+| Pages shows 404 | Settings → Pages → Source must be **GitHub Actions**. Then re-run the workflow. |
+| Stars disappeared | They're stored in the browser. Clearing site data or using a private window resets them. |
