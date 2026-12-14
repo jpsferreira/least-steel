@@ -1,13 +1,16 @@
 // Beam lab game UI. The solver and levels live in core.js; the scoreboard client in board.js.
-import {E,FY,SECS,SUPS,RES,SUPC,LV,build,solve,grade,designOf} from './core.js';
+import {E,FY,SECS,SUPS,RES,SUPC,LV,build,solve,grade,designOf,at,applyDesign} from './core.js';
+import {BEST} from './best-designs.js';
 import * as board from './board.js';
 const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop'),stage=$('stage');
 const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
-const best=store.get('best')||{};
-let li=store.get('level')||0;if(!(li>=0&&li<LV.length))li=0;
-let models=LV.map(build),hist=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,amp=1,anim=0,wasPass=false;
-const vw={def:true,bmd:false,rxn:false};
-const sb=store.get('sandbox');if(sb&&sb.nodes)models[5]=sb;
+// progress is keyed by level id, so adding or reordering levels never mixes up saved stars
+const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
+let li=Math.max(0,LV.findIndex(l=>l.id===store.get('levelId')));
+let models=LV.map(build),hist=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
+const vw={def:true,dia:'',rxn:false,cmp:false};
+const SBX=LV.findIndex(l=>l.sandbox);
+const sb=store.get('sandbox');if(sb&&sb.nodes&&SBX>=0)models[SBX]=sb;
 const md=()=>models[li],lv=()=>LV[li];
 const DIMS=[[100,55],[140,73],[200,100],[240,120],[300,150],[360,170],[400,180]];
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
@@ -17,11 +20,11 @@ function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
 function changed(animate=true){
  res=solve(md());
  const g=grade(res,lv());
- if(g.st>(best[li]||0)){best[li]=g.st;store.set('best',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`)}
+ const id=lv().id;if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`);if(g.st===3&&BEST[id]&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
  else if(g.pass&&!wasPass&&!lv().sandbox)toast('It holds');
  wasPass=g.pass;
  if(lv().sandbox)store.set('sandbox',md());
- renderNav();renderPanel(g);renderHud(g);board.changed(lv(),g,md(),res);
+ renderNav();renderPanel(g);renderHud(g);renderCoach(g);renderTools();renderCmp();board.changed(lv(),g,md(),res);
  if(animate&&!reduce.matches){
   const t0=performance.now();cancelAnimationFrame(anim);
   const step=now=>{const t=Math.min(1,(now-t0)/650);amp=t>=1?1:1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);draw();if(t<1)anim=requestAnimationFrame(step)};
@@ -30,11 +33,11 @@ function changed(animate=true){
  renderPop();
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
-function goLevel(i){li=i;store.set('level',li);sel=null;pend=null;tool='select';wasPass=grade(solve(md()),lv()).pass;renderTools();board.show(lv());changed();
+function goLevel(i){li=i;store.set('levelId',LV[i].id);vw.cmp=false;sel=null;pend=null;tool='select';wasPass=grade(solve(md()),lv()).pass;renderTools();board.show(lv());changed();
  const b=$('levels').children[i];if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
 
 function renderNav(){
- $('levels').innerHTML=LV.map((L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[i]?'':'off'}">${best[i]?'★'.repeat(best[i])+'☆'.repeat(3-best[i]):'Not solved'}</small>`}</button>`).join('');
+ $('levels').innerHTML=LV.map((L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`).join('');
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
@@ -47,14 +50,16 @@ function mname(b){
  if(Math.abs(B.x-A.x)<1e-9)return `vertical member at x ${f(A.x)} m`;
  return `diagonal (${f(A.x)}, ${f(A.y)})–(${f(B.x)}, ${f(B.y)})`;
 }
-function cname(el,k){return k==='b'?`buckling ${el.checks.b.axis==='z'?'out of plane (weak axis)':'in plane (strong axis)'}`:k==='v'?'shear':'bending and axial stress'}
+// the buckling check includes the bending term; call it buckling only when compression is a real share of it
+const axialShare=el=>el.checks.b.ua/el.checks.b.u;
+function cname(el,k){return k==='b'?(axialShare(el)<0.25?'bending with some compression (buckling check)':`buckling ${el.checks.b.axis==='z'?'out of plane (weak axis)':'in plane (strong axis)'}`):k==='v'?'shear':'bending and axial stress'}
 const pct=u=>Math.round(u*100)+'%';
 function verdict(){
  const r=res,L=lv();
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
  if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
  if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints.','var(--acc)'];
- if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)} at ${pct(el.umax)}. ${g.kind==='b'?'A stockier section, or less compression, keeps it from buckling.':'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc)']}
+ if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)} at ${pct(el.umax)}. ${g.kind==='b'&&axialShare(el)>=0.25?'A stockier section, or less compression, keeps it from buckling.':'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc)']}
  if(r.dmax>L.limit)return ['Too flexible',`It sags ${r.dmax.toFixed(1)} mm. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc)'];
  return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':'Now trim steel where members are blue to earn stars.','var(--ok)'];
 }
@@ -83,9 +88,39 @@ function renderHud(g){
 function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
+ const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&BEST[L.id];cb.hidden=!can;
+ if(can){const ok=(best[L.id]||0)>=3;cb.disabled=!ok;cb.textContent=ok?'Compare':'Compare (3★)';cb.title=ok?'Show the cheapest known design':'Earn 3 stars to compare with the cheapest known design';cb.setAttribute('aria-pressed',vw.cmp&&ok)}
  $('hint').textContent=sbx?{select:'Tap to edit',node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'Tap a node or member to edit';
 }
 
+function renderProbe(){
+ const e=document.getElementById('probe');if(!e)return;
+ const m=md(),b=sel&&sel.t==='m'&&m.members[sel.i],el=b&&res.els&&res.els.find(x=>x.m===b);
+ if(!el||sel.p==null){e.innerHTML='<span class="ph">Tap or drag along the member to read values at any point.</span>';return}
+ const q=at(el,sel.p),A=m.nodes[b.a],f=v=>+v.toFixed(2);
+ e.innerHTML=`<div class="pt">At ${q.X.toFixed(2)} m from (${f(A.x)}, ${f(A.y)})</div><div class="pv"><span>N <b>${Math.abs(q.N).toFixed(1)}</b> kN ${Math.abs(q.N)<0.05?'':q.N<0?'comp.':'tens.'}</span><span>V <b>${Math.abs(q.V).toFixed(1)}</b> kN</span><span>M <b>${Math.abs(q.M).toFixed(1)}</b> kNm</span><span>δ <b>${(Math.hypot(q.gx,q.gy)*1000).toFixed(1)}</b> mm</span></div>`;
+}
+function renderCoach(g){
+ const L=lv(),e=$('coach');coach=null;
+ if(!L.tut){e.hidden=true;return}
+ const m=md(),r=res;let step,t;
+ if(m.nodes[0].sup==='free'){step=1;t='Tap the left end of the beam (the dashed ring) and choose <b>Pin</b>.';coach={n:0}}
+ else if(m.nodes[1].sup==='free'){step=2;t='Now tap the right end and choose <b>Roller</b>. A pin plus a roller holds the beam without locking it.';coach={n:1}}
+ else if(r.mech){step=2;t='Two rollers let the beam slide sideways. Make one end a <b>Pin</b>.'}
+ else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded (${pct(r.umax)}).`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>green dot</b>.`;coach={m:0}}
+ else if(g.st<3){step=4;t='It holds! Lighter steel earns more stars: try the lightest section with a green dot, and cheaper supports.'}
+ else{step=4;t='Three stars. Press <b>Next</b> to start the real levels.'}
+ e.innerHTML=`<small>Step ${step} of 4</small> ${t}`;e.hidden=false;
+}
+function renderCmp(){
+ const e=$('cmp'),L=lv(),ref=BEST[L.id];
+ if(!vw.cmp||!ref){e.hidden=true;return}
+ const m=md(),rc=solve(applyDesign(L,ref)).cost,d=[];
+ m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(rs!==p.sup)d.push(`Node (${p.x}, ${p.y}): <b>${rs[0].toUpperCase()+rs.slice(1)}</b> (yours ${p.sup})`)});
+ m.members.forEach((b,i)=>{const rs=ref.sec[i];if(rs!==b.sec)d.push(`${mname(b)[0].toUpperCase()+mname(b).slice(1)}: <b>${rs<0?'none':SECS[rs].n}</b> (yours ${b.sec<0?'none':SECS[b.sec].n})`)});
+ e.innerHTML=`<b>Cheapest known design: ${rc}</b> (yours ${res.cost}). ${d.length?'Shown in green on the drawing. Differences:':'Yours matches it.'}${d.length?`<ul>${d.slice(0,8).map(x=>`<li>${x}</li>`).join('')}</ul>${d.length>8?`<span>and ${d.length-8} more</span>`:''}`:''}`;
+ e.hidden=false;
+}
 // icons
 function supIcon(s){
  const k='currentColor';let g='';
@@ -147,6 +182,12 @@ function draw(){
   if(b.sec<0&&m.members.indexOf(b)===(sel&&sel.t==='m'?sel.i:-1))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="14" stroke-linecap="round"/>`;
   if(b.sec<0)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 6" opacity=".75"/>`;
   else if(a)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--line)" stroke-width="2"/>`});
+ if(vw.cmp&&BEST[L.id]){const ref=BEST[L.id];
+  m.members.forEach((b,i)=>{const rs=ref.sec[i];if(rs==null||rs<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];
+   o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--ok)" stroke-opacity=".28" stroke-width="${11+rs*1.6}" stroke-linecap="round"/>`;
+   if(rs!==b.sec){const vert=Math.abs(B.x-A.x)<1e-9;o+=label(v.X((A.x+B.x)/2)+(vert?-14:0),v.Y((A.y+B.y)/2)+(vert?4:22),SECS[rs].n,'var(--ok)',vert?'end':'middle')}});
+  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(!rs||rs==='free'||rs===p.sup)return;o+=`<g style="--ink:var(--ok)" opacity=".75">${supportSvg({...p,sup:rs},i,v.X(p.x),v.Y(p.y))}</g>`});
+ }
  m.members.forEach(b=>{if(!b.q)return;const A=m.nodes[b.a],B=m.nodes[b.b];const x1=v.X(A.x),y1=v.Y(A.y),x2=v.X(B.x),y2=v.Y(B.y),len=Math.hypot(x2-x1,y2-y1),n=Math.max(2,Math.round(len/26)),hh=26;
   o+=`<line x1="${x1}" y1="${y1-hh-8}" x2="${x2}" y2="${y2-hh-8}" stroke="var(--acc)" stroke-width="1.5"/>`;
   for(let j=0;j<=n;j++){const t=j/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;o+=arrow(x,y-hh-8,x,y-6,'var(--acc)',1.4)}
@@ -161,13 +202,21 @@ function draw(){
   if(idx===selM)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
   o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="${r&&r.mech&&hasSup()?'var(--acc)':'var(--ink)'}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" ${r&&r.mech&&hasSup()?'stroke-dasharray="8 5"':''}/>`});
  $('keyM').textContent='';
- if(vw.bmd&&r&&r.els&&r.els.length&&r.mmax>1e-6){const ks=42/r.mmax;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
-  const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
-  const off=el.pts.map((p,j)=>{const d=-p.M*ks;return [base[j][0]-s*d,base[j][1]-c*d]});
-  o+=`<path d="M${base[0][0]},${base[0][1]}L${off.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}L${base[20][0]},${base[20][1]}Z" fill="var(--blue)" fill-opacity=".13" stroke="var(--blue)" stroke-width="1.2"/>`;
-  let jm=0;el.pts.forEach((p,j)=>{if(Math.abs(p.M)>Math.abs(el.pts[jm].M))jm=j});
-  if(Math.abs(el.pts[jm].M)>r.mmax*.15)o+=label(off[jm][0],off[jm][1]+(el.pts[jm].M>0?16:-6),Math.abs(el.pts[jm].M).toFixed(1),'var(--blue)','middle');
- });$('keyM').innerHTML='<span style="color:var(--blue)">Moments in kNm, drawn on the tension side</span>'}
+ if(vw.dia&&r&&r.els&&r.els.length){
+  const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--blue)">tension</b>, <b style="color:var(--acc)">compression</b>'},V:{f:p=>p.V,s:1,t:'<span style="color:var(--vio)">Shear force V, kN</span>'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--blue)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
+  let mx=0;r.els.forEach(el=>el.pts.forEach(p=>mx=Math.max(mx,Math.abs(D.f(p)))));
+  if(mx>1e-6){const ks=42/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
+   const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
+   const off=el.pts.map((p,j)=>{const d=D.s*D.f(p)*ks;return [base[j][0]-s*d,base[j][1]-c*d]});
+   const col=vw.dia==='N'?(el.pts[10].N>=0?'var(--blue)':'var(--acc)'):vw.dia==='V'?'var(--vio)':'var(--blue)';
+   o+=`<path d="M${base[0][0]},${base[0][1]}L${off.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}L${base[20][0]},${base[20][1]}Z" fill="${col}" fill-opacity=".13" stroke="${col}" stroke-width="1.2"/>`;
+   let jm=0;el.pts.forEach((p,j)=>{if(Math.abs(D.f(p))>Math.abs(D.f(el.pts[jm])))jm=j});
+   const val=D.f(el.pts[jm]);
+   if(Math.abs(val)>mx*.12){const dx=off[jm][0]-base[jm][0],dy=off[jm][1]-base[jm][1],l=Math.hypot(dx,dy)||1;
+    o+=label(off[jm][0]+dx/l*14,off[jm][1]+dy/l*14+4,vw.dia==='N'?(val<0?'−':'')+Math.abs(val).toFixed(1):Math.abs(val).toFixed(1),col,'middle')}
+  })}
+  $('keyM').innerHTML=mx>1e-6?D.t:'This diagram is zero everywhere'}
+ lastPts={};if(r&&r.els)r.els.forEach(el=>{lastPts[m.members.indexOf(el.m)]=el.pts.map((p,j)=>epos(el,j))});
  m.members.forEach((b,i)=>{const A=m.nodes[b.a],B=m.nodes[b.b],el=a&&r.els&&r.els.find(e=>e.m===b);
   o+=`<line class="hit" data-m="${i}" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="transparent" stroke-width="${el?14:24}" stroke-linecap="round"/>`;
   if(el)o+=`<polyline class="hit" data-m="${i}" points="${el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`});
@@ -186,9 +235,9 @@ function draw(){
  // peak markers
  if(ok&&amp>.98){
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
-  o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.bmd?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc)':'var(--ink)',gl={cs:'Stress',v:'Shear',b:'Buckling'}[r.gov.kind];
-  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.bmd?'':label(sx-13,sy-12,`${gl} ${pct(r.umax)}`,sc,'end'));
+  o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
+  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)<0.25?'Bending':'Buckling'):{cs:'Stress',v:'Shear'}[r.gov.kind];
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,`${gl} ${pct(r.umax)}`,sc,'end'));
  }
  if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
@@ -196,6 +245,13 @@ function draw(){
   if(Math.abs(q.m)>.05)lab.push(`M ${Math.abs(q.m).toFixed(1)} kNm`);
   lab.forEach((t,j)=>o+=label(rt?x-10:x+10,y+96+j*17,t,col,rt?'end':'start'));
  });
+ // probe marker
+ if(sel&&sel.t==='m'&&sel.p!=null&&r&&r.els){const b=m.members[sel.i],el=b&&r.els.find(e=>e.m===b);
+  if(el){const A=m.nodes[b.a],B=m.nodes[b.b],q=at(el,sel.p),x=v.X(A.x+(B.x-A.x)*sel.p+q.gx*a),y=v.Y(A.y+(B.y-A.y)*sel.p+q.gy*a);
+   o+=`<line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--blue)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`}}
+ // tutorial hint
+ if(coach&&coach.n!=null&&m.nodes[coach.n]){const [x,y]=np(coach.n);o+=`<circle class="pulse" cx="${x}" cy="${y}" r="15"/>`}
+ if(coach&&coach.m!=null&&m.members[coach.m]){const b=m.members[coach.m],A=m.nodes[b.a],B=m.nodes[b.b];o+=`<line class="pulseL" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}"/>`}
  // node hits last
  m.nodes.forEach((p,i)=>{const [x,y]=np(i);o+=`<circle class="hit" data-n="${i}" cx="${x}" cy="${y}" r="17" fill="transparent"/>`});
  svg.innerHTML=o;
@@ -216,16 +272,17 @@ function renderPop(){
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!res.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(solve(m),L).pass)fits.add(i)}b.sec=o}
   h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${pct(el.umax)} utilised · ${cname(el,el.gov)} governs`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  if(el)h+=`<div id="probe" class="probe"></div>`;
   if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
-   const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
-   h+=`<div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.Nc>1e-6?row('Buckling',c.b.u,`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis}, λ̄ ${c.b.lam.toFixed(2)}, ${c.b.Nc.toFixed(1)} kN compression`):`<div class="ck"><span>Buckling</span><span class="na">in tension, no buckling</span></div>`}</div>`}
+   const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
+   h+=`<div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.Nc>1e-6?row('Buckling',c.b.u,`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis}, <span class="ol">λ</span> ${c.b.lam.toFixed(2)}, ${c.b.Nc.toFixed(1)} kN compression`):`<div class="ck"><span>Buckling</span><span class="na">in tension, no buckling</span></div>`}</div>`}
   h+=`<div class="opts">`;
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small></button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}Arrow keys step lighter or heavier.</p>`;
   if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
  }
- pop.innerHTML=h;pop.classList.toggle('on',!!h);placePop();requestAnimationFrame(placePop);
+ pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();placePop();requestAnimationFrame(placePop);
  if(h&&getComputedStyle(pop).position==='static')pop.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
 }
 function placePop(){
@@ -240,7 +297,21 @@ function placePop(){
 }
 
 // events
+let drag=false,skipClick=false;
+// nearest point (0..1) along member i to a screen point, using the shape as last drawn
+function projP(i,px,py){const P=lastPts[i];if(!P)return null;let bd=1e9,bp=null;
+ for(let j=0;j<P.length-1;j++){const[x0,y0]=P[j],[x1,y1]=P[j+1],dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((px-x0)*dx+(py-y0)*dy)/l2)),d=Math.hypot(x0+u*dx-px,y0+u*dy-py);if(d<bd){bd=d;bp=(j+u)/(P.length-1)}}
+ return bp}
+svg.addEventListener('pointerdown',ev=>{
+ skipClick=false;const t=ev.target;if(lv().sandbox&&tool!=='select')return;if(t.dataset.m===undefined)return;
+ const i=+t.dataset.m,rc=svg.getBoundingClientRect(),p=projP(i,ev.clientX-rc.left,ev.clientY-rc.top),same=sel&&sel.t==='m'&&sel.i===i;
+ sel={t:'m',i,p};skipClick=true;drag=p!=null;
+ if(same)renderProbe();else renderPop();draw();
+});
+addEventListener('pointermove',ev=>{if(!drag||!sel||sel.t!=='m')return;const rc=svg.getBoundingClientRect(),p=projP(sel.i,ev.clientX-rc.left,ev.clientY-rc.top);if(p!=null){sel.p=p;renderProbe();draw()}});
+addEventListener('pointerup',()=>{drag=false;setTimeout(()=>{skipClick=false},0)});addEventListener('pointercancel',()=>{drag=false});
 svg.addEventListener('click',ev=>{
+ if(skipClick){skipClick=false;return}
  const t=ev.target,m=md(),L=lv(),n=t.dataset.n!==undefined?+t.dataset.n:null,mi=t.dataset.m!==undefined?+t.dataset.m:null;
  if(L.sandbox&&tool!=='select'){
   if(tool==='node'&&n===null&&mi===null){const rc=svg.getBoundingClientRect();
@@ -275,7 +346,10 @@ $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if
 $('next').addEventListener('click',()=>goLevel(li+1));
 $('hud').addEventListener('click',ev=>{if(ev.target.closest('[data-next]'))goLevel(li+1)});
 $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
-['def','bmd','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
+['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
+$('dia').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;vw.dia=vw.dia===b.dataset.d?'':b.dataset.d;
+ $('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===vw.dia));draw()});
+$('vCmp').addEventListener('click',()=>{if($('vCmp').disabled)return;vw.cmp=!vw.cmp;renderTools();renderCmp();draw()});
 function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
 $('undo').addEventListener('click',undo);
 $('reset').addEventListener('click',()=>{push();models[li]=build(LV[li]);sel=null;pend=null;changed();toast('Level reset (Undo restores it)')});

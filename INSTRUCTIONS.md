@@ -26,7 +26,9 @@ Beam lab is a puzzle game about 2D structures. In each level you place supports 
 | `worker/` | The scoreboard server (Cloudflare Worker) and its database layout. |
 | `test/` | Automatic checks: solver against textbook formulas, every level solvable for 3 stars. |
 | `.github/workflows/` | Automation: tests, publishing to GitHub Pages, deploying the scoreboard. This folder is hidden on Mac and Linux. |
+| `src/best-designs.js` | Cheapest known design per level (shown by **Compare**, checked by the tests). |
 | `tools/build-single.mjs` | Rebuilds `play.html` from the source files. |
+| `tools/tune.mjs` | Finds the cheapest design per level and sets star targets (section 7). |
 | `README.md` | Short technical overview for developers. |
 
 ## 2. Play it now
@@ -55,10 +57,12 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 |---|---|
 | Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. |
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **green dot** on a section means the whole structure would pass with it. |
+| Read values at any point | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
 | Build an optional member (Bridge level) | Tap a dashed member and give it a section. Choose None to remove it. |
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
 | Undo / start over | **Undo** (or Ctrl/Cmd+Z) and **Reset level**. Reset can be undone. |
-| Show more | Toggle **Deformed**, **Moments** (bending moment diagram) and **Reactions** above the drawing. |
+| Show more | Toggle **Deformed** and **Reactions** above the drawing. Under **Diagram**, choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
+| Compare with the best | After you earn 3 stars on a level, **Compare** unlocks. It draws the cheapest known design in green behind yours and lists every difference in the results card. |
 
 **Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
 
@@ -85,6 +89,7 @@ A structure needs at least three independent restraints that stop it sliding and
 
 | Level | Idea it teaches |
 |---|---|
+| Tutorial | Four guided steps: a pin, a roller, a section that passes, then trimming steel. Not on the scoreboard. |
 | Simple span | Statics: a body in a plane needs three restraints. Deflection PL³/48EI. |
 | Balcony | Cantilevers: the root carries the largest moment, the tip almost none. |
 | Continuous beam | Intermediate supports cut moments and deflections dramatically. Includes self-weight. |
@@ -241,7 +246,7 @@ After any change:
 
 1. **Recompute the star targets:** `npm run tune -- --write`. This searches for the cheapest passing design for each level and writes:
    - new `stars` into `src/core.js`;
-   - the reference designs into `test/best-designs.json`, which the tests use to prove every level can get 3 stars.
+   - the reference designs into `src/best-designs.js`. The tests use them to prove every level can get 3 stars, and the game shows them under **Compare**.
 
    Add `--tries=20000` for a longer search, or a level id to tune just one level, for example `npm run tune -- bridge`.
 2. **Increase that level's `v`** (version) if the game is already online. The scoreboard then starts a fresh table for it, and old designs can't be posted to the changed level.

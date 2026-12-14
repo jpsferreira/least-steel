@@ -1,18 +1,18 @@
 // Finds the cheapest passing design for each level and suggests star targets.
 //   npm run tune                 report only
-//   npm run tune -- --write      also update stars in src/core.js and test/best-designs.json
+//   npm run tune -- --write      also update stars in src/core.js and src/best-designs.js
 //   npm run tune -- bridge       one level only (add --tries=20000 for a longer search)
 // Search: random designs, then greedy improvement (lighter sections, cheaper supports) until stuck.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {LV, SECS, SUPS, build, solve, grade, designOf, applyDesign} from '../src/core.js';
+import {BEST} from '../src/best-designs.js';
 
 const args = process.argv.slice(2);
 const write = args.includes('--write');
 const tries = +(args.find(a => a.startsWith('--tries=')) || '=4000').split('=')[1];
 const only = args.filter(a => !a.startsWith('--'));
-const bestFile = new URL('../test/best-designs.json', import.meta.url);
-let known = {};
-try { known = JSON.parse(readFileSync(bestFile, 'utf8')); } catch {}
+const bestFile = new URL('../src/best-designs.js', import.meta.url);
+const known = {...BEST};
 
 let seed = 12345;
 const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -71,6 +71,7 @@ for (const L of LV) {
 }
 if (write) {
   writeFileSync(new URL('../src/core.js', import.meta.url), src);
-  writeFileSync(bestFile, '{\n' + Object.entries(known).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
-  console.log('Updated src/core.js stars and test/best-designs.json. If a level was already public, bump its v.');
+  const order = LV.map(l => l.id).filter(id => known[id]);
+  writeFileSync(bestFile, '// Cheapest known design per level, written by `npm run tune -- --write`.\n// The tests prove each level can earn 3 stars; the game shows it as "Compare" after you earn 3 stars.\nexport const BEST={\n' + order.map(id => ` ${id}:${JSON.stringify(known[id])}`).join(',\n') + '\n};\n');
+  console.log('Updated src/core.js stars and src/best-designs.js. If a level was already public, bump its v.');
 }

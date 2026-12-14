@@ -4,7 +4,7 @@
 // only if the design really passes.
 import {LV, applyDesign, solve, grade, points} from '../../src/core.js';
 
-const LEVELS = Object.fromEntries(LV.filter(l => !l.sandbox).map(l => [l.id, l]));
+const LEVELS = Object.fromEntries(LV.filter(l => !l.sandbox && !l.tut).map(l => [l.id, l]));
 const NAME = /^[\p{L}\p{N} _.\-]{2,16}$/u;
 // Short and deliberately incomplete: extend it, or swap in a proper filter, as needed.
 const BLOCKED = ['admin', 'moderator', 'fuck', 'shit', 'nigg', 'fag', 'cunt', 'rape', 'nazi', 'hitler'];

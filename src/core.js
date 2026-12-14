@@ -33,6 +33,10 @@ export const SUPS=['free','roller','pin','fixed'];
 export const RES={free:[0,0,0],roller:[0,1,0],pin:[1,1,0],fixed:[1,1,1]};
 export const SUPC={free:0,roller:50,pin:80,fixed:150};
 export const LV=[
+{id:'tutorial',v:1,name:'Tutorial',tut:1,limit:20,stars:[260,330],
+ brief:'A 5 m beam carries 10 kN/m. Hold it up, keep the deflection under 20 mm (L/250), and don’t overload the steel.',
+ concept:'Follow the hints on the drawing. A pin stops movement in both directions; a roller only vertically, so the beam can expand freely.',
+ nodes:[[0,0,1],[5,0,1]],members:[[0,1,10]]},
 {id:'span',v:1,name:'Simple span',limit:24,stars:[330,420],
  brief:'A 6 m beam carries 40 kN at midspan. Support it at the ends so it deflects no more than 24 mm (L/250).',
  concept:'A rigid body in a plane has three degrees of freedom; supports must remove all three. Two rollers let the beam slide away.',
@@ -115,12 +119,9 @@ export function solve(md){
   const fg=Tt(f);dofs.forEach((i,j)=>R[i]+=fg[j]);
   el.pts=[];const Npl=S.A*fyk/GM0,Mel=S.W*fyk/GM0,Vpl=S.Av*fyk/Math.sqrt(3)/GM0;
   let cs={u:0,j:0},sh={u:0,j:0},Nc=0,Mm=0,jm=10;
+  el.f=f;el.dl=dl;
   for(let i=0;i<=20;i++){
-   const t=i/20,X=t*L;
-   const v=(1-3*t*t+2*t**3)*dl[1]+L*(t-2*t*t+t**3)*dl[2]+(3*t*t-2*t**3)*dl[4]+L*(t**3-t*t)*dl[5]+qy*X*X*(L-X)**2/(24*EI);
-   const u=(1-t)*dl[0]+t*dl[3];
-   const gx=u*c-v*s,gy=u*s+v*c;
-   const Mx=-f[2]+f[1]*X+qy*X*X/2,Nx=-f[0]-qx*X,Vx=f[1]+qy*X;
+   const t=i/20,{gx,gy,M:Mx,N:Nx,V:Vx}=at(el,t);
    const sig=(Math.abs(Nx)/S.A+Math.abs(Mx)/S.W)/1000;
    el.pts.push({t,gx,gy,M:Mx,N:Nx,V:Vx});
    const uc=Math.abs(Nx)/Npl+Math.abs(Mx)/Mel,uv=Math.abs(Vx)/Vpl;
@@ -128,7 +129,7 @@ export function solve(md){
    const dd=Math.hypot(gx,gy);if(dd>dmax){dmax=dd;dloc={el,j:i}}if(sig>smax){smax=sig;sloc={el,j:i}}mmax=Math.max(mmax,Math.abs(Mx));
   }
   let bk={u:0,j:jm,chi:1,lam:0,Nc:0};
-  if(Nc>1e-9){const c=chi(S,L);bk={u:Nc/(c.chi*S.A*fyk/GM1)+Mm/Mel,j:jm,chi:c.chi,lam:c.lam,axis:c.axis,Nc}}
+  if(Nc>1e-9){const c=chi(S,L);bk={u:Nc/(c.chi*S.A*fyk/GM1)+Mm/Mel,ua:Nc/(c.chi*S.A*fyk/GM1),j:jm,chi:c.chi,lam:c.lam,axis:c.axis,Nc}}
   el.checks={cs,v:sh,b:bk};
   el.gov=Object.keys(el.checks).reduce((a,b)=>el.checks[b].u>el.checks[a].u?b:a,'cs');
   el.umax=el.checks[el.gov].u;
@@ -137,6 +138,14 @@ export function solve(md){
  if(dmax>100)return {...base,mech:true};
  const rx=[];N.forEach((p,i)=>{if(!used[i]||p.sup==='free')return;const r=RES[p.sup];rx.push({i,x:r[0]?R[3*i]-P[3*i]:0,y:r[1]?R[3*i+1]-P[3*i+1]:0,m:r[2]?R[3*i+2]:0})});
  return {...base,D,dmax:dmax*1000,smax,mmax,umax,gov,rx,els,dloc,sloc};
+}
+// Internal forces and global displacement at a point t (0..1) along a solved member, measured from node a.
+// N tension positive; M sagging positive; displacements in m.
+export function at(el,t){
+ const {L,c,s,qx,qy,EI,f,dl}=el,X=t*L;
+ const v=(1-3*t*t+2*t**3)*dl[1]+L*(t-2*t*t+t**3)*dl[2]+(3*t*t-2*t**3)*dl[4]+L*(t**3-t*t)*dl[5]+qy*X*X*(L-X)**2/(24*EI);
+ const u=(1-t)*dl[0]+t*dl[3];
+ return {X,gx:u*c-v*s,gy:u*s+v*c,M:-f[2]+f[1]*X+qy*X*X/2,N:-f[0]-qx*X,V:f[1]+qy*X};
 }
 export function grade(r,L){
  if(r.empty||r.mech)return {pass:false,st:0};

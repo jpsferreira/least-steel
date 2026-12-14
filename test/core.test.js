@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G} from '../src/core.js';
+import {BEST} from '../src/best-designs.js';
+import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G,at} from '../src/core.js';
 
 const near=(a,b,tol=1e-3)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),`${a} vs ${b}`);
 
@@ -78,8 +78,8 @@ test('applyDesign rejects illegal designs',()=>{
  assert.deepEqual(designOf(md),{sup:[2,0,1],sec:[3,3]});
 });
 
-// Cheapest designs found by tools/tune.mjs; each level must be solvable for three stars.
-const BEST=JSON.parse(readFileSync(new URL('./best-designs.json',import.meta.url),'utf8'));
+// Cheapest designs found by tools/tune.mjs (src/best-designs.js); each level must be solvable for three stars.
+
 for(const L of LV.filter(l=>!l.sandbox))test(`${L.id}: three stars are reachable`,()=>{
  assert.ok(BEST[L.id],'add a design for this level: npm run tune -- --write');
  const r=solve(applyDesign(L,BEST[L.id])),g=grade(r,L);
@@ -89,4 +89,11 @@ for(const L of LV.filter(l=>!l.sandbox))test(`${L.id}: three stars are reachable
 test('every level id is unique and versioned',()=>{
  assert.equal(new Set(LV.map(l=>l.id)).size,LV.length);
  LV.forEach(l=>assert.ok(Number.isInteger(l.v)));
+});
+
+test('at() matches the sampled points and reaches the ends exactly',()=>{
+ const m=build(levelById('span'));m.nodes[0].sup='pin';m.nodes[2].sup='roller';m.members.forEach(b=>b.sec=3);
+ const r=solve(m),el=r.els[0];
+ el.pts.forEach(p=>{const q=at(el,p.t);near(q.M,p.M);near(q.V,p.V);near(q.N,p.N)});
+ near(at(el,0).M,0);near(at(el,1).M,60);near(at(el,0.5).M,30);near(at(el,0.3).V,20);
 });

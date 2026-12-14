@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111417);--ink:light-dark(#14171a,#e9ecef);--mut:light-dark(#68717c,#9aa3ad);--line:light-dark(#e4e6ea,#2a3037);--soft:light-dark(#f5f6f8,#181c21);--blue:light-dark(#1d4ed8,#7aa7ff);--tint:light-dark(#e8efff,#1b2740);--acc:#ff5a1f;--ok:light-dark(#15803d,#4ade80);--okt:light-dark(#e7f6ec,#13291c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111417);--ink:light-dark(#14171a,#e9ecef);--mut:light-dark(#68717c,#9aa3ad);--line:light-dark(#e4e6ea,#2a3037);--soft:light-dark(#f5f6f8,#181c21);--blue:light-dark(#1d4ed8,#7aa7ff);--tint:light-dark(#e8efff,#1b2740);--acc:#ff5a1f;--vio:light-dark(#7c3aed,#b794f6);--ok:light-dark(#15803d,#4ade80);--okt:light-dark(#e7f6ec,#13291c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -49,12 +49,23 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 .tog::before{content:"";width:12px;height:12px;border-radius:3px;border:1.5px solid var(--mut)}
 .tog[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--tint)}
 .tog[aria-pressed=true]::before{background:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--tint)}
+.dseg{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+.dseg .dl{font-size:13px;color:var(--mut);padding:0 8px}
+.bar .dseg button{border:0;border-left:1px solid var(--line);border-radius:0;min-width:36px;justify-content:center;font-weight:600}
+.dseg button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.bar button:disabled{opacity:.55;cursor:not-allowed}
 .tool[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #hint{font-size:14px;color:var(--mut);padding:0 6px}
 #svg{display:block;width:100%;height:clamp(340px,56vh,580px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #svg .hit{cursor:pointer}
 #svg polyline.hit:hover,#svg line.hit:hover{stroke:var(--blue);stroke-opacity:.12}
 #svg circle.hit:hover{fill:var(--blue);fill-opacity:.15}
+#svg .pulse{fill:none;stroke:var(--blue);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:pl 1.3s ease-out infinite;pointer-events:none}
+#svg .pulseL{stroke:var(--blue);stroke-width:18;stroke-linecap:round;animation:pll 1.3s ease-in-out infinite;pointer-events:none}
+@keyframes pl{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.7)}}
+@keyframes pll{0%,100%{stroke-opacity:.08}50%{stroke-opacity:.3}}
+#coach{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);background:var(--blue);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;line-height:1.4;box-shadow:0 6px 20px rgb(0 0 0/.15);z-index:3}
+#coach small{display:block;font-size:12px;opacity:.8}
 </style>
 <main class="wrap">
 <section class="stage" id="stage" aria-label="Structure">
@@ -62,8 +73,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 <span id="tools"></span><span id="hint"></span>
 <span class="sp"></span>
 <button class="tog" id="vDef" aria-pressed="true">Deformed</button>
-<button class="tog" id="vBmd" aria-pressed="false">Moments</button>
+<span class="dseg" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force">N</button><button data-d="V" aria-pressed="false" title="Shear force">V</button><button data-d="M" aria-pressed="false" title="Bending moment">M</button></span>
 <button class="tog" id="vRxn" aria-pressed="false">Reactions</button>
+<button class="tog" id="vCmp" aria-pressed="false" hidden>Compare</button>
 </div>
 <style>
 #hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:fit-content;margin:10px 10px 0;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;min-height:42px;max-width:calc(100% - 20px)}
@@ -81,7 +93,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <div id="hud"></div>
-<div class="cv"><svg id="svg" role="img" aria-label="Structure diagram"></svg>
+<div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="img" aria-label="Structure diagram"></svg>
 <div id="note"></div>
 <div id="key"><div class="r">Utilisation <span>0</span><span class="g"></span><span>100%</span></div><div id="keyM"></div></div>
 <div id="toast"></div></div>
@@ -107,13 +119,20 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 #pop .fld label{flex:1;font-size:13px;color:var(--mut)}
 #pop .fld input{display:block;width:100%;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:2px}
 #pop .ky{font-size:12px;color:var(--mut);margin-top:8px}
+.probe{background:var(--soft);border-radius:8px;padding:6px 10px;margin:-2px 0 10px;font-size:13px}
+.probe .ph{color:var(--mut)}
+.probe .pt{color:var(--mut);font-size:12px}
+.probe .pv{display:flex;flex-wrap:wrap;gap:2px 14px}
+.probe b{font-weight:600;color:var(--blue)}
 .cks{display:grid;gap:4px;margin:-2px 0 10px;font-size:13px}
 .ck{display:grid;grid-template-columns:7.5em minmax(40px,1fr) 3em;align-items:center;gap:2px 8px}
-.ck .bar{height:6px;border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.ck .bar i{display:block;height:100%}
+.ck .cb{height:6px;border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.ck .cb i{display:block;height:100%}
 .ck b{text-align:right;font-weight:600}
 .ck small{grid-column:2/4;color:var(--mut);font-size:12px;margin-top:-3px}
 .ck .na{grid-column:2/4;color:var(--mut);font-size:12px}
+.ol{text-decoration:overline}
+@media(max-width:600px){#note{bottom:30px}}
 </style>
 <div id="pop" role="dialog" aria-label="Edit"></div>
 </section>
@@ -139,6 +158,8 @@ aside{display:flex;flex-direction:column;gap:14px}
 #stars{font-size:26px;letter-spacing:4px;margin-top:8px;line-height:1}
 #stars i{font-style:normal;color:var(--line)}#stars i.on{color:var(--acc)}
 #starnote{font-size:13px;color:var(--mut);margin-top:4px}
+#cmp{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--okt);font-size:14px;line-height:1.45}
+#cmp ul{margin:6px 0 0;padding-left:18px}#cmp li{margin:2px 0}#cmp b{color:var(--ok)}#cmp span{color:var(--mut);font-size:13px}
 #next{margin-top:12px;width:100%;background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600;display:none}
 .acts{display:flex;gap:8px}.acts button{flex:1}
 .foot{font-size:13px;color:var(--mut)}
@@ -159,6 +180,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 <div class="cost"><div><span>Cost</span><br><b id="cost">0</b></div><div style="text-align:right"><span id="costSplit"></span></div></div>
 <div id="stars"></div>
 <div id="starnote"></div>
+<div id="cmp" hidden></div>
 <button id="next">Next level</button>
 </div>
 <style>
