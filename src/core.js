@@ -1,0 +1,139 @@
+// Beam lab core: section catalogue, levels and a 2D frame solver (stiffness method).
+// Shared by the browser game (src/app.js) and the scoreboard Worker (worker/src/index.js),
+// so the server re-checks every submitted design with exactly the same code.
+// Units: m, kN, kN/m, kNm; E in kN/m²; stresses reported in MPa.
+// If you change a level's geometry, loads, limit or stars, bump its v so old scores stay separate.
+export const E=210e6, FY=235;
+export const SECS=[['IPE 100',10.3,171,34.2,8.1],['IPE 140',16.4,541,77.3,12.9],['IPE 200',28.5,1943,194,22.4],['IPE 240',39.1,3892,324,30.7],['IPE 300',53.8,8356,557,42.2],['IPE 360',72.7,16270,904,57.1],['IPE 400',84.5,23130,1156,66.3]]
+ .map(([n,A,I,W,m])=>({n,A:A*1e-4,I:I*1e-8,W:W*1e-6,m}));
+export const SUPS=['free','roller','pin','fixed'];
+export const RES={free:[0,0,0],roller:[0,1,0],pin:[1,1,0],fixed:[1,1,1]};
+export const SUPC={free:0,roller:50,pin:80,fixed:150};
+export const LV=[
+{id:'span',v:1,name:'Simple span',limit:24,stars:[320,420],
+ brief:'A 6 m beam carries 40 kN at midspan. Support it at the ends so it deflects no more than 24 mm (L/250).',
+ concept:'A rigid body in a plane has three degrees of freedom; supports must remove all three. Two rollers let the beam slide away.',
+ nodes:[[0,0,1],[3,0,0,0,-40],[6,0,1]],members:[[0,1],[1,2]]},
+{id:'balcony',v:1,name:'Balcony',limit:20,stars:[310,400],
+ brief:'A 4 m overhang carries 4 kN/m plus 6 kN at the tip. Supports only along the 2 m back span. Deflection ≤ 20 mm.',
+ concept:'Cantilever tip deflection grows with L⁴ for distributed load. The root carries the largest moment, the tip almost none.',
+ nodes:[[-2,0,1],[0,0,1],[2,0,0],[4,0,0,0,-6]],members:[[0,1],[1,2,4],[2,3,4]]},
+{id:'continuous',v:1,name:'Continuous beam',limit:12,stars:[470,600],
+ brief:'Twelve metres under 12 kN/m. Deflection ≤ 12 mm. Supports anywhere on the grid points.',
+ concept:'Intermediate supports turn one long span into short ones. Midspan moment falls from qL²/8 for a 12 m span to about qL²/12 per 3 m span.',
+ nodes:[[0,0,1],[3,0,1],[6,0,1],[9,0,1],[12,0,1]],members:[[0,1,12],[1,2,12],[2,3,12],[3,4,12]]},
+{id:'portal',v:1,name:'Portal frame',limit:20,stars:[540,700],
+ brief:'A 6 m by 4 m frame: 10 kN/m on the roof beam and 15 kN of wind at the eaves. Sway ≤ 20 mm. Supports only at the bases.',
+ concept:'With pinned bases the columns resist sway only through the rigid knees. Fixing the bases puts a point of contraflexure halfway up each column.',
+ nodes:[[0,0,1],[0,4,0,15,0],[6,4,0],[6,0,1]],members:[[0,1],[1,2,10],[2,3]]},
+{id:'bridge',v:1,name:'Bridge',limit:8,stars:[410,560],
+ brief:'An 8 m deck with three 60 kN loads. Deflection ≤ 8 mm (L/1000, it carries trains). Dashed diagonals are optional: give them a section to build them.',
+ concept:'Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer.',
+ nodes:[[0,0,1],[2,0,0,0,-60],[4,0,0,0,-60],[6,0,0,0,-60],[8,0,1],[2,1.5],[4,1.5],[6,1.5]],
+ members:[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[0,5],[7,4],[1,5],[2,6],[3,7],[1,6,0,1],[6,3,0,1],[5,2,0,1],[2,7,0,1]]},
+{id:'sandbox',v:1,name:'Sandbox',limit:20,sandbox:1,
+ brief:'Build anything on the 1 m grid. Add nodes, connect members, set supports and loads, and watch it deform.',
+ concept:'Point loads in kN (positive x right, y up). Distributed loads in kN/m act downward along the member.',
+ nodes:[[0,0,1],[3,0,1,0,-20],[6,0,1]],members:[[0,1],[1,2]],sup:{0:'pin',2:'roller'}}
+];
+export function build(L){
+ return {nodes:L.nodes.map(([x,y,c,fx,fy],i)=>({x,y,can:L.sandbox?1:c||0,fx:fx||0,fy:fy||0,sup:(L.sup&&L.sup[i])||'free'})),
+  members:L.members.map(([a,b,q,o])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?2:0)}))};
+}
+export function solve(md){
+ const N=md.nodes,M=md.members.filter(m=>m.sec>=0),n=N.length,used=N.map(()=>0);
+ M.forEach(m=>{used[m.a]=used[m.b]=1});
+ const map=new Array(3*n).fill(-1);let nf=0;
+ N.forEach((p,i)=>{const r=used[i]?RES[p.sup]:[1,1,1];for(let k=0;k<3;k++)if(!r[k])map[3*i+k]=nf++});
+ const K=new Float64Array(nf*nf),F=new Float64Array(nf),P=new Float64Array(3*n);
+ N.forEach((p,i)=>{if(!used[i])return;P[3*i]=p.fx;P[3*i+1]=p.fy});
+ for(let i=0;i<3*n;i++)if(map[i]>=0)F[map[i]]+=P[i];
+ const els=M.map(m=>{
+  const A=N[m.a],B=N[m.b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),c=dx/L,s=dy/L,S=SECS[m.sec];
+  const EI=E*S.I,a=E*S.A/L,b=12*EI/L**3,d=6*EI/L**2,e=4*EI/L,f=2*EI/L;
+  const k=[[a,0,0,-a,0,0],[0,b,d,0,-b,d],[0,d,e,0,-d,f],[-a,0,0,a,0,0],[0,-b,-d,0,b,-d],[0,d,f,0,-d,e]];
+  const qx=-m.q*s,qy=-m.q*c;
+  const fe=[qx*L/2,qy*L/2,qy*L*L/12,qx*L/2,qy*L/2,-qy*L*L/12];
+  const T=v=>[c*v[0]+s*v[1],-s*v[0]+c*v[1],v[2],c*v[3]+s*v[4],-s*v[3]+c*v[4],v[5]];
+  const Tt=v=>[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2],c*v[3]-s*v[4],s*v[3]+c*v[4],v[5]];
+  const dofs=[3*m.a,3*m.a+1,3*m.a+2,3*m.b,3*m.b+1,3*m.b+2];
+  for(let j=0;j<6;j++){
+   const cj=map[dofs[j]];if(cj<0)continue;
+   const ej=[0,0,0,0,0,0];ej[j]=1;const l=T(ej);
+   const col=Tt(k.map(r=>r.reduce((t,x,i)=>t+x*l[i],0)));
+   for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri>=0)K[ri*nf+cj]+=col[i]}
+  }
+  const feg=Tt(fe);for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri>=0)F[ri]+=feg[i]}
+  return {m,L,c,s,S,EI,k,fe,T,Tt,dofs,qx,qy};
+ });
+ // gaussian elimination with partial pivoting
+ let mx=0;for(let i=0;i<nf;i++)mx=Math.max(mx,Math.abs(K[i*nf+i]));
+ const tol=mx*1e-9;let mech=false;
+ for(let c=0;c<nf&&!mech;c++){
+  let p=c,v=Math.abs(K[c*nf+c]);
+  for(let r=c+1;r<nf;r++){const w=Math.abs(K[r*nf+c]);if(w>v){v=w;p=r}}
+  if(v<tol){mech=true;break}
+  if(p!==c){for(let j=0;j<nf;j++){const t=K[c*nf+j];K[c*nf+j]=K[p*nf+j];K[p*nf+j]=t}const t=F[c];F[c]=F[p];F[p]=t}
+  for(let r=c+1;r<nf;r++){const f=K[r*nf+c]/K[c*nf+c];if(!f)continue;for(let j=c;j<nf;j++)K[r*nf+j]-=f*K[c*nf+j];F[r]-=f*F[c]}
+ }
+ const mass=M.reduce((t,m)=>t+Math.hypot(N[m.b].x-N[m.a].x,N[m.b].y-N[m.a].y)*SECS[m.sec].m,0);
+ const supc=N.reduce((t,p,i)=>t+(used[i]?SUPC[p.sup]:0),0);
+ const base={mass,supc,cost:Math.round(mass+supc),els:[],used};
+ if(!M.length)return {...base,empty:true};
+ if(mech)return {...base,mech:true};
+ const x=new Float64Array(nf);
+ for(let r=nf-1;r>=0;r--){let t=F[r];for(let j=r+1;j<nf;j++)t-=K[r*nf+j]*x[j];x[r]=t/K[r*nf+r]}
+ const D=new Float64Array(3*n);for(let i=0;i<3*n;i++)if(map[i]>=0)D[i]=x[map[i]];
+ const R=new Float64Array(3*n);let dmax=0,smax=0,mmax=0,dloc=null,sloc=null;
+ els.forEach(el=>{
+  const {L,c,s,k,fe,T,Tt,dofs,qx,qy,EI,S}=el;
+  const dl=T(dofs.map(i=>D[i]));
+  const f=k.map((r,i)=>r.reduce((t,v,j)=>t+v*dl[j],0)-fe[i]);
+  const fg=Tt(f);dofs.forEach((i,j)=>R[i]+=fg[j]);
+  el.pts=[];el.umax=0;
+  for(let i=0;i<=20;i++){
+   const t=i/20,X=t*L;
+   const v=(1-3*t*t+2*t**3)*dl[1]+L*(t-2*t*t+t**3)*dl[2]+(3*t*t-2*t**3)*dl[4]+L*(t**3-t*t)*dl[5]+qy*X*X*(L-X)**2/(24*EI);
+   const u=(1-t)*dl[0]+t*dl[3];
+   const gx=u*c-v*s,gy=u*s+v*c;
+   const Mx=-f[2]+f[1]*X+qy*X*X/2,Nx=-f[0]-qx*X;
+   const sig=(Math.abs(Nx)/S.A+Math.abs(Mx)/S.W)/1000;
+   el.pts.push({t,gx,gy,M:Mx,N:Nx});
+   const dd=Math.hypot(gx,gy);if(dd>dmax){dmax=dd;dloc={el,j:i}}el.umax=Math.max(el.umax,sig/FY);if(sig>smax){smax=sig;sloc={el,j:i}}mmax=Math.max(mmax,Math.abs(Mx));
+  }
+ });
+ if(dmax>100)return {...base,mech:true};
+ const rx=[];N.forEach((p,i)=>{if(!used[i]||p.sup==='free')return;const r=RES[p.sup];rx.push({i,x:r[0]?R[3*i]-P[3*i]:0,y:r[1]?R[3*i+1]-P[3*i+1]:0,m:r[2]?R[3*i+2]:0})});
+ return {...base,D,dmax:dmax*1000,smax,mmax,rx,els,dloc,sloc};
+}
+export function grade(r,L){
+ if(r.empty||r.mech)return {pass:false,st:0};
+ const pass=r.dmax<=L.limit+1e-9&&r.smax<=FY+1e-9;
+ return {pass,st:!pass||L.sandbox?0:r.cost<=L.stars[0]?3:r.cost<=L.stars[1]?2:1};
+}
+
+export const levelById=id=>LV.find(l=>l.id===id);
+
+// A design is the player's choices only: support index per node and section index per member.
+export function designOf(md){return {sup:md.nodes.map(p=>SUPS.indexOf(p.sup)),sec:md.members.map(m=>m.sec)}}
+
+// Rebuild a level with a submitted design, refusing anything the game would not allow.
+export function applyDesign(L,d){
+ if(!L||L.sandbox)throw new Error('unknown level');
+ const md=build(L);
+ if(!d||!Array.isArray(d.sup)||!Array.isArray(d.sec)||d.sup.length!==md.nodes.length||d.sec.length!==md.members.length)throw new Error('design does not match level');
+ d.sup.forEach((s,i)=>{
+  if(!Number.isInteger(s)||s<0||s>=SUPS.length)throw new Error('bad support');
+  if(s&&!md.nodes[i].can)throw new Error('support not allowed at node '+i);
+  md.nodes[i].sup=SUPS[s];
+ });
+ d.sec.forEach((s,i)=>{
+  const lo=md.members[i].opt?-1:0;
+  if(!Number.isInteger(s)||s<lo||s>=SECS.length)throw new Error('bad section');
+  md.members[i].sec=s;
+ });
+ return md;
+}
+
+// Points for the overall table: 1000 when you match the best cost anyone has found.
+export const points=(best,cost)=>Math.round(1000*best/cost);

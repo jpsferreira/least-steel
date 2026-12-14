@@ -1,0 +1,284 @@
+// Beam lab game UI. The solver and levels live in core.js; the scoreboard client in board.js.
+import {E,FY,SECS,SUPS,RES,SUPC,LV,build,solve,grade,designOf} from './core.js';
+import * as board from './board.js';
+const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop'),stage=$('stage');
+const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
+const best=store.get('best')||{};
+let li=store.get('level')||0;if(!(li>=0&&li<LV.length))li=0;
+let models=LV.map(build),hist=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,amp=1,anim=0,wasPass=false;
+const vw={def:true,bmd:false,rxn:false};
+const sb=store.get('sandbox');if(sb&&sb.nodes)models[5]=sb;
+const md=()=>models[li],lv=()=>LV[li];
+const DIMS=[[100,55],[140,73],[200,100],[240,120],[300,150],[360,170],[400,180]];
+const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+
+function push(){hist[li].push(JSON.stringify(md()));if(hist[li].length>80)hist[li].shift()}
+function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
+function changed(animate=true){
+ res=solve(md());
+ const g=grade(res,lv());
+ if(g.st>(best[li]||0)){best[li]=g.st;store.set('best',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`)}
+ else if(g.pass&&!wasPass&&!lv().sandbox)toast('It holds');
+ wasPass=g.pass;
+ if(lv().sandbox)store.set('sandbox',md());
+ renderNav();renderPanel(g);renderHud(g);board.changed(lv(),g,md(),res);
+ if(animate&&!reduce.matches){
+  const t0=performance.now();cancelAnimationFrame(anim);
+  const step=now=>{const t=Math.min(1,(now-t0)/650);amp=t>=1?1:1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);draw();if(t<1)anim=requestAnimationFrame(step)};
+  amp=0;anim=requestAnimationFrame(step);
+ }else{amp=1;draw()}
+ renderPop();
+}
+let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
+function goLevel(i){li=i;store.set('level',li);sel=null;pend=null;tool='select';wasPass=grade(solve(md()),lv()).pass;renderTools();board.show(lv());changed();
+ const b=$('levels').children[i];if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
+
+function renderNav(){
+ $('levels').innerHTML=LV.map((L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[i]?'':'off'}">${best[i]?'★'.repeat(best[i])+'☆'.repeat(3-best[i]):'Not solved'}</small>`}</button>`).join('');
+}
+function meter(el,label,val,lim,unit){
+ const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
+ el.innerHTML=`<div class="t"><span>${label}</span><span><b>${val.toFixed(1)}</b> / ${lim} ${unit}</span></div><div class="tr"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>`;
+}
+function verdict(){
+ const r=res,L=lv();
+ if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
+ if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
+ if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints.','var(--acc)'];
+ if(r.smax>FY)return ['Overstressed',`Stress peaks at ${r.smax.toFixed(0)} MPa, above yield. Use a bigger section where it is red, or add support.`,'var(--acc)'];
+ if(r.dmax>L.limit)return ['Too flexible',`It sags ${r.dmax.toFixed(1)} mm. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc)'];
+ return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':'Now trim steel where members are blue to earn stars.','var(--ok)'];
+}
+function renderPanel(g){
+ const L=lv(),r=res,[st,why,col]=verdict();
+ $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept;
+ $('status').textContent=st;$('status').style.color=col;$('why').textContent=why;
+ $('res').classList.toggle('pass',g.pass);
+ if(r.mech||r.empty){$('mDef').innerHTML=$('mStr').innerHTML=''}
+ else{meter($('mDef'),'Max deflection',r.dmax,L.limit,'mm');meter($('mStr'),'Max stress',r.smax,FY,'MPa')}
+ $('cost').textContent=r.cost;
+ $('costSplit').innerHTML=`Steel ${Math.round(r.mass)} kg<br>Supports ${r.supc}`;
+ if(L.sandbox){$('stars').innerHTML='';$('starnote').textContent='No stars in the sandbox.'}
+ else{
+  $('stars').innerHTML=[1,2,3].map(i=>`<i class="${i<=g.st?'on':''}">★</i>`).join('');
+  $('starnote').textContent=g.pass?(g.st<3?`Get the cost to ${L.stars[g.st===2?0:1]} or less for the next star.`:'Three stars. Very efficient.'):`Pass for one star; cost ≤ ${L.stars[1]} for two, ≤ ${L.stars[0]} for three.`;
+ }
+ $('next').style.display=g.pass&&li<LV.length-1?'block':'none';
+ $('next').textContent=`Next: ${LV[li+1]?LV[li+1].name:''}`;
+}
+function renderHud(g){
+ const [st,,col]=verdict(),L=lv();
+ $('hud').innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${st}</b>${L.sandbox?'':`<span class="st">${'★'.repeat(g.st)}<span style="color:var(--line)">${'★'.repeat(3-g.st)}</span></span>`}<span class="c">Cost ${res.cost}</span>${g.pass&&li<LV.length-1?'<button data-next>Next</button>':''}`;
+}
+function renderTools(){
+ const sbx=lv().sandbox;
+ $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' '):'';
+ $('hint').textContent=sbx?{select:'Tap to edit',node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'Tap a node or member to edit';
+}
+
+// icons
+function supIcon(s){
+ const k='currentColor';let g='';
+ if(s==='free')g=`<circle cx="22" cy="12" r="4" fill="none" stroke="${k}" stroke-width="1.6"/><line x1="8" y1="12" x2="18" y2="12" stroke="${k}" stroke-width="2.5"/><line x1="26" y1="12" x2="36" y2="12" stroke="${k}" stroke-width="2.5"/>`;
+ if(s==='pin')g=`<path d="M22 8L13 22H31Z" fill="none" stroke="${k}" stroke-width="1.6"/><line x1="9" y1="22" x2="35" y2="22" stroke="${k}" stroke-width="2"/>`;
+ if(s==='roller')g=`<path d="M22 8L14 19H30Z" fill="none" stroke="${k}" stroke-width="1.6"/><circle cx="18" cy="22.5" r="2.6" fill="none" stroke="${k}" stroke-width="1.4"/><circle cx="26" cy="22.5" r="2.6" fill="none" stroke="${k}" stroke-width="1.4"/><line x1="9" y1="26" x2="35" y2="26" stroke="${k}" stroke-width="2"/>`;
+ if(s==='fixed'){g=`<line x1="12" y1="6" x2="12" y2="26" stroke="${k}" stroke-width="3"/><line x1="12" y1="14" x2="36" y2="14" stroke="${k}" stroke-width="2.5"/>`;for(let y=6;y<26;y+=5)g+=`<line x1="11" y1="${y+5}" x2="6" y2="${y}" stroke="${k}" stroke-width="1"/>`}
+ return `<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true">${g}</svg>`;
+}
+function secIcon(i){
+ if(i<0)return `<svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><line x1="10" y1="30" x2="34" y2="10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3"/></svg>`;
+ const [h,b]=DIMS[i],s=.09,H=h*s,B=b*s,tf=Math.max(1.6,H*.09),tw=Math.max(1.2,B*.07),x=22-B/2,y=20-H/2;
+ return `<svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M${x} ${y}h${B}v${tf}h${-(B-tw)/2}v${H-2*tf}h${(B-tw)/2}v${tf}h${-B}v${-tf}h${(B-tw)/2}v${-(H-2*tf)}h${-(B-tw)/2}Z" fill="currentColor"/></svg>`;
+}
+
+function view(W,H){
+ const m=md(),L=lv();let b;
+ if(L.sandbox)b={x0:-1.5,x1:12.5,y0:-2,y1:7};
+ else{const xs=m.nodes.map(n=>n.x),ys=m.nodes.map(n=>n.y);b={x0:Math.min(...xs)-1.2,x1:Math.max(...xs)+1.2,y0:Math.min(...ys)-1.9,y1:Math.max(...ys)+2.2}}
+ const s=Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(H+(b.y1-b.y0)*s)/2+b.y0*s+14;
+ return {s,b,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
+}
+function ucol(u){if(u>1)return 'var(--acc)';return `hsl(${220-190*u} 80% ${u>.6?48:52}%)`}
+function arrow(x1,y1,x2,y2,col,w=2){
+ const a=Math.atan2(y2-y1,x2-x1),h=8;
+ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"/><path d="M${x2},${y2}L${x2-h*Math.cos(a-.45)},${y2-h*Math.sin(a-.45)}L${x2-h*Math.cos(a+.45)},${y2-h*Math.sin(a+.45)}Z" fill="${col}"/>`;
+}
+function label(x,y,t,col,anchor='start',bg=true){
+ const w=t.length*6.9+10,x0=anchor==='end'?x-w+5:anchor==='middle'?x-w/2:x-5;
+ return (bg?`<rect x="${x0}" y="${y-13}" width="${w}" height="18" rx="4" fill="var(--bg)" opacity=".85"/>`:'')+`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12.5" fill="${col}" font-weight="600">${t}</text>`;
+}
+function supportSvg(p,i,x,y){
+ const ink='var(--ink)',hatch=(x0,y0,len,vert,dir=1)=>{let s='';for(let k=0;k<len;k+=6)s+=vert?`<line x1="${x0}" y1="${y0+k}" x2="${x0+dir*6}" y2="${y0+k+6}" stroke="${ink}" stroke-width="1"/>`:`<line x1="${x0+k}" y1="${y0}" x2="${x0+k-6}" y2="${y0+6}" stroke="${ink}" stroke-width="1"/>`;return s};
+ if(p.sup==='pin')return `<path d="M${x},${y}L${x-11},${y+18}L${x+11},${y+18}Z" fill="var(--bg)" stroke="${ink}" stroke-width="1.6"/><line x1="${x-18}" y1="${y+18}" x2="${x+18}" y2="${y+18}" stroke="${ink}" stroke-width="2"/>${hatch(x-14,y+19,32)}`;
+ if(p.sup==='roller')return `<path d="M${x},${y}L${x-10},${y+14}L${x+10},${y+14}Z" fill="var(--bg)" stroke="${ink}" stroke-width="1.6"/><circle cx="${x-5}" cy="${y+18}" r="3.5" fill="var(--bg)" stroke="${ink}" stroke-width="1.4"/><circle cx="${x+5}" cy="${y+18}" r="3.5" fill="var(--bg)" stroke="${ink}" stroke-width="1.4"/><line x1="${x-18}" y1="${y+22}" x2="${x+18}" y2="${y+22}" stroke="${ink}" stroke-width="2"/>${hatch(x-14,y+23,32)}`;
+ if(p.sup==='fixed'){
+  const m=md(),dirs=m.members.filter(b=>b.sec>=0&&(b.a===i||b.b===i)).map(b=>{const o=m.nodes[b.a===i?b.b:b.a];return [o.x-p.x,o.y-p.y]});
+  const horiz=dirs.length&&dirs.every(d=>Math.abs(d[1])<1e-9);
+  if(horiz&&(dirs.every(d=>d[0]>0)||dirs.every(d=>d[0]<0))){const sd=dirs[0][0]>0?-1:1,wx=x+sd*3;return `<line x1="${wx}" y1="${y-20}" x2="${wx}" y2="${y+20}" stroke="${ink}" stroke-width="3"/>${hatch(wx+sd,y-20,40,1,sd)}`}
+  return `<line x1="${x-20}" y1="${y+3}" x2="${x+20}" y2="${y+3}" stroke="${ink}" stroke-width="3"/>${hatch(x-16,y+4,36)}`;
+ }
+ return '';
+}
+let V=null;
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const m=md(),L=lv(),v=view(W,H),r=res;V=v;let o='';
+ if(L.sandbox){for(let x=Math.ceil(v.b.x0);x<=v.b.x1;x++)for(let y=Math.ceil(v.b.y0);y<=v.b.y1;y++)o+=`<circle cx="${v.X(x)}" cy="${v.Y(y)}" r="${x===0&&y===0?2.6:1.6}" fill="var(--mut)" opacity=".45"/>`;
+  o+=`<line x1="${v.X(v.b.x0)}" y1="${v.Y(0)}" x2="${v.X(v.b.x1)}" y2="${v.Y(0)}" stroke="var(--line)" stroke-width="1"/>`}
+ const size=Math.max(v.b.x1-v.b.x0,v.b.y1-v.b.y0);
+ const ok=r&&!r.mech&&!r.empty&&r.dmax>1e-6;
+ const k=ok?(0.07*size)/(r.dmax/1000):0,a=vw.def&&ok?amp*k:0;
+ $('note').textContent=ok&&vw.def?`Deformation exaggerated ×${k>=100?Math.round(k/10)*10:k.toFixed(0)}`:'';
+ const D=r&&r.D;
+ const np=i=>{const p=m.nodes[i];const dx=D&&a?D[3*i]*a:0,dy=D&&a?D[3*i+1]*a:0;return [v.X(p.x+dx),v.Y(p.y+dy)]};
+ const epos=(el,j)=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],p=el.pts[j];return [v.X(A.x+(B.x-A.x)*p.t+p.gx*a),v.Y(A.y+(B.y-A.y)*p.t+p.gy*a)]};
+ m.members.forEach(b=>{const A=m.nodes[b.a],B=m.nodes[b.b];
+  if(b.sec<0&&m.members.indexOf(b)===(sel&&sel.t==='m'?sel.i:-1))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="14" stroke-linecap="round"/>`;
+  if(b.sec<0)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 6" opacity=".75"/>`;
+  else if(a)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--line)" stroke-width="2"/>`});
+ m.members.forEach(b=>{if(!b.q)return;const A=m.nodes[b.a],B=m.nodes[b.b];const x1=v.X(A.x),y1=v.Y(A.y),x2=v.X(B.x),y2=v.Y(B.y),len=Math.hypot(x2-x1,y2-y1),n=Math.max(2,Math.round(len/26)),hh=26;
+  o+=`<line x1="${x1}" y1="${y1-hh-8}" x2="${x2}" y2="${y2-hh-8}" stroke="var(--acc)" stroke-width="1.5"/>`;
+  for(let j=0;j<=n;j++){const t=j/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;o+=arrow(x,y-hh-8,x,y-6,'var(--acc)',1.4)}
+  o+=label((x1+x2)/2,(y1+y2)/2-hh-14,`${b.q} kN/m`,'var(--acc)','middle')});
+ const selM=sel&&sel.t==='m'?sel.i:-1;
+ if(r&&r.els&&r.els.length){r.els.forEach(el=>{const b=el.m,idx=m.members.indexOf(b);
+  const pts=el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ');
+  if(idx===selM)o+=`<polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
+  o+=`<polyline points="${pts}" fill="none" stroke="${ucol(el.umax)}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ })}
+ else m.members.forEach((b,idx)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];
+  if(idx===selM)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
+  o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="${r&&r.mech&&hasSup()?'var(--acc)':'var(--ink)'}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" ${r&&r.mech&&hasSup()?'stroke-dasharray="8 5"':''}/>`});
+ $('keyM').textContent='';
+ if(vw.bmd&&r&&r.els&&r.els.length&&r.mmax>1e-6){const ks=42/r.mmax;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
+  const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
+  const off=el.pts.map((p,j)=>{const d=-p.M*ks;return [base[j][0]-s*d,base[j][1]-c*d]});
+  o+=`<path d="M${base[0][0]},${base[0][1]}L${off.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}L${base[20][0]},${base[20][1]}Z" fill="var(--blue)" fill-opacity=".13" stroke="var(--blue)" stroke-width="1.2"/>`;
+  let jm=0;el.pts.forEach((p,j)=>{if(Math.abs(p.M)>Math.abs(el.pts[jm].M))jm=j});
+  if(Math.abs(el.pts[jm].M)>r.mmax*.15)o+=label(off[jm][0],off[jm][1]+(el.pts[jm].M>0?16:-6),Math.abs(el.pts[jm].M).toFixed(1),'var(--blue)','middle');
+ });$('keyM').innerHTML='<span style="color:var(--blue)">Moments in kNm, drawn on the tension side</span>'}
+ m.members.forEach((b,i)=>{const A=m.nodes[b.a],B=m.nodes[b.b],el=a&&r.els&&r.els.find(e=>e.m===b);
+  o+=`<line class="hit" data-m="${i}" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="transparent" stroke-width="${el?14:24}" stroke-linecap="round"/>`;
+  if(el)o+=`<polyline class="hit" data-m="${i}" points="${el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`});
+ if(m.members.length<=6)m.members.forEach(b=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];const vert=Math.abs(B.x-A.x)<1e-9;o+=`<text x="${v.X((A.x+B.x)/2)+(vert?12:0)}" y="${v.Y((A.y+B.y)/2)+(vert?4:-14)}" ${vert?'':'text-anchor="middle"'} font-size="12" fill="var(--mut)" pointer-events="none">${SECS[b.sec].n}</text>`});
+ m.nodes.forEach((p,i)=>{const [x,y]=np(i);
+  if(r&&r.used[i]||L.sandbox)o+=supportSvg(p,i,x,y);
+  if(p.can&&!L.sandbox&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  const isSel=sel&&sel.t==='n'&&sel.i===i,isP=pend===i;
+  if(isSel||isP)o+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--blue)" fill-opacity=".2"/>`;
+  o+=`<circle cx="${x}" cy="${y}" r="${isSel||isP?6:4.5}" fill="${isSel||isP?'var(--blue)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.6"/>`;
+  if(p.fy){const d=p.fy<0?1:-1,up=m.members.some(b=>b.sec>=0&&(b.a===i||b.b===i)&&m.nodes[b.a===i?b.b:b.a].y>p.y);
+   if(up&&d>0)o+=arrow(x,y+8,x,y+52,'var(--acc)',2.4)+label(x+8,y+46,`${Math.abs(p.fy)} kN`,'var(--acc)');
+   else o+=arrow(x,y-d*56,x,y-d*8,'var(--acc)',2.4)+label(x+8,y-d*44,`${Math.abs(p.fy)} kN`,'var(--acc)')}
+  if(p.fx){const d=p.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--acc)',2.4)+label(x-d*54,y-9,`${Math.abs(p.fx)} kN`,'var(--acc)',d>0?'start':'end')}
+ });
+ // peak markers
+ if(ok&&amp>.98){
+  const [dx,dy]=epos(r.dloc.el,r.dloc.j);
+  o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.bmd?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
+  const [sx,sy]=epos(r.sloc.el,r.sloc.j),sc=r.smax>FY?'var(--acc)':'var(--ink)';
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.bmd?'':label(sx-13,sy-12,`σ ${r.smax.toFixed(0)} MPa`,sc,'end'));
+ }
+ if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
+  if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
+  if(Math.abs(q.x)>.05){const d=q.x>0?1:-1;o+=arrow(x-d*48,y+30,x-d*6,y+30,col,2);lab.push(`H ${Math.abs(q.x).toFixed(1)} kN`)}
+  if(Math.abs(q.m)>.05)lab.push(`M ${Math.abs(q.m).toFixed(1)} kNm`);
+  lab.forEach((t,j)=>o+=label(rt?x-10:x+10,y+96+j*17,t,col,rt?'end':'start'));
+ });
+ // node hits last
+ m.nodes.forEach((p,i)=>{const [x,y]=np(i);o+=`<circle class="hit" data-n="${i}" cx="${x}" cy="${y}" r="17" fill="transparent"/>`});
+ svg.innerHTML=o;
+ placePop();
+}
+
+// popover editor
+function renderPop(){
+ const m=md(),L=lv();let h='';
+ if(sel&&sel.t==='n'&&m.nodes[sel.i]){
+  const p=m.nodes[sel.i];
+  h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  if(p.can)h+=`<div class="opts">${SUPS.map((s,i)=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation. Keys 1–4.</p>`;
+  if(L.sandbox)h+=`<div class="fld"><label>Fx (kN, + right)<input id="fx" type="number" step="5" value="${p.fx}"></label><label>Fy (kN, + up)<input id="fy" type="number" step="5" value="${p.fy}"></label></div>`;
+ }else if(sel&&sel.t==='m'&&m.members[sel.i]){
+  const b=m.members[sel.i],A=m.nodes[b.a],B=m.nodes[b.b],Lm=Math.hypot(B.x-A.x,B.y-A.y);
+  const el=res.els&&res.els.find(x=>x.m===b);
+  // which sections would pass on their own
+  const fits=new Set();if(!L.sandbox&&!res.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(solve(m),L).pass)fits.add(i)}b.sec=o}
+  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${Math.round(el.umax*100)}% of yield stress`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div><div class="opts">`;
+  if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`;
+  h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small></button>`).join('')+'</div>';
+  h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}Arrow keys step lighter or heavier.</p>`;
+  if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
+ }
+ pop.innerHTML=h;pop.classList.toggle('on',!!h);placePop();requestAnimationFrame(placePop);
+ if(h&&getComputedStyle(pop).position==='static')pop.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+}
+function placePop(){
+ if(!pop.classList.contains('on')||!V||!sel||getComputedStyle(pop).position==='static')return;
+ const m=md();let x,y;
+ if(sel.t==='n'){const p=m.nodes[sel.i];if(!p)return;x=V.X(p.x);y=V.Y(p.y)}
+ else{const b=m.members[sel.i];if(!b)return;const A=m.nodes[b.a],B=m.nodes[b.b];x=V.X((A.x+B.x)/2);y=V.Y((A.y+B.y)/2)}
+ const top=svg.parentNode.offsetTop,W=stage.clientWidth,pw=pop.offsetWidth,ph=pop.offsetHeight,H=svg.clientHeight;
+ let left=Math.max(10,Math.min(W-pw-10,x-pw/2));
+ const above=y-ph-46,below=y+46;let t=y>H-y?above:below;t=Math.max(-top+56,t);
+ pop.style.left=left+'px';pop.style.top=(top+t)+'px';
+}
+
+// events
+svg.addEventListener('click',ev=>{
+ const t=ev.target,m=md(),L=lv(),n=t.dataset.n!==undefined?+t.dataset.n:null,mi=t.dataset.m!==undefined?+t.dataset.m:null;
+ if(L.sandbox&&tool!=='select'){
+  if(tool==='node'&&n===null&&mi===null){const rc=svg.getBoundingClientRect();
+   const x=Math.round(V.ix(ev.clientX-rc.left)),y=Math.round(V.iy(ev.clientY-rc.top));
+   if(!m.nodes.some(p=>p.x===x&&p.y===y)){push();m.nodes.push({x,y,can:1,fx:0,fy:0,sup:'free'});changed(false)}return}
+  if(tool==='member'&&n!==null){
+   if(pend===null||pend===n){pend=n;draw();return}
+   if(!m.members.some(b=>(b.a===pend&&b.b===n)||(b.a===n&&b.b===pend))){push();m.members.push({a:pend,b:n,q:0,opt:0,sec:2})}
+   pend=n;changed();return}
+  if(tool==='member'){pend=null;draw();return}
+  if(tool==='delete'){
+   if(mi!==null){push();m.members.splice(mi,1);sel=null;changed();return}
+   if(n!==null){push();m.members=m.members.filter(b=>b.a!==n&&b.b!==n).map(b=>({...b,a:b.a>n?b.a-1:b.a,b:b.b>n?b.b-1:b.b}));m.nodes.splice(n,1);sel=null;changed();return}
+  }
+  return;
+ }
+ if(n!==null)sel={t:'n',i:n};else if(mi!==null)sel={t:'m',i:mi};else sel=null;
+ renderPop();draw();
+});
+pop.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;const m=md();
+ if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
+ if(!sel)return;
+ if(b.dataset.sup){push();m.nodes[sel.i].sup=b.dataset.sup;changed()}
+ if(b.dataset.sec!==undefined){push();m.members[sel.i].sec=+b.dataset.sec;changed()}
+});
+pop.addEventListener('change',ev=>{
+ const t=ev.target,m=md();if(!sel)return;const v=parseFloat(t.value)||0;
+ push();if(t.id==='fx')m.nodes[sel.i].fx=v;if(t.id==='fy')m.nodes[sel.i].fy=v;if(t.id==='q')m.members[sel.i].q=Math.max(0,v);changed();
+});
+$('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
+$('next').addEventListener('click',()=>goLevel(li+1));
+$('hud').addEventListener('click',ev=>{if(ev.target.closest('[data-next]'))goLevel(li+1)});
+$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
+['def','bmd','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
+function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
+$('undo').addEventListener('click',undo);
+$('reset').addEventListener('click',()=>{push();models[li]=build(LV[li]);sel=null;pend=null;changed();toast('Level reset (Undo restores it)')});
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT')return;
+ const m=md();
+ if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
+ if(e.key==='Escape'){sel=null;pend=null;renderPop();draw();return}
+ if(sel&&sel.t==='n'&&m.nodes[sel.i]&&m.nodes[sel.i].can&&'1234'.includes(e.key)&&e.key.length===1){push();m.nodes[sel.i].sup=SUPS[+e.key-1];changed();return}
+ if(sel&&sel.t==='m'&&m.members[sel.i]&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();const b=m.members[sel.i],d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:-1,lo=b.opt?-1:0,ns=Math.max(lo,Math.min(SECS.length-1,b.sec+d));
+  if(ns!==b.sec){push();b.sec=ns;changed()}return}
+ if(lv().sandbox&&sel&&(e.key==='Delete'||e.key==='Backspace')){push();
+  if(sel.t==='m')m.members.splice(sel.i,1);else{const n=sel.i;m.members=m.members.filter(b=>b.a!==n&&b.b!==n).map(b=>({...b,a:b.a>n?b.a-1:b.a,b:b.b>n?b.b-1:b.b}));m.nodes.splice(n,1)}
+  sel=null;changed()}
+});
+const ro=new ResizeObserver(draw);ro.observe(svg);
+wasPass=grade(solve(md()),lv()).pass;
+board.init({toast,recheck:()=>changed(false)});board.show(lv());
+renderTools();changed();

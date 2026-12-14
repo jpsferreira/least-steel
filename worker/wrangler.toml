@@ -1,0 +1,16 @@
+name = "beam-lab-scores"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+# Comma-separated list of sites allowed to call the API, e.g. "https://YOUR-USER.github.io"
+ALLOWED_ORIGINS = "*"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "beamlab"
+# Replace with the id printed by: npx wrangler d1 create beamlab
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Optional: set a private salt for hashing IP addresses
+#   npx wrangler secret put SALT

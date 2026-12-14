@@ -1,0 +1,86 @@
+# Beam lab
+
+A puzzle game about 2D structures. Place supports and choose steel I-sections so beams and frames carry their loads within deflection and stress limits, using as little steel as possible. A live frame solver (stiffness method, Euler–Bernoulli elements) draws the deformed shape, bending moments and reactions.
+
+The site is plain HTML and JavaScript modules: no build step. The optional scoreboard is a Cloudflare Worker with a D1 database.
+
+```
+index.html            page and styles
+src/core.js           sections, levels and the solver; shared by the game and the Worker
+src/app.js            game interface
+src/board.js          scoreboard client
+src/config.js         scoreboard address (empty = offline)
+worker/               scoreboard Worker, database schema, wrangler.toml
+test/core.test.js     solver checked against textbook formulas; every level reachable for 3 stars
+.github/workflows/    tests, GitHub Pages deploy, Worker deploy
+```
+
+## Run it locally
+
+```sh
+npm install          # only needed for the Worker (installs wrangler)
+npm test             # solver and level tests
+npm run dev:site     # game at http://localhost:8080
+```
+
+To try the scoreboard locally as well:
+
+```sh
+npm run db:local     # create the local database
+npm run dev:worker   # API at http://localhost:8787
+```
+
+then set `API = 'http://localhost:8787'` in `src/config.js` (don't commit that).
+
+## Publish the game on GitHub Pages
+
+1. Create a repository on GitHub and push this folder to its `main` branch.
+2. In the repository: **Settings → Pages → Source: GitHub Actions**.
+3. The *Test and publish site* workflow runs the tests and publishes to `https://YOUR-USER.github.io/REPO/`.
+
+The game works at this point, without a scoreboard.
+
+## Turn on the scoreboard
+
+You need a free Cloudflare account.
+
+```sh
+npx wrangler login
+npx wrangler d1 create beamlab            # copy the database_id it prints into worker/wrangler.toml
+npx wrangler d1 execute beamlab --remote --file worker/schema.sql
+npx wrangler secret put SALT              # any long random string (used to hash IP addresses)
+```
+
+In `worker/wrangler.toml`, set `ALLOWED_ORIGINS` to your site, for example `"https://YOUR-USER.github.io"`. Then:
+
+```sh
+npm run deploy:worker                     # prints https://beam-lab-scores.YOUR-NAME.workers.dev
+```
+
+Put that address in `src/config.js` as `API`, commit and push. The scoreboard panel appears in the game.
+
+To redeploy the Worker automatically on push, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the *Deploy scoreboard Worker* workflow uses them).
+
+## How the scoreboard stays honest
+
+- The browser sends the **design** (support per node, section per member), never a score.
+- The Worker rebuilds the level, refuses anything the game wouldn't allow, runs the same `core.js` solver and stores the cost only if the design passes.
+- Each player keeps only their best per level; ties go to whoever got there first.
+- Players are identified by a random key kept in their browser; the server stores only its hash. Names are checked for length, characters and a short blocklist (extend it in `worker/src/index.js`).
+- Submissions are limited to 30 per minute per IP (hashed with your `SALT`).
+- Overall ranking: for each level, 1000 × (best cost anyone has posted ÷ your cost), summed.
+
+What it can't stop: people copying each other's designs. That's normal for puzzle leaderboards.
+
+## Changing levels
+
+Levels live in `LV` in `src/core.js`. If you change a level's geometry, loads, limit or star thresholds, **increase its `v`**: the scoreboard then starts a fresh table for it and rejects designs from the old version. Add a known 3-star design for new levels to `test/core.test.js`.
+
+## API
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/levels/:id?limit=10` | Top designs for a level. Send `X-Player-Key` to get your rank in `you`. |
+| GET | `/api/overall?limit=10` | Overall points table. |
+| POST | `/api/submit` | Body `{level, v, name, design:{sup:[...], sec:[...]}}`, header `X-Player-Key`. |
+| GET | `/api/health` | Lists level ids. |
