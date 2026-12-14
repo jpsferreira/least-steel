@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS} from '../src/core.js';
+import {readFileSync} from 'node:fs';
+import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G} from '../src/core.js';
 
 const near=(a,b,tol=1e-3)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),`${a} vs ${b}`);
 
@@ -13,11 +14,43 @@ test('simply supported beam, point load: PL³/48EI and PL/4',()=>{
  assert.deepEqual(r.rx.map(q=>Math.round(q.y*1000)/1000),[20,20]);
 });
 
-test('simply supported beam, distributed load: 5qL⁴/384EI and qL²/8',()=>{
+test('simply supported beam, distributed load + self-weight: 5qL⁴/384EI and qL²/8',()=>{
  const m=build(levelById('continuous'));m.nodes[0].sup='pin';m.nodes[4].sup='roller';m.members.forEach(b=>b.sec=6);
- const r=solve(m),EI=210e6*SECS[6].I;
- near(r.dmax/1000,5*12*12**4/(384*EI));
- near(r.mmax,12*144/8);
+ const r=solve(m),EI=210e6*SECS[6].I,q=12+SECS[6].m*G/1000;
+ near(r.dmax/1000,5*q*12**4/(384*EI));
+ near(r.mmax,q*144/8);
+ near(r.rx.reduce((t,x)=>t+x.y,0),q*12);
+});
+
+test('self-weight is off unless the level asks for it',()=>{
+ const m=build(levelById('span'));m.nodes[0].sup='pin';m.nodes[2].sup='roller';m.members.forEach(b=>b.sec=3);
+ near(solve(m).rx.reduce((t,x)=>t+x.y,0),40);
+ m.sw=1;near(solve(m).rx.reduce((t,x)=>t+x.y,0),40+6*SECS[3].m*G/1000);
+});
+
+test('Eurocode 3 checks: cross-section and shear utilisation',()=>{
+ const m=build(levelById('span'));m.nodes[0].sup='pin';m.nodes[2].sup='roller';m.members.forEach(b=>b.sec=3);
+ const r=solve(m),S=SECS[3],ch=r.els[0].checks;
+ near(ch.cs.u,60/(S.W*235e3));                    // M = PL/4 = 60 kNm against Mel
+ near(ch.v.u,20/(S.Av*235e3/Math.sqrt(3)));        // V = 20 kN against Vpl
+ assert.equal(ch.b.u,0);                           // no compression, no buckling check
+ near(r.umax,ch.cs.u);assert.equal(r.gov.kind,'cs');
+});
+
+test('Eurocode 3 flexural buckling: χ from curves a (y-y) and b (z-z)',()=>{
+ // hand calculation for IPE 200, L = 3 m
+ const S=SECS[2],L=3,l1=Math.PI*Math.sqrt(210e6/235e3);
+ const f=(lam,a)=>{const p=0.5*(1+a*(lam-0.2)+lam*lam);return Math.min(1,1/(p+Math.sqrt(p*p-lam*lam)))};
+ const ly=L/Math.sqrt(S.I/S.A)/l1,lz=L/Math.sqrt(S.Iz/S.A)/l1;
+ const c=chi(S,L);
+ assert.equal(c.axis,'z');near(c.chi,f(lz,0.34));
+ assert.ok(f(ly,0.21)>c.chi);
+ near(lz,3/0.02232/93.91,5e-3);                     // iz = 2.24 cm in tables
+ // strut: pinned at one end, roller at the other, pushed along its axis
+ const md={sw:0,nodes:[{x:0,y:0,sup:'pin',fx:0,fy:0},{x:3,y:0,sup:'roller',fx:-100,fy:0}],members:[{a:0,b:1,q:0,sec:2}]};
+ const r=solve(md);
+ near(r.els[0].checks.b.u,100/(c.chi*S.A*235e3));
+ assert.equal(r.gov.kind,'b');
 });
 
 test('cantilever, distributed + tip load: qL⁴/8EI + PL³/3EI',()=>{
@@ -45,17 +78,12 @@ test('applyDesign rejects illegal designs',()=>{
  assert.deepEqual(designOf(md),{sup:[2,0,1],sec:[3,3]});
 });
 
-// Best designs found by search; each level must be solvable for three stars.
-const BEST={
- span:{sup:[1,0,2],sec:[3,3]},
- balcony:{sup:[0,3,0,0],sec:[0,4,2]},
- continuous:{sup:[1,1,1,1,2],sec:[1,1,1,1]},
- portal:{sup:[1,0,0,3],sec:[0,3,2]},
- bridge:{sup:[2,0,0,0,2,0,0,0],sec:[0,0,0,0,0,0,0,0,0,0,0,0,-1,-1,0]},
-};
-for(const [id,d] of Object.entries(BEST))test(`${id}: three stars are reachable`,()=>{
- const L=levelById(id),r=solve(applyDesign(L,d)),g=grade(r,L);
- assert.equal(g.pass,true);assert.equal(g.st,3,`cost ${r.cost}`);
+// Cheapest designs found by tools/tune.mjs; each level must be solvable for three stars.
+const BEST=JSON.parse(readFileSync(new URL('./best-designs.json',import.meta.url),'utf8'));
+for(const L of LV.filter(l=>!l.sandbox))test(`${L.id}: three stars are reachable`,()=>{
+ assert.ok(BEST[L.id],'add a design for this level: npm run tune -- --write');
+ const r=solve(applyDesign(L,BEST[L.id])),g=grade(r,L);
+ assert.equal(g.pass,true);assert.equal(g.st,3,`cost ${r.cost} vs ${L.stars[0]}`);
 });
 
 test('every level id is unique and versioned',()=>{

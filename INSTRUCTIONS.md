@@ -42,7 +42,10 @@ Don't double-click `index.html`: browsers block its scripts when opened from a f
 Each level shows a structure with loads (orange arrows). Make it **pass** both checks:
 
 - **Deflection**: the largest movement anywhere must stay under the level's limit (for example 24 mm).
-- **Stress**: the largest stress anywhere must stay under 235 MPa, the yield stress of S235 steel.
+- **Strength (Eurocode 3)**: every member's utilisation must stay at or below 100%. Three checks are made on each member, and the worst one counts:
+  - bending with axial force;
+  - shear;
+  - buckling, for members in compression.
 
 Passing earns one star. A low **cost** earns two or three stars. Cost = steel mass in kg + the price of the supports. The results card tells you the cost you need for the next star.
 
@@ -64,7 +67,8 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 - The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor.
 - **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it has yielded.
 - **Thickness** shows section size.
-- The **blue ring** marks the largest deflection (δ). The **diamond** marks the highest stress (σ).
+- The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check and its utilisation, for example "Buckling 96%".
+- Tap a member to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, λ̄ and which axis governs.
 - The **status strip** above the drawing shows pass or fail, stars and cost. A **Next** button appears when you pass.
 
 ### Supports
@@ -83,12 +87,12 @@ A structure needs at least three independent restraints that stop it sliding and
 |---|---|
 | Simple span | Statics: a body in a plane needs three restraints. Deflection PL³/48EI. |
 | Balcony | Cantilevers: the root carries the largest moment, the tip almost none. |
-| Continuous beam | Intermediate supports cut moments and deflections dramatically. |
-| Portal frame | Sway: pinned versus fixed bases, and rigid corner joints. |
-| Bridge | Frame action versus truss action: diagonals carry shear by axial force. |
+| Continuous beam | Intermediate supports cut moments and deflections dramatically. Includes self-weight. |
+| Portal frame | Sway: pinned versus fixed bases, and rigid corner joints. Columns must not buckle. |
+| Bridge | Frame action versus truss action: diagonals carry shear by axial force. The compressed top chord governs by buckling. Includes self-weight. |
 | Sandbox | Free build: add nodes and members, set supports and loads. |
 
-**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit). In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
+**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
 
 Your stars are saved in your browser too. Clearing browser data resets them.
 
@@ -96,24 +100,47 @@ Your stars are saved in your browser too. Clearing browser data resets them.
 
 - **Method:** 2D frame analysis by the direct stiffness method. Each member is a linear-elastic Euler–Bernoulli beam element with 3 degrees of freedom per node (two movements and a rotation). Joints are rigid.
 - **Distributed loads** use equivalent nodal loads. The bent shape inside a member combines the end movements with the exact fixed-end solution, so deflections are exact for the model.
-- **Stress** at each point = |N|/A + |M|/W, checked at 21 points along every member.
-- **Not included (yet):** self-weight, shear stress, buckling, second-order (P-Δ) effects, internal hinges.
-- **Material:** steel, E = 210 GPa, f<sub>y</sub> = 235 MPa.
+- **Self-weight**, where a level includes it (marked *Self-weight included*), is the section's mass × 9.81 m/s², applied as a vertical distributed load.
+- **Material:** steel S235, E = 210 GPa, f<sub>y</sub> = 235 MPa. Partial factors γ<sub>M0</sub> = γ<sub>M1</sub> = 1.0.
+
+**Member checks (EN 1993-1-1).** Utilisation = design effect ÷ resistance; the member passes at 100% or less.
+
+| Check | Formula | Notes |
+|---|---|---|
+| Bending + axial | \|N\|/N<sub>pl</sub> + \|M\|/M<sub>el</sub> | At 21 points along each member. N<sub>pl</sub> = A f<sub>y</sub>, M<sub>el</sub> = W<sub>el,y</sub> f<sub>y</sub> (elastic, conservative). |
+| Shear | \|V\| / V<sub>pl</sub> | V<sub>pl</sub> = A<sub>v,z</sub> f<sub>y</sub>/√3. |
+| Flexural buckling | N<sub>c</sub>/(χ N<sub>pl</sub>) + M<sub>max</sub>/M<sub>el</sub> | Only for members in compression. Simplified interaction with k = 1. |
+
+For buckling:
+
+- The buckling length is the member length about both axes, because members are held only at their ends.
+- χ is the lower of:
+  - in-plane buckling about y-y, curve a (α = 0.21);
+  - out-of-plane buckling about z-z, curve b (α = 0.34).
+- λ̄ = L<sub>cr</sub> / (i λ<sub>1</sub>), with λ<sub>1</sub> = π√(E/f<sub>y</sub>) = 93.9.
+- In practice the weak axis usually governs.
+
+**Not included (yet):** lateral-torsional buckling, second-order (P-Δ) effects, shear–moment interaction, internal hinges.
 - **Units:** m, kN, kN/m, kNm, mm for deflection, MPa for stress.
 
 **Sections (IPE)**
 
-| Section | A (cm²) | I (cm⁴) | W (cm³) | Mass (kg/m) |
-|---|---|---|---|---|
-| IPE 100 | 10.3 | 171 | 34.2 | 8.1 |
-| IPE 140 | 16.4 | 541 | 77.3 | 12.9 |
-| IPE 200 | 28.5 | 1943 | 194 | 22.4 |
-| IPE 240 | 39.1 | 3892 | 324 | 30.7 |
-| IPE 300 | 53.8 | 8356 | 557 | 42.2 |
-| IPE 360 | 72.7 | 16270 | 904 | 57.1 |
-| IPE 400 | 84.5 | 23130 | 1156 | 66.3 |
+| Section | A (cm²) | I<sub>y</sub> (cm⁴) | W<sub>el,y</sub> (cm³) | A<sub>v,z</sub> (cm²) | I<sub>z</sub> (cm⁴) | Mass (kg/m) |
+|---|---|---|---|---|---|---|
+| IPE 100 | 10.3 | 171 | 34.2 | 5.08 | 15.9 | 8.1 |
+| IPE 140 | 16.4 | 541 | 77.3 | 7.64 | 44.9 | 12.9 |
+| IPE 200 | 28.5 | 1943 | 194 | 14.0 | 142 | 22.4 |
+| IPE 240 | 39.1 | 3892 | 324 | 19.1 | 284 | 30.7 |
+| IPE 300 | 53.8 | 8356 | 557 | 25.7 | 604 | 42.2 |
+| IPE 360 | 72.7 | 16270 | 904 | 35.1 | 1043 | 57.1 |
+| IPE 400 | 84.5 | 23130 | 1156 | 42.7 | 1318 | 66.3 |
 
-The automatic tests check the solver against textbook results: a simply supported beam with a central point load and with a distributed load, and a cantilever with a distributed load plus a tip load.
+The automatic tests check results against hand calculations:
+
+- a simply supported beam with a central point load, and with a distributed load plus self-weight;
+- a cantilever with a distributed load plus a tip load;
+- shear and cross-section utilisation;
+- χ for a strut on both axes.
 
 ## 5. Put the game online (GitHub Pages)
 
@@ -208,11 +235,20 @@ Levels are in the `LV` list in `src/core.js`. Each level has:
 - `stars`: `[cost for 3 stars, cost for 2 stars]`.
 - `brief` and `concept`: the text shown in the side panel.
 
+- `sw: 1` (optional): include self-weight.
+
 After any change:
 
-1. **Increase that level's `v`** (version). The scoreboard then starts a fresh table for it, and old designs can't be posted to the changed level.
-2. For a new level, add a known 3-star design to `test/core.test.js` and run `npm test`.
-3. Rebuild the offline file: `npm run build:single`. The online site builds its own copy automatically.
+1. **Recompute the star targets:** `npm run tune -- --write`. This searches for the cheapest passing design for each level and writes:
+   - new `stars` into `src/core.js`;
+   - the reference designs into `test/best-designs.json`, which the tests use to prove every level can get 3 stars.
+
+   Add `--tries=20000` for a longer search, or a level id to tune just one level, for example `npm run tune -- bridge`.
+2. **Increase that level's `v`** (version) if the game is already online. The scoreboard then starts a fresh table for it, and old designs can't be posted to the changed level.
+3. Run `npm test`.
+4. Rebuild the offline file: `npm run build:single`. The online site builds its own copy automatically.
+
+Changing the checks in `src/core.js` changes which designs pass, so re-run step 1 for all levels.
 
 ## 8. Troubleshooting
 

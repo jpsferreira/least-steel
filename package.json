@@ -8,7 +8,8 @@
     "db:local": "cd worker && wrangler d1 execute beamlab --local --file schema.sql",
     "dev:worker": "cd worker && wrangler dev --local --port 8787",
     "deploy:worker": "cd worker && wrangler deploy",
-    "build:single": "node tools/build-single.mjs"
+    "build:single": "node tools/build-single.mjs",
+    "tune": "node tools/tune.mjs"
   },
   "devDependencies": {
     "wrangler": "^3.114.17"

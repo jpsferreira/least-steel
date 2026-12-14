@@ -36,26 +36,36 @@ function goLevel(i){li=i;store.set('level',li);sel=null;pend=null;tool='select';
 function renderNav(){
  $('levels').innerHTML=LV.map((L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[i]?'':'off'}">${best[i]?'★'.repeat(best[i])+'☆'.repeat(3-best[i]):'Not solved'}</small>`}</button>`).join('');
 }
-function meter(el,label,val,lim,unit){
+function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
- el.innerHTML=`<div class="t"><span>${label}</span><span><b>${val.toFixed(1)}</b> / ${lim} ${unit}</span></div><div class="tr"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>`;
+ el.innerHTML=`<div class="t"><span>${label}</span><span><b>${val.toFixed(dp)}</b> / ${lim} ${unit}</span></div><div class="tr"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>${note?`<div class="nt">${note}</div>`:''}`;
 }
+// plain-language names for members and checks
+function mname(b){
+ const m=md(),A=m.nodes[b.a],B=m.nodes[b.b],f=v=>+v.toFixed(2);
+ if(Math.abs(B.y-A.y)<1e-9){const[x0,x1]=[A.x,B.x].sort((p,q)=>p-q);return `horizontal member x ${f(x0)}–${f(x1)} m${A.y?` at y ${f(A.y)} m`:''}`}
+ if(Math.abs(B.x-A.x)<1e-9)return `vertical member at x ${f(A.x)} m`;
+ return `diagonal (${f(A.x)}, ${f(A.y)})–(${f(B.x)}, ${f(B.y)})`;
+}
+function cname(el,k){return k==='b'?`buckling ${el.checks.b.axis==='z'?'out of plane (weak axis)':'in plane (strong axis)'}`:k==='v'?'shear':'bending and axial stress'}
+const pct=u=>Math.round(u*100)+'%';
 function verdict(){
  const r=res,L=lv();
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
  if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
  if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints.','var(--acc)'];
- if(r.smax>FY)return ['Overstressed',`Stress peaks at ${r.smax.toFixed(0)} MPa, above yield. Use a bigger section where it is red, or add support.`,'var(--acc)'];
+ if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)} at ${pct(el.umax)}. ${g.kind==='b'?'A stockier section, or less compression, keeps it from buckling.':'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc)']}
  if(r.dmax>L.limit)return ['Too flexible',`It sags ${r.dmax.toFixed(1)} mm. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc)'];
  return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':'Now trim steel where members are blue to earn stars.','var(--ok)'];
 }
 function renderPanel(g){
  const L=lv(),r=res,[st,why,col]=verdict();
  $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept;
+ if(md().sw){const t=document.createElement('span');t.className='chip';t.textContent='Self-weight included';$('lvBrief').append(' ',t)}
  $('status').textContent=st;$('status').style.color=col;$('why').textContent=why;
  $('res').classList.toggle('pass',g.pass);
  if(r.mech||r.empty){$('mDef').innerHTML=$('mStr').innerHTML=''}
- else{meter($('mDef'),'Max deflection',r.dmax,L.limit,'mm');meter($('mStr'),'Max stress',r.smax,FY,'MPa')}
+ else{meter($('mDef'),'Max deflection',r.dmax,L.limit,'mm');meter($('mStr'),'Max utilisation (Eurocode 3)',r.umax*100,100,'%',r.gov?`Governed by ${cname(r.gov.el,r.gov.kind)} in the ${mname(r.gov.el.m)}`:'',0)}
  $('cost').textContent=r.cost;
  $('costSplit').innerHTML=`Steel ${Math.round(r.mass)} kg<br>Supports ${r.supc}`;
  if(L.sandbox){$('stars').innerHTML='';$('starnote').textContent='No stars in the sandbox.'}
@@ -72,7 +82,7 @@ function renderHud(g){
 }
 function renderTools(){
  const sbx=lv().sandbox;
- $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' '):'';
+ $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  $('hint').textContent=sbx?{select:'Tap to edit',node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'Tap a node or member to edit';
 }
 
@@ -177,8 +187,8 @@ function draw(){
  if(ok&&amp>.98){
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
   o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.bmd?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  const [sx,sy]=epos(r.sloc.el,r.sloc.j),sc=r.smax>FY?'var(--acc)':'var(--ink)';
-  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.bmd?'':label(sx-13,sy-12,`σ ${r.smax.toFixed(0)} MPa`,sc,'end'));
+  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc)':'var(--ink)',gl={cs:'Stress',v:'Shear',b:'Buckling'}[r.gov.kind];
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.bmd?'':label(sx-13,sy-12,`${gl} ${pct(r.umax)}`,sc,'end'));
  }
  if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
@@ -205,7 +215,11 @@ function renderPop(){
   const el=res.els&&res.els.find(x=>x.m===b);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!res.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(solve(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${Math.round(el.umax*100)}% of yield stress`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div><div class="opts">`;
+  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${pct(el.umax)} utilised · ${cname(el,el.gov)} governs`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
+   const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
+   h+=`<div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.Nc>1e-6?row('Buckling',c.b.u,`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis}, λ̄ ${c.b.lam.toFixed(2)}, ${c.b.Nc.toFixed(1)} kN compression`):`<div class="ck"><span>Buckling</span><span class="na">in tension, no buckling</span></div>`}</div>`}
+  h+=`<div class="opts">`;
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small></button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}Arrow keys step lighter or heavier.</p>`;
@@ -260,7 +274,7 @@ pop.addEventListener('change',ev=>{
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
 $('next').addEventListener('click',()=>goLevel(li+1));
 $('hud').addEventListener('click',ev=>{if(ev.target.closest('[data-next]'))goLevel(li+1)});
-$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
+$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
 ['def','bmd','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
 function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
 $('undo').addEventListener('click',undo);

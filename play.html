@@ -107,6 +107,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 #pop .fld label{flex:1;font-size:13px;color:var(--mut)}
 #pop .fld input{display:block;width:100%;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:2px}
 #pop .ky{font-size:12px;color:var(--mut);margin-top:8px}
+.cks{display:grid;gap:4px;margin:-2px 0 10px;font-size:13px}
+.ck{display:grid;grid-template-columns:7.5em minmax(40px,1fr) 3em;align-items:center;gap:2px 8px}
+.ck .bar{height:6px;border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.ck .bar i{display:block;height:100%}
+.ck b{text-align:right;font-weight:600}
+.ck small{grid-column:2/4;color:var(--mut);font-size:12px;margin-top:-3px}
+.ck .na{grid-column:2/4;color:var(--mut);font-size:12px}
 </style>
 <div id="pop" role="dialog" aria-label="Edit"></div>
 </section>
@@ -135,6 +142,8 @@ aside{display:flex;flex-direction:column;gap:14px}
 #next{margin-top:12px;width:100%;background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600;display:none}
 .acts{display:flex;gap:8px}.acts button{flex:1}
 .foot{font-size:13px;color:var(--mut)}
+.chip{display:inline-block;font-size:12px;line-height:1.4;padding:1px 8px;border-radius:999px;background:var(--tint);color:var(--blue);font-weight:600;vertical-align:1px}
+.meter .nt{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.35}
 </style>
 <aside>
 <div class="card">
@@ -177,7 +186,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 <form id="nameF"><label>Your name on the board<input id="nick" maxlength="16" autocomplete="nickname" placeholder="2–16 characters"></label><button>Save</button></form>
 </div>
 <div class="acts"><button id="undo" title="Ctrl+Z">Undo</button><button id="reset">Reset level</button></div>
-<p class="foot">Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Linear elastic Euler–Bernoulli frame elements with rigid joints; self-weight ignored. Cost = steel mass in kg plus support cost.</p>
+<p class="foot">Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Linear elastic frame analysis with rigid joints. Members checked to Eurocode 3 (γ<sub>M</sub> = 1.0): bending with axial force, shear, and flexural buckling about both axes with L<sub>cr</sub> = member length. Lateral-torsional buckling and P-Δ effects not included. Self-weight only where a level says so. Cost = steel mass in kg plus support cost.</p>
 </aside>
 </main>
 
@@ -188,14 +197,37 @@ aside{display:flex;flex-direction:column;gap:14px}
 // so the server re-checks every submitted design with exactly the same code.
 // Units: m, kN, kN/m, kNm; E in kN/m²; stresses reported in MPa.
 // If you change a level's geometry, loads, limit or stars, bump its v so old scores stay separate.
-const E=210e6, FY=235;
-const SECS=[['IPE 100',10.3,171,34.2,8.1],['IPE 140',16.4,541,77.3,12.9],['IPE 200',28.5,1943,194,22.4],['IPE 240',39.1,3892,324,30.7],['IPE 300',53.8,8356,557,42.2],['IPE 360',72.7,16270,904,57.1],['IPE 400',84.5,23130,1156,66.3]]
- .map(([n,A,I,W,m])=>({n,A:A*1e-4,I:I*1e-8,W:W*1e-6,m}));
+//
+// Member checks follow EN 1993-1-1 (Eurocode 3) with γM0 = γM1 = 1.0:
+//  cross-section  |N|/Npl + |M|/Mel ≤ 1           (elastic, at 21 points per member)
+//  shear          |V| / (Av fy/√3) ≤ 1
+//  buckling       Nc/(χ Npl) + Mmax/Mel ≤ 1        (flexural buckling, χ = min of both axes, k = 1)
+// Members are restrained only at their ends, so Lcr = member length about both axes:
+// in plane about y-y (curve a, α = 0.21) and out of plane about z-z (curve b, α = 0.34).
+// Lateral-torsional buckling and second-order (P-Δ) effects are not checked.
+const E=210e6, FY=235, G=9.81, GM0=1.0, GM1=1.0;
+const LAM1=Math.PI*Math.sqrt(E/(FY*1000));
+// name, A cm², Iy cm⁴, Wel,y cm³, mass kg/m, Av,z cm², Iz cm⁴
+const SECS=[['IPE 100',10.3,171,34.2,8.1,5.08,15.9],['IPE 140',16.4,541,77.3,12.9,7.64,44.9],['IPE 200',28.5,1943,194,22.4,14.0,142],['IPE 240',39.1,3892,324,30.7,19.1,284],['IPE 300',53.8,8356,557,42.2,25.7,604],['IPE 360',72.7,16270,904,57.1,35.1,1043],['IPE 400',84.5,23130,1156,66.3,42.7,1318]]
+ .map(([n,A,I,W,m,Av,Iz])=>({n,A:A*1e-4,I:I*1e-8,W:W*1e-6,m,Av:Av*1e-4,Iz:Iz*1e-8}));
+const CHECKS={cs:'cross-section',v:'shear',b:'buckling'};
+// Eurocode 3 flexural buckling reduction factor (EN 1993-1-1, 6.3.1.2)
+function chiOf(lam,alpha){
+ if(lam<=0.2)return 1;
+ const phi=0.5*(1+alpha*(lam-0.2)+lam*lam);
+ return Math.min(1,1/(phi+Math.sqrt(phi*phi-lam*lam)));
+}
+// Governing χ for a member of length L: the lower of in-plane (y-y, curve a) and out-of-plane (z-z, curve b)
+function chi(S,L){
+ const ly=L/(Math.sqrt(S.I/S.A)*LAM1),lz=L/(Math.sqrt(S.Iz/S.A)*LAM1);
+ const cy=chiOf(ly,0.21),cz=chiOf(lz,0.34);
+ return cz<cy?{chi:cz,lam:lz,axis:'z'}:{chi:cy,lam:ly,axis:'y'};
+}
 const SUPS=['free','roller','pin','fixed'];
 const RES={free:[0,0,0],roller:[0,1,0],pin:[1,1,0],fixed:[1,1,1]};
 const SUPC={free:0,roller:50,pin:80,fixed:150};
 const LV=[
-{id:'span',v:1,name:'Simple span',limit:24,stars:[320,420],
+{id:'span',v:1,name:'Simple span',limit:24,stars:[330,420],
  brief:'A 6 m beam carries 40 kN at midspan. Support it at the ends so it deflects no more than 24 mm (L/250).',
  concept:'A rigid body in a plane has three degrees of freedom; supports must remove all three. Two rollers let the beam slide away.',
  nodes:[[0,0,1],[3,0,0,0,-40],[6,0,1]],members:[[0,1],[1,2]]},
@@ -203,17 +235,17 @@ const LV=[
  brief:'A 4 m overhang carries 4 kN/m plus 6 kN at the tip. Supports only along the 2 m back span. Deflection ≤ 20 mm.',
  concept:'Cantilever tip deflection grows with L⁴ for distributed load. The root carries the largest moment, the tip almost none.',
  nodes:[[-2,0,1],[0,0,1],[2,0,0],[4,0,0,0,-6]],members:[[0,1],[1,2,4],[2,3,4]]},
-{id:'continuous',v:1,name:'Continuous beam',limit:12,stars:[470,600],
- brief:'Twelve metres under 12 kN/m. Deflection ≤ 12 mm. Supports anywhere on the grid points.',
+{id:'continuous',v:1,name:'Continuous beam',limit:12,sw:1,stars:[460,590],
+ brief:'Twelve metres under 12 kN/m plus the beam’s own weight. Deflection ≤ 12 mm. Supports anywhere on the grid points.',
  concept:'Intermediate supports turn one long span into short ones. Midspan moment falls from qL²/8 for a 12 m span to about qL²/12 per 3 m span.',
  nodes:[[0,0,1],[3,0,1],[6,0,1],[9,0,1],[12,0,1]],members:[[0,1,12],[1,2,12],[2,3,12],[3,4,12]]},
-{id:'portal',v:1,name:'Portal frame',limit:20,stars:[540,700],
+{id:'portal',v:1,name:'Portal frame',limit:20,stars:[560,710],
  brief:'A 6 m by 4 m frame: 10 kN/m on the roof beam and 15 kN of wind at the eaves. Sway ≤ 20 mm. Supports only at the bases.',
- concept:'With pinned bases the columns resist sway only through the rigid knees. Fixing the bases puts a point of contraflexure halfway up each column.',
+ concept:'With pinned bases the columns resist sway only through the rigid knees. Fixing the bases puts a point of contraflexure halfway up each column. Columns carry compression, so check buckling about the weak axis.',
  nodes:[[0,0,1],[0,4,0,15,0],[6,4,0],[6,0,1]],members:[[0,1],[1,2,10],[2,3]]},
-{id:'bridge',v:1,name:'Bridge',limit:8,stars:[410,560],
- brief:'An 8 m deck with three 60 kN loads. Deflection ≤ 8 mm (L/1000, it carries trains). Dashed diagonals are optional: give them a section to build them.',
- concept:'Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer.',
+{id:'bridge',v:1,name:'Bridge',limit:8,sw:1,stars:[490,630],
+ brief:'An 8 m deck with three 60 kN loads plus its own weight. Deflection ≤ 8 mm (L/1000, it carries trains). Dashed diagonals are optional: give them a section to build them.',
+ concept:'Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer. The top chord is squeezed, so it must not buckle; a diagonal in tension can be much lighter than one in compression.',
  nodes:[[0,0,1],[2,0,0,0,-60],[4,0,0,0,-60],[6,0,0,0,-60],[8,0,1],[2,1.5],[4,1.5],[6,1.5]],
  members:[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[0,5],[7,4],[1,5],[2,6],[3,7],[1,6,0,1],[6,3,0,1],[5,2,0,1],[2,7,0,1]]},
 {id:'sandbox',v:1,name:'Sandbox',limit:20,sandbox:1,
@@ -222,7 +254,7 @@ const LV=[
  nodes:[[0,0,1],[3,0,1,0,-20],[6,0,1]],members:[[0,1],[1,2]],sup:{0:'pin',2:'roller'}}
 ];
 function build(L){
- return {nodes:L.nodes.map(([x,y,c,fx,fy],i)=>({x,y,can:L.sandbox?1:c||0,fx:fx||0,fy:fy||0,sup:(L.sup&&L.sup[i])||'free'})),
+ return {sw:L.sw?1:0,nodes:L.nodes.map(([x,y,c,fx,fy],i)=>({x,y,can:L.sandbox?1:c||0,fx:fx||0,fy:fy||0,sup:(L.sup&&L.sup[i])||'free'})),
   members:L.members.map(([a,b,q,o])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?2:0)}))};
 }
 function solve(md){
@@ -237,7 +269,7 @@ function solve(md){
   const A=N[m.a],B=N[m.b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),c=dx/L,s=dy/L,S=SECS[m.sec];
   const EI=E*S.I,a=E*S.A/L,b=12*EI/L**3,d=6*EI/L**2,e=4*EI/L,f=2*EI/L;
   const k=[[a,0,0,-a,0,0],[0,b,d,0,-b,d],[0,d,e,0,-d,f],[-a,0,0,a,0,0],[0,-b,-d,0,b,-d],[0,d,f,0,-d,e]];
-  const qx=-m.q*s,qy=-m.q*c;
+  const w=m.q+(md.sw?S.m*G/1000:0),qx=-w*s,qy=-w*c;
   const fe=[qx*L/2,qy*L/2,qy*L*L/12,qx*L/2,qy*L/2,-qy*L*L/12];
   const T=v=>[c*v[0]+s*v[1],-s*v[0]+c*v[1],v[2],c*v[3]+s*v[4],-s*v[3]+c*v[4],v[5]];
   const Tt=v=>[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2],c*v[3]-s*v[4],s*v[3]+c*v[4],v[5]];
@@ -249,7 +281,7 @@ function solve(md){
    for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri>=0)K[ri*nf+cj]+=col[i]}
   }
   const feg=Tt(fe);for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri>=0)F[ri]+=feg[i]}
-  return {m,L,c,s,S,EI,k,fe,T,Tt,dofs,qx,qy};
+  return {m,L,c,s,S,EI,k,fe,T,Tt,dofs,qx,qy,w};
  });
  // gaussian elimination with partial pivoting
  let mx=0;for(let i=0;i<nf;i++)mx=Math.max(mx,Math.abs(K[i*nf+i]));
@@ -269,31 +301,40 @@ function solve(md){
  const x=new Float64Array(nf);
  for(let r=nf-1;r>=0;r--){let t=F[r];for(let j=r+1;j<nf;j++)t-=K[r*nf+j]*x[j];x[r]=t/K[r*nf+r]}
  const D=new Float64Array(3*n);for(let i=0;i<3*n;i++)if(map[i]>=0)D[i]=x[map[i]];
- const R=new Float64Array(3*n);let dmax=0,smax=0,mmax=0,dloc=null,sloc=null;
+ const R=new Float64Array(3*n),fyk=FY*1000;let dmax=0,smax=0,mmax=0,dloc=null,sloc=null,umax=0,gov=null;
  els.forEach(el=>{
   const {L,c,s,k,fe,T,Tt,dofs,qx,qy,EI,S}=el;
   const dl=T(dofs.map(i=>D[i]));
   const f=k.map((r,i)=>r.reduce((t,v,j)=>t+v*dl[j],0)-fe[i]);
   const fg=Tt(f);dofs.forEach((i,j)=>R[i]+=fg[j]);
-  el.pts=[];el.umax=0;
+  el.pts=[];const Npl=S.A*fyk/GM0,Mel=S.W*fyk/GM0,Vpl=S.Av*fyk/Math.sqrt(3)/GM0;
+  let cs={u:0,j:0},sh={u:0,j:0},Nc=0,Mm=0,jm=10;
   for(let i=0;i<=20;i++){
    const t=i/20,X=t*L;
    const v=(1-3*t*t+2*t**3)*dl[1]+L*(t-2*t*t+t**3)*dl[2]+(3*t*t-2*t**3)*dl[4]+L*(t**3-t*t)*dl[5]+qy*X*X*(L-X)**2/(24*EI);
    const u=(1-t)*dl[0]+t*dl[3];
    const gx=u*c-v*s,gy=u*s+v*c;
-   const Mx=-f[2]+f[1]*X+qy*X*X/2,Nx=-f[0]-qx*X;
+   const Mx=-f[2]+f[1]*X+qy*X*X/2,Nx=-f[0]-qx*X,Vx=f[1]+qy*X;
    const sig=(Math.abs(Nx)/S.A+Math.abs(Mx)/S.W)/1000;
-   el.pts.push({t,gx,gy,M:Mx,N:Nx});
-   const dd=Math.hypot(gx,gy);if(dd>dmax){dmax=dd;dloc={el,j:i}}el.umax=Math.max(el.umax,sig/FY);if(sig>smax){smax=sig;sloc={el,j:i}}mmax=Math.max(mmax,Math.abs(Mx));
+   el.pts.push({t,gx,gy,M:Mx,N:Nx,V:Vx});
+   const uc=Math.abs(Nx)/Npl+Math.abs(Mx)/Mel,uv=Math.abs(Vx)/Vpl;
+   if(uc>cs.u)cs={u:uc,j:i};if(uv>sh.u)sh={u:uv,j:i};if(-Nx>Nc)Nc=-Nx;if(Math.abs(Mx)>Mm){Mm=Math.abs(Mx);jm=i}
+   const dd=Math.hypot(gx,gy);if(dd>dmax){dmax=dd;dloc={el,j:i}}if(sig>smax){smax=sig;sloc={el,j:i}}mmax=Math.max(mmax,Math.abs(Mx));
   }
+  let bk={u:0,j:jm,chi:1,lam:0,Nc:0};
+  if(Nc>1e-9){const c=chi(S,L);bk={u:Nc/(c.chi*S.A*fyk/GM1)+Mm/Mel,j:jm,chi:c.chi,lam:c.lam,axis:c.axis,Nc}}
+  el.checks={cs,v:sh,b:bk};
+  el.gov=Object.keys(el.checks).reduce((a,b)=>el.checks[b].u>el.checks[a].u?b:a,'cs');
+  el.umax=el.checks[el.gov].u;
+  if(el.umax>umax){umax=el.umax;gov={el,kind:el.gov,j:el.checks[el.gov].j}}
  });
  if(dmax>100)return {...base,mech:true};
  const rx=[];N.forEach((p,i)=>{if(!used[i]||p.sup==='free')return;const r=RES[p.sup];rx.push({i,x:r[0]?R[3*i]-P[3*i]:0,y:r[1]?R[3*i+1]-P[3*i+1]:0,m:r[2]?R[3*i+2]:0})});
- return {...base,D,dmax:dmax*1000,smax,mmax,rx,els,dloc,sloc};
+ return {...base,D,dmax:dmax*1000,smax,mmax,umax,gov,rx,els,dloc,sloc};
 }
 function grade(r,L){
  if(r.empty||r.mech)return {pass:false,st:0};
- const pass=r.dmax<=L.limit+1e-9&&r.smax<=FY+1e-9;
+ const pass=r.dmax<=L.limit+1e-9&&r.umax<=1+1e-9;
  return {pass,st:!pass||L.sandbox?0:r.cost<=L.stars[0]?3:r.cost<=L.stars[1]?2:1};
 }
 
@@ -361,26 +402,36 @@ function goLevel(i){li=i;store.set('level',li);sel=null;pend=null;tool='select';
 function renderNav(){
  $('levels').innerHTML=LV.map((L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[i]?'':'off'}">${best[i]?'★'.repeat(best[i])+'☆'.repeat(3-best[i]):'Not solved'}</small>`}</button>`).join('');
 }
-function meter(el,label,val,lim,unit){
+function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
- el.innerHTML=`<div class="t"><span>${label}</span><span><b>${val.toFixed(1)}</b> / ${lim} ${unit}</span></div><div class="tr"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>`;
+ el.innerHTML=`<div class="t"><span>${label}</span><span><b>${val.toFixed(dp)}</b> / ${lim} ${unit}</span></div><div class="tr"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>${note?`<div class="nt">${note}</div>`:''}`;
 }
+// plain-language names for members and checks
+function mname(b){
+ const m=md(),A=m.nodes[b.a],B=m.nodes[b.b],f=v=>+v.toFixed(2);
+ if(Math.abs(B.y-A.y)<1e-9){const[x0,x1]=[A.x,B.x].sort((p,q)=>p-q);return `horizontal member x ${f(x0)}–${f(x1)} m${A.y?` at y ${f(A.y)} m`:''}`}
+ if(Math.abs(B.x-A.x)<1e-9)return `vertical member at x ${f(A.x)} m`;
+ return `diagonal (${f(A.x)}, ${f(A.y)})–(${f(B.x)}, ${f(B.y)})`;
+}
+function cname(el,k){return k==='b'?`buckling ${el.checks.b.axis==='z'?'out of plane (weak axis)':'in plane (strong axis)'}`:k==='v'?'shear':'bending and axial stress'}
+const pct=u=>Math.round(u*100)+'%';
 function verdict(){
  const r=res,L=lv();
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
  if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
  if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints.','var(--acc)'];
- if(r.smax>FY)return ['Overstressed',`Stress peaks at ${r.smax.toFixed(0)} MPa, above yield. Use a bigger section where it is red, or add support.`,'var(--acc)'];
+ if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)} at ${pct(el.umax)}. ${g.kind==='b'?'A stockier section, or less compression, keeps it from buckling.':'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc)']}
  if(r.dmax>L.limit)return ['Too flexible',`It sags ${r.dmax.toFixed(1)} mm. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc)'];
  return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':'Now trim steel where members are blue to earn stars.','var(--ok)'];
 }
 function renderPanel(g){
  const L=lv(),r=res,[st,why,col]=verdict();
  $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept;
+ if(md().sw){const t=document.createElement('span');t.className='chip';t.textContent='Self-weight included';$('lvBrief').append(' ',t)}
  $('status').textContent=st;$('status').style.color=col;$('why').textContent=why;
  $('res').classList.toggle('pass',g.pass);
  if(r.mech||r.empty){$('mDef').innerHTML=$('mStr').innerHTML=''}
- else{meter($('mDef'),'Max deflection',r.dmax,L.limit,'mm');meter($('mStr'),'Max stress',r.smax,FY,'MPa')}
+ else{meter($('mDef'),'Max deflection',r.dmax,L.limit,'mm');meter($('mStr'),'Max utilisation (Eurocode 3)',r.umax*100,100,'%',r.gov?`Governed by ${cname(r.gov.el,r.gov.kind)} in the ${mname(r.gov.el.m)}`:'',0)}
  $('cost').textContent=r.cost;
  $('costSplit').innerHTML=`Steel ${Math.round(r.mass)} kg<br>Supports ${r.supc}`;
  if(L.sandbox){$('stars').innerHTML='';$('starnote').textContent='No stars in the sandbox.'}
@@ -397,7 +448,7 @@ function renderHud(g){
 }
 function renderTools(){
  const sbx=lv().sandbox;
- $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' '):'';
+ $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  $('hint').textContent=sbx?{select:'Tap to edit',node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'Tap a node or member to edit';
 }
 
@@ -502,8 +553,8 @@ function draw(){
  if(ok&&amp>.98){
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
   o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.bmd?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  const [sx,sy]=epos(r.sloc.el,r.sloc.j),sc=r.smax>FY?'var(--acc)':'var(--ink)';
-  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.bmd?'':label(sx-13,sy-12,`σ ${r.smax.toFixed(0)} MPa`,sc,'end'));
+  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc)':'var(--ink)',gl={cs:'Stress',v:'Shear',b:'Buckling'}[r.gov.kind];
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.bmd?'':label(sx-13,sy-12,`${gl} ${pct(r.umax)}`,sc,'end'));
  }
  if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
@@ -530,7 +581,11 @@ function renderPop(){
   const el=res.els&&res.els.find(x=>x.m===b);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!res.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(solve(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${Math.round(el.umax*100)}% of yield stress`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div><div class="opts">`;
+  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${pct(el.umax)} utilised · ${cname(el,el.gov)} governs`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
+   const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
+   h+=`<div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.Nc>1e-6?row('Buckling',c.b.u,`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis}, λ̄ ${c.b.lam.toFixed(2)}, ${c.b.Nc.toFixed(1)} kN compression`):`<div class="ck"><span>Buckling</span><span class="na">in tension, no buckling</span></div>`}</div>`}
+  h+=`<div class="opts">`;
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small></button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}Arrow keys step lighter or heavier.</p>`;
@@ -585,7 +640,7 @@ pop.addEventListener('change',ev=>{
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
 $('next').addEventListener('click',()=>goLevel(li+1));
 $('hud').addEventListener('click',ev=>{if(ev.target.closest('[data-next]'))goLevel(li+1)});
-$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
+$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
 ['def','bmd','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
 function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
 $('undo').addEventListener('click',undo);
