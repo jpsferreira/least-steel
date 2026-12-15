@@ -441,6 +441,8 @@ function openShared(d){
  if(d.type==='beamlab-model'){const m=cleanModel(d.model);hist[SBX].push(JSON.stringify(models[SBX]));models[SBX]=m;goLevel(SBX);toast('Opened a shared sandbox build');return}
  if(d.type==='beamlab-level'){const L=cleanLevel(d.level),i=addCustom(L);if(d.design){try{models[i]=applyDesign(LV[i],d.design)}catch(e){}}goLevel(i);toast(`Opened the level “${LV[i].name}”`);return}
  throw new Error('this is not Beam lab data')}
+// set by the Claude artifact build: links and downloads don't work inside an embedded page
+const EMBED=!!window.BEAMLAB_EMBED;if(EMBED)$('share').hidden=true;
 const io=$('io');
 function closeIO(){io.hidden=true;io.innerHTML=''}
 async function showShare(){
@@ -454,7 +456,7 @@ function showIO(){
  const d=payload(),txt=JSON.stringify(d,null,1);
  io.innerHTML=`<div class="ioh"><h2>Export or import</h2><button class="x" data-close aria-label="Close">×</button></div>
   <h3>Export ${esc(what(d))}</h3><textarea id="ioOut" readonly rows="5" aria-label="Exported JSON">${esc(txt)}</textarea>
-  <div class="row"><button id="ioCopyJ">Copy</button><button id="ioDown">Download .json</button></div>
+  <div class="row"><button id="ioCopyJ">Copy</button>${EMBED?'':'<button id="ioDown">Download .json</button>'}</div>
   <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Beam lab JSON here" aria-label="JSON to import"></textarea>
   <div class="row"><label class="file">Choose a file<input id="ioFile" type="file" accept=".json,application/json"></label><button id="ioImp">Import</button></div><p id="ioErr" class="warn" hidden></p>`;
  io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
