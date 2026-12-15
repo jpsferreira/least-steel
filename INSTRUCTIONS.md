@@ -102,7 +102,9 @@ To turn a custom level into a permanent built-in one, export it, copy its fields
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **results strip** at the top of the drawing shows pass or fail, the deflection and utilisation meters, cost and stars. A **Next** button appears when you pass. The **What's happening** panel beside it explains what governs and in which load case.
+- The **title block** at the top of the drawing shows the result, deflection and utilisation, cost and rating. A **Next** button appears when you pass. The **What’s happening** panel beside it explains what governs and in which load case. **Show me where** selects the member that decides the result and opens its checks.
+- Levels are grouped in chapter tabs at the top. Each tab shows how many of its levels you've solved.
+- Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 
 ### Supports
 

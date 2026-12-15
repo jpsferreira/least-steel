@@ -51,18 +51,21 @@ function changed(animate=true){
  renderPop();
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
-function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
+function goLevel(i){if(!making)closeIO();multi=false;li=i;shownCh=LV[i].ch;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
  const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
 
+let shownCh=null,showTarget=null,ckOpen=false;
 function renderNav(){
- const btn=(L,i)=>`<button data-l="${i}" aria-current="${i===li}">${esc(L.name)}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`;
- const chs=[...new Set(LV.map(l=>l.ch))];
- $('levels').innerHTML=chs.map(c=>{const ls=LV.map((L,i)=>[L,i]).filter(([L])=>L.ch===c),sc=ls.filter(([L])=>!L.sandbox),done=sc.filter(([L])=>best[L.id]).length,stars=sc.reduce((t,[L])=>t+(best[L.id]||0),0);
-  return `<div class="chg" role="group" aria-label="${esc(c)}"><div class="chl">${esc(c)}${sc.length?` <span>${done}/${sc.length} solved · ${stars}/${sc.length*3} ★</span>`:''}</div><div class="chb">${ls.map(([L,i])=>btn(L,i)).join('')}</div></div>`}).join('');
+ const chs=[...new Set(LV.map(l=>l.ch))];if(!chs.includes(shownCh))shownCh=lv().ch;
+ const stars=L=>L.sandbox?'<small class="off">Free build</small>':best[L.id]?`<small aria-label="${best[L.id]} of 3 stars">${'★'.repeat(best[L.id])}<i>${'★'.repeat(3-best[L.id])}</i></small>`:'<small class="off">Not solved</small>';
+ $('chaps').innerHTML=chs.map(c=>{const sc=LV.filter(l=>l.ch===c&&!l.sandbox),done=sc.filter(l=>best[l.id]).length;
+  return `<button role="tab" data-ch="${esc(c)}" aria-selected="${c===shownCh}">${esc(c)}${sc.length?`<span>${done}/${sc.length}</span>`:''}</button>`}).join('');
+ $('levels').innerHTML=LV.map((L,i)=>L.ch===shownCh?`<button data-l="${i}" aria-current="${i===li}">${esc(L.name)}${stars(L)}</button>`:'').join('');
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
- el.innerHTML=`<div class="t"><span>${label}</span><span><b>${val.toFixed(dp)}</b> / ${lim} ${unit}</span></div><div class="tr"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>${note?`<div class="nt">${note}</div>`:''}`;
+ const v=unit==='%'?`<b>${val.toFixed(dp)}%</b>`:`<b>${val.toFixed(dp)}</b><span>of ${lim} ${unit}</span>`;
+ el.innerHTML=`<span class="lab">${label}</span><div class="t">${v}</div><div class="tr" role="img" aria-label="${label} ${Math.round(r*100)}% of the limit"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>`;
 }
 // plain-language names for members and checks
 function mname(b){
@@ -79,39 +82,45 @@ function verdict(){
  const r=env,L=lv();
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
  if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
- if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints, plus one more for each hinge.','var(--acc)'];
+ if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints, plus one more for each hinge.','var(--acc-t)'];
  const inC=i=>r.cases.length>1?` in case “${r.names[i]}”`:'';
- if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)} at ${pct(el.umax)}${inC(r.ucase)}. ${g.kind==='b'&&axialShare(el)>=0.25?'A stockier section, or less compression, keeps it from buckling.':'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc)']}
- if(r.dmax>L.limit)return ['Too flexible',`It moves ${r.dmax.toFixed(1)} mm${inC(r.dcase)}. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc)'];
- return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':'Now trim steel where members are blue to earn stars.','var(--ok)'];
+ if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)} at ${pct(el.umax)}${inC(r.ucase)}. ${g.kind==='b'&&axialShare(el)>=0.25?'A stockier section, or less compression, keeps it from buckling.':'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc-t)']}
+ if(r.dmax>L.limit)return ['Too flexible',`It moves ${r.dmax.toFixed(1)} mm${inC(r.dcase)}. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc-t)'];
+ const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are blue (lightly used) for more stars.','var(--ok)'];
 }
 function renderPanel(g){
  const L=lv(),r=env,[st,why,col]=verdict();
- $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept;
+ $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept||'';
  if(md().sw){const t=document.createElement('span');t.className='chip';t.textContent='Self-weight included';$('lvBrief').append(' ',t)}
  $('status').textContent=st;$('status').style.color=col;$('hDot').style.background=col;$('why').textContent=why;
- $('res').classList.toggle('pass',g.pass);
- if(r.mech||r.empty){$('mDef').innerHTML=$('mStr').innerHTML='';$('notes').innerHTML=''}
+ $('res').classList.toggle('pass',g.pass);$('res').classList.toggle('fail',!g.pass&&!r.empty&&hasSup());$('hud').classList.toggle('pass',g.pass);
+ // "Show me" jumps to whatever decides the result
+ const sm=$('showMe');showTarget=null;
+ if(!r.mech&&!r.empty&&hasSup()){if(r.umax>1||(r.umax>=r.dmax/L.limit&&g.pass))showTarget={i:r.gov.el.i,c:r.ucase,p:r.gov.j/20};else if(r.dloc||r.cases[r.dcase].dloc){const dl=r.cases[r.dcase].dloc;showTarget={i:dl.el.i,c:r.dcase,p:dl.j/20}}}
+ sm.hidden=!showTarget;sm.textContent=g.pass?'Show the most loaded member':'Show me where';
+ if(r.mech||r.empty){$('mDef').innerHTML='<span class="lab">Deflection</span><div class="t"><b>–</b></div>';$('mStr').innerHTML='<span class="lab">Utilisation</span><div class="t"><b>–</b></div>';$('notes').innerHTML=''}
  else{meter($('mDef'),'Deflection',r.dmax,L.limit,'mm');meter($('mStr'),'Utilisation',r.umax*100,100,'%','',0);
-  $('notes').innerHTML=(r.cases.length>1?`<div>Largest deflection in case “${esc(r.names[r.dcase])}”.</div>`:'')+(r.gov?`<div>Utilisation governed by ${cname(r.gov.el,r.gov.kind)} in the ${mname(r.gov.el.m)}${r.cases.length>1?` in case “${esc(r.names[r.ucase])}”`:''}.</div>`:'')}
+  // only add what the verdict sentence didn't already say
+  const over=r.umax>1,flex=r.dmax>L.limit;
+  $('notes').innerHTML=(r.cases.length>1&&!flex?`<div>Largest deflection ${r.dmax.toFixed(1)} mm, in case “${esc(r.names[r.dcase])}”.</div>`:'')+(r.gov&&!over?`<div>Most loaded: the ${mname(r.gov.el.m)}, ${pct(r.umax)} in ${cname(r.gov.el,r.gov.kind)}${r.cases.length>1?`, case “${esc(r.names[r.ucase])}”`:''}.</div>`:'')}
  $('cost').textContent=r.cost;
- $('costSplit').textContent=`Cost ${r.cost} = steel ${Math.round(r.mass)} kg + supports ${r.supc}`;
- if(L.sandbox){$('stars').innerHTML='';$('starnote').textContent='No stars in the sandbox.'}
+ $('costSplit').textContent=`Cost ${r.cost}: steel ${Math.round(r.mass)} kg plus supports ${r.supc}`;
+ if(L.sandbox){$('stars').innerHTML='<span style="font-size:13px;color:var(--mut)">Free build</span>';$('starnote').textContent=''}
  else{
-  $('stars').innerHTML=[1,2,3].map(i=>`<i class="${i<=g.st?'on':''}">★</i>`).join('');
-  $('starnote').textContent=g.pass?(g.st<3?`Get the cost to ${L.stars[g.st===2?0:1]} or less for the next star.`:'Three stars. Very efficient.'):`Pass for one star; cost ≤ ${L.stars[1]} for two, ≤ ${L.stars[0]} for three.`;
+  $('stars').innerHTML=[1,2,3].map(i=>`<i class="${i<=g.st?'on':''}">★</i>`).join('');$('stars').setAttribute('aria-label',`${g.st} of 3 stars`);
+  $('starnote').textContent=g.pass?(g.st<3?`Bring the cost to ${L.stars[g.st===2?0:1]} or less for the next star.`:'Three stars: as efficient as it gets.'):`Pass for one star. Cost ${L.stars[1]} or less for two, ${L.stars[0]} or less for three.`;
  }
  $('next').style.display=g.pass&&li<LV.length-1?'block':'none';
- $('next').textContent=`Next: ${LV[li+1]?LV[li+1].name:''}`;
+ $('next').textContent=`Next: ${LV[li+1]?LV[li+1].name:''}`;$('next').style.display='none';
 }
-function renderHud(g){$('hNext').hidden=!(g.pass&&li<LV.length-1)}
+function renderHud(g){$('hNext').hidden=!(g.pass&&li<LV.length-1);if(LV[li+1])$('hNext').textContent=`Next: ${LV[li+1].name}`}
 function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);cb.hidden=!can;
  if(can){const ok=(best[L.id]||0)>=3;cb.disabled=!ok;cb.textContent=ok?'Compare':'Compare (3★)';cb.title=ok?'Show the cheapest known design':'Earn 3 stars to compare with the cheapest known design';cb.setAttribute('aria-pressed',vw.cmp&&ok)}
  $('makeBtn').hidden=!sbx;$('vMulti').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('delLvl').hidden=!L.custom;
- $('hint').textContent=sbx?{select:'Tap to edit',node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'Tap to edit · Shift-click for several';
+ $('hint').textContent=sbx&&tool!=='select'?{node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'';
 }
 
 // which load case is drawn: the one the player picked, or else the one closest to failing
@@ -175,6 +184,8 @@ function view(W,H){
  const s=Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(H+(b.y1-b.y0)*s)/2+b.y0*s+14;
  return {s,b,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
 }
+function nodeLabel(p){const md0=md();return `Node at ${+p.x.toFixed(2)}, ${+p.y.toFixed(2)} m, ${p.sup==='free'?'no support':p.sup+' support'}${!p.can&&!lv().sandbox?', supports not allowed':''}${p.fx||p.fy?', loaded':''}`}
+function memberLabel(b,i){const el=res&&res.els&&res.els.find(e=>e.i===i);return `${mname(b)[0].toUpperCase()+mname(b).slice(1)}, ${b.sec<0?'not built':SECS[b.sec].n}${el?`, ${pct(env.um?env.um[i]:el.umax)} utilised`:''}`}
 function ucol(u){if(u>1)return 'var(--acc)';return `hsl(${220-190*u} 80% ${u>.6?48:52}%)`}
 function arrow(x1,y1,x2,y2,col,w=2){
  const a=Math.atan2(y2-y1,x2-x1),h=8;
@@ -229,7 +240,7 @@ function draw(){
  dm.members.forEach(b=>{if(!b.q)return;const A=m.nodes[b.a],B=m.nodes[b.b];const x1=v.X(A.x),y1=v.Y(A.y),x2=v.X(B.x),y2=v.Y(B.y),len=Math.hypot(x2-x1,y2-y1),n=Math.max(2,Math.round(len/26)),hh=26;
   o+=`<line x1="${x1}" y1="${y1-hh-8}" x2="${x2}" y2="${y2-hh-8}" stroke="var(--acc)" stroke-width="1.5"/>`;
   for(let j=0;j<=n;j++){const t=j/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;o+=arrow(x,y-hh-8,x,y-6,'var(--acc)',1.4)}
-  o+=label((x1+x2)/2,(y1+y2)/2-hh-14,`${b.q} kN/m`,'var(--acc)','middle')});
+  o+=label((x1+x2)/2,(y1+y2)/2-hh-14,`${b.q} kN/m`,'var(--acc-t)','middle')});
  if(r&&r.els&&r.els.length){r.els.forEach(el=>{const b=m.members[el.i],idx=el.i;
   const pts=el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ');
   if(isSelected('m',idx))o+=`<polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
@@ -240,7 +251,7 @@ function draw(){
   o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="${r&&r.mech&&hasSup()?'var(--acc)':'var(--ink)'}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" ${r&&r.mech&&hasSup()?'stroke-dasharray="8 5"':''}/>`});
  $('keyM').textContent='';
  if(vw.dia&&r&&r.els&&r.els.length){
-  const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--blue)">tension</b>, <b style="color:var(--acc)">compression</b>'},V:{f:p=>p.V,s:1,t:'<span style="color:var(--vio)">Shear force V, kN</span>'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--blue)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
+  const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--blue)">tension</b>, <b style="color:var(--acc-t)">compression</b>'},V:{f:p=>p.V,s:1,t:'<span style="color:var(--vio)">Shear force V, kN</span>'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--blue)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
   let mx=0;r.els.forEach(el=>el.pts.forEach(p=>mx=Math.max(mx,Math.abs(D.f(p)))));
   if(mx>1e-6){const ks=(vw.dia==='N'?16:42)/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
    const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
@@ -255,11 +266,12 @@ function draw(){
   $('keyM').innerHTML=mx>1e-6?D.t:'This diagram is zero everywhere'}
  lastPts={};if(r&&r.els)r.els.forEach(el=>{lastPts[el.i]=el.pts.map((p,j)=>epos(el,j))});
  m.members.forEach((b,i)=>{const A=m.nodes[b.a],B=m.nodes[b.b],el=a&&r.els&&r.els.find(e=>e.i===i);
-  o+=`<line class="hit" data-m="${i}" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="transparent" stroke-width="${el?14:24}" stroke-linecap="round"/>`;
+  o+=`<line class="hit" data-m="${i}" tabindex="0" role="button" aria-label="${esc(memberLabel(b,i))}" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="transparent" stroke-width="${el?14:24}" stroke-linecap="round"/>`;
   if(el)o+=`<polyline class="hit" data-m="${i}" points="${el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`});
  // sandbox: members marked optional for players get a dashed stripe
  if(L.sandbox)m.members.forEach((b,i)=>{if(!b.opt||b.sec<0)return;const P=lastPts[i]||[[v.X(m.nodes[b.a].x),v.Y(m.nodes[b.a].y)],[v.X(m.nodes[b.b].x),v.Y(m.nodes[b.b].y)]];o+=`<polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-dasharray="6 6" pointer-events="none"/>`});
- if(m.members.length<=6)m.members.forEach(b=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];const vert=Math.abs(B.x-A.x)<1e-9;o+=`<text x="${v.X((A.x+B.x)/2)+(vert?12:0)}" y="${v.Y((A.y+B.y)/2)+(vert?4:-14)}" ${vert?'':'text-anchor="middle"'} font-size="12" fill="var(--mut)" pointer-events="none">${SECS[b.sec].n}</text>`});
+ if(m.members.length<=6&&!vw.dia)m.members.forEach(b=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,mx=v.X(A.x+(B.x-A.x)*.3),my=v.Y(A.y+(B.y-A.y)*.3);
+  o+=`<text x="${mx+(vert?12:0)}" y="${my+(vert?4:22)}" ${vert?'':'text-anchor="middle"'} font-size="12" fill="var(--mut)" pointer-events="none">${SECS[b.sec].n}</text>`});
  m.nodes.forEach((p,i)=>{const [x,y]=np(i);
   if(r&&r.used[i]||L.sandbox)o+=supportSvg(p,i,x,y);
   if((L.sandbox?p.allow===true:p.can)&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
@@ -268,15 +280,15 @@ function draw(){
   const pl=dm.nodes[i];
   o+=`<circle cx="${x}" cy="${y}" r="${hingeNode(i)?6.5:isSel||isP?6:4.5}" fill="${isSel||isP?'var(--blue)':'var(--bg)'}" stroke="var(--ink)" stroke-width="${hingeNode(i)?2:1.6}"/>`;
   if(pl.fy){const d=pl.fy<0?1:-1,up=m.members.some(b=>b.sec>=0&&(b.a===i||b.b===i)&&m.nodes[b.a===i?b.b:b.a].y>p.y);
-   if(up&&d>0)o+=arrow(x,y+8,x,y+52,'var(--acc)',2.4)+label(x+8,y+46,`${Math.abs(pl.fy)} kN`,'var(--acc)');
-   else o+=arrow(x,y-d*56,x,y-d*8,'var(--acc)',2.4)+label(x+8,y-d*44,`${Math.abs(pl.fy)} kN`,'var(--acc)')}
-  if(pl.fx){const d=pl.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--acc)',2.4)+label(x-d*54,y-9,`${Math.abs(pl.fx)} kN`,'var(--acc)',d>0?'start':'end')}
+   if(up&&d>0)o+=arrow(x,y+8,x,y+52,'var(--acc)',2.4)+label(x+8,y+46,`${Math.abs(pl.fy)} kN`,'var(--acc-t)');
+   else o+=arrow(x,y-d*56,x,y-d*8,'var(--acc)',2.4)+label(x+8,y-d*44,`${Math.abs(pl.fy)} kN`,'var(--acc-t)')}
+  if(pl.fx){const d=pl.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--acc)',2.4)+label(x-d*54,y-9,`${Math.abs(pl.fx)} kN`,'var(--acc-t)',d>0?'start':'end')}
  });
  // peak markers
  if(ok&&amp>.98){
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
   o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)<0.25?'Bending':'Buckling'):{cs:'Stress',v:'Shear'}[r.gov.kind];
+  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc-t)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)<0.25?'Bending':'Buckling'):{cs:'Stress',v:'Shear'}[r.gov.kind];
   o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,`${gl} ${pct(r.umax)}`,sc,'end'));
  }
  if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
@@ -291,7 +303,7 @@ function draw(){
    o+=`<circle cx="${p0[0]+dx/l*10}" cy="${p0[1]+dy/l*10}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.8" pointer-events="none"/>`})});
  // support settlement in the case being shown
  if(cs&&cs.s)Object.entries(cs.s).forEach(([i,d])=>{const p=m.nodes[i];if(!p||p.sup==='free'||!(r&&r.used&&r.used[i]))return;const [x,y]=np(+i);
-  o+=arrow(x-26,y+6,x-26,y+30,'var(--acc)',2)+label(x-32,y+46,`settles ${Math.hypot(d[0],d[1])} mm`,'var(--acc)','end')});
+  o+=arrow(x-26,y+6,x-26,y+30,'var(--acc)',2)+label(x-32,y+46,`settles ${Math.hypot(d[0],d[1])} mm`,'var(--acc-t)','end')});
  // probe marker
  if(sel&&sel.t==='m'&&sel.p!=null&&r&&r.els){const b=m.members[sel.i],el=b&&r.els.find(e=>e.i===sel.i);
   if(el){const A=m.nodes[b.a],B=m.nodes[b.b],q=at(el,sel.p),x=v.X(A.x+(B.x-A.x)*sel.p+q.gx*a),y=v.Y(A.y+(B.y-A.y)*sel.p+q.gy*a);
@@ -300,8 +312,11 @@ function draw(){
  if(coach&&coach.n!=null&&m.nodes[coach.n]){const [x,y]=np(coach.n);o+=`<circle class="pulse" cx="${x}" cy="${y}" r="15"/>`}
  if(coach&&coach.m!=null&&m.members[coach.m]){const b=m.members[coach.m],A=m.nodes[b.a],B=m.nodes[b.b];o+=`<line class="pulseL" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}"/>`}
  // node hits last
- m.nodes.forEach((p,i)=>{const [x,y]=np(i);o+=`<circle class="hit" data-n="${i}" cx="${x}" cy="${y}" r="17" fill="transparent"/>`});
+ m.nodes.forEach((p,i)=>{const [x,y]=np(i);o+=`<circle class="hit" data-n="${i}" tabindex="0" role="button" aria-label="${esc(nodeLabel(p))}" cx="${x}" cy="${y}" r="17" fill="transparent"/>`});
+ const ae=document.activeElement,fk=ae&&svg.contains(ae)&&ae.dataset?(ae.dataset.n!=null?`circle.hit[data-n="${ae.dataset.n}"]`:ae.dataset.m!=null?`line.hit[data-m="${ae.dataset.m}"]`:null):null;
  svg.innerHTML=o;
+ svg.setAttribute('aria-label',`${L.name}: ${m.nodes.length} nodes and ${m.members.length} members. Tab to a node or member and press Enter to edit it.`);
+ if(fk){const f=svg.querySelector(fk);if(f)f.focus({preventScroll:true})}
  placePop();
 }
 
@@ -340,21 +355,22 @@ function renderPop(){
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
   else if(b.rel)h+=`<p class="ky" style="margin:-4px 0 8px">Hinged at ${[0,1].filter(k=>b.rel[k]).map(endTxt).join(' and ')}: no moment passes through.</p>`;
-  if(el)h+=`<div id="probe" class="probe"></div>`;
-  if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
-   const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
-   h+=`<div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.Nc>1e-6?row('Buckling',c.b.u,`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis}, <span class="ol">λ</span> ${c.b.lam.toFixed(2)}, ${c.b.Nc.toFixed(1)} kN compression`):`<div class="ck"><span>Buckling</span><span class="na">in tension, no buckling</span></div>`}</div>`}
   h+=`<div class="opts">`;
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small></button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}Arrow keys step lighter or heavier. Shift-click or <b>Select several</b> to edit several members at once. <button class="lk" data-all="m">Select all members</button></p>`;
+  if(el)h+=`<div id="probe" class="probe"></div>`;
+  if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
+   const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
+   h+=`<details class="ckd"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.Nc>1e-6?pct(c.b.u):'none (tension)'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.Nc>1e-6?row('Buckling',c.b.u,`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis}, <span class="ol">λ</span> ${c.b.lam.toFixed(2)}, ${c.b.Nc.toFixed(1)} kN compression`):`<div class="ck"><span>Buckling</span><span class="na">in tension, so it can't buckle</span></div>`}</div></details>`}
   if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
  }
  pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();placePop();requestAnimationFrame(placePop);
- if(h&&getComputedStyle(pop).position==='static')pop.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+ const sheet=!!h&&getComputedStyle(pop).position==='fixed';document.body.classList.toggle('sheet',sheet);
+ if(sheet){const r=svg.getBoundingClientRect(),room=innerHeight*0.4;if(r.top<0||r.top>room)scrollBy({top:r.top-8,behavior:reduce.matches?'auto':'smooth'})}
 }
 function placePop(){
- if(!pop.classList.contains('on')||!V||!sel||getComputedStyle(pop).position==='static')return;
+ if(!pop.classList.contains('on')||!V||!sel||getComputedStyle(pop).position==='fixed')return;
  const m=md();let x,y;
  const pts=selIds().map(i=>{if(sel.t==='n'){const p=m.nodes[i];return p&&[p.x,p.y]}const b=m.members[i];return b&&[(m.nodes[b.a].x+m.nodes[b.b].x)/2,(m.nodes[b.a].y+m.nodes[b.b].y)/2]}).filter(Boolean);
  if(!pts.length)return;x=V.X(pts.reduce((t,q)=>t+q[0],0)/pts.length);y=V.Y(pts.reduce((t,q)=>t+q[1],0)/pts.length);
@@ -380,6 +396,13 @@ svg.addEventListener('pointerdown',ev=>{
 });
 addEventListener('pointermove',ev=>{if(!drag||!sel||sel.t!=='m')return;const rc=svg.getBoundingClientRect(),p=projP(sel.i,ev.clientX-rc.left,ev.clientY-rc.top);if(p!=null){sel.p=p;renderProbe();draw()}});
 addEventListener('pointerup',()=>{drag=false;setTimeout(()=>{skipClick=false},0)});addEventListener('pointercancel',()=>{drag=false});
+let returnFocus=null;
+svg.addEventListener('keydown',ev=>{
+ const t=ev.target;if(!(ev.key==='Enter'||ev.key===' ')||!t.classList||!t.classList.contains('hit'))return;
+ ev.preventDefault();returnFocus=t.dataset.n!=null?`circle.hit[data-n="${t.dataset.n}"]`:`line.hit[data-m="${t.dataset.m}"]`;
+ if(t.dataset.n!=null)pick('n',+t.dataset.n,ev);else pick('m',+t.dataset.m,ev,ev.shiftKey?null:0.5);
+ renderPop();draw();const f=pop.querySelector('.opts button[aria-pressed=true]')||pop.querySelector('.opts button,button');if(f)f.focus();
+});
 svg.addEventListener('click',ev=>{
  if(skipClick){skipClick=false;return}
  const t=ev.target,m=md(),L=lv(),n=t.dataset.n!==undefined?+t.dataset.n:null,mi=t.dataset.m!==undefined?+t.dataset.m:null;
@@ -401,6 +424,7 @@ svg.addEventListener('click',ev=>{
  if(n!==null)pick('n',n,ev);else if(mi!==null)pick('m',mi,ev);else if(!multi)sel=null;
  renderPop();draw();
 });
+pop.addEventListener('toggle',ev=>{if(ev.target.classList&&ev.target.classList.contains('ckd'))ckOpen=ev.target.open},true);
 pop.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const m=md();
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
@@ -418,9 +442,13 @@ pop.addEventListener('change',ev=>{
  push();if(t.id==='fx')m.nodes[sel.i].fx=v;if(t.id==='fy')m.nodes[sel.i].fy=v;if(t.id==='q')m.members[sel.i].q=Math.max(0,v);changed();
 });
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
+$('chaps').addEventListener('click',ev=>{const b=ev.target.closest('[data-ch]');if(!b)return;shownCh=b.dataset.ch;renderNav();const f=$('levels').querySelector('button');if(f)f.focus({preventScroll:true})});
 $('next').addEventListener('click',()=>goLevel(li+1));
 $('vMulti').addEventListener('click',()=>{multi=!multi;renderTools();toast(multi?'Tap members or nodes to add them to the selection':'Single selection')});
 $('hNext').addEventListener('click',()=>goLevel(li+1));
+$('skip').addEventListener('click',ev=>{ev.preventDefault();const f=svg.querySelector('line.hit,circle.hit');if(f)f.focus()});
+$('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
+ $('stage').scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
 $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
 ['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
 $('dia').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;vw.dia=vw.dia===b.dataset.d?'':b.dataset.d;
@@ -432,10 +460,10 @@ $('cases').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');i
 $('undo').addEventListener('click',undo);
 $('reset').addEventListener('click',()=>{push();models[li]=build(LV[li]);sel=null;pend=null;changed();toast('Level reset (Undo restores it)')});
 addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT')return;
+ if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
  const m=md();
  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
- if(e.key==='Escape'){sel=null;pend=null;if(multi){multi=false;renderTools()}renderPop();draw();return}
+ if(e.key==='Escape'){sel=null;pend=null;if(multi){multi=false;renderTools()}renderPop();draw();if(returnFocus){const f=svg.querySelector(returnFocus);if(f)f.focus();returnFocus=null}return}
  if(sel&&sel.t==='n'&&'1234'.includes(e.key)&&e.key.length===1&&selIds().some(i=>m.nodes[i]&&m.nodes[i].can)){push();selIds().forEach(i=>{if(m.nodes[i]&&m.nodes[i].can)m.nodes[i].sup=SUPS[+e.key-1]});changed();return}
  if(sel&&sel.t==='m'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();const d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:-1;let ch=false;
