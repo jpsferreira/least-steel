@@ -86,9 +86,9 @@ for(const L of LV.filter(l=>!l.sandbox))test(`${L.id}: three stars are reachable
  assert.equal(g.pass,true);assert.equal(g.st,3,`cost ${r.cost} vs ${L.stars[0]}`);
 });
 
-test('every level id is unique and versioned',()=>{
+test('every level id is unique, versioned and in a chapter',()=>{
  assert.equal(new Set(LV.map(l=>l.id)).size,LV.length);
- LV.forEach(l=>assert.ok(Number.isInteger(l.v)));
+ LV.forEach(l=>{assert.ok(Number.isInteger(l.v));assert.ok(l.ch,l.id+' has no chapter')});
 });
 
 test('at() matches the sampled points and reaches the ends exactly',()=>{

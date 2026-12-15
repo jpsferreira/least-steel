@@ -69,7 +69,7 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 
 ### Reading the drawing
 
-- The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor.
+- The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor. While a force diagram is on, members are drawn straight so the diagram stays readable.
 - **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it has yielded.
 - **Thickness** shows section size.
 - The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check and its utilisation, for example "Buckling 96%".
@@ -91,18 +91,26 @@ A structure needs at least three independent restraints that stop it sliding and
 
 ### Levels
 
-| Level | Idea it teaches |
-|---|---|
-| Tutorial | Four guided steps: a pin, a roller, a section that passes, then trimming steel. Not on the scoreboard. |
-| Simple span | Statics: a body in a plane needs three restraints. Deflection PL³/48EI. |
-| Balcony | Cantilevers: the root carries the largest moment, the tip almost none. |
-| Continuous beam | Intermediate supports cut moments and deflections dramatically. Includes self-weight. |
-| Gerber beam | Hinges: each one needs an extra support restraint. Hinges placed near the points of zero moment make a continuous beam statically determinate. |
-| Settling support | Settlement: a statically indeterminate beam fights a settling support by bending, and a deeper beam attracts more stress. |
-| Portal frame | Sway: pinned versus fixed bases, and rigid corner joints. Columns must not buckle. |
-| Wind and snow | Load cases: snow, wind from the left, wind from the right. The worst case governs. |
-| Bridge | Frame action versus truss action: diagonals carry shear by axial force. The compressed top chord governs by buckling. Includes self-weight. |
-| Sandbox | Free build: add nodes and members, set supports and loads. |
+Levels are grouped in chapters. Each chapter shows how many levels you've solved and your stars.
+
+| Chapter | Level | Idea it teaches |
+|---|---|---|
+| Beams | Tutorial | Four guided steps: a pin, a roller, a section that passes, then trimming steel. Not on the scoreboard. |
+| | Simple span | Statics: a body in a plane needs three restraints. Deflection PL³/48EI. |
+| | Balcony | Cantilevers: the root carries the largest moment, the tip almost none. |
+| | Continuous beam | Intermediate supports cut moments and deflections dramatically. Includes self-weight. |
+| | Moving crane | A moving load is checked in every position; each part of the beam is governed by a different one (influence lines). |
+| | Gerber beam | Hinges: each one needs an extra support restraint. Hinges near the points of zero moment make a continuous beam statically determinate. |
+| | Settling support | A statically indeterminate beam fights a settling support by bending, and a deeper beam attracts more stress. |
+| Frames | Portal frame | Sway: pinned versus fixed bases, and rigid corner joints. Columns must not buckle. |
+| | Wind and snow | Load cases: snow, wind from the left, wind from the right. The worst case governs. |
+| | Three-hinged frame | A pitched frame with a ridge hinge: statically determinate with pinned bases, stiffer but indeterminate with fixed ones. |
+| | Two-storey frame | Rigid frame versus bracing. In an X brace one diagonal is pulled and the other pushed, and the pushed one can buckle. |
+| Trusses and arches | Roof truss | Every four-sided panel needs a diagonal. Your choice of diagonal decides which members are pulled and which are pushed. |
+| | Warren truss | Diagonals alternate between tension and compression. Equal forces, but only the compressed ones need to resist buckling. |
+| | Bridge | Frame action versus truss action: diagonals carry shear by axial force. The compressed top chord governs by buckling. Includes self-weight. |
+| | Three-hinged arch | A parabolic arch under uniform load is in pure compression (zero moment); half-span load brings bending. It needs pins at both supports. |
+| Free build | Sandbox | Build anything. |
 
 **Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the member edit box, **Hinge at …** puts a hinge at either end of the member. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
 
@@ -253,6 +261,7 @@ Levels are in the `LV` list in `src/core.js`. Each level has:
 - `brief` and `concept`: the text shown in the side panel.
 
 - `sw: 1` (optional): include self-weight.
+- `ch`: the chapter name. Levels with the same `ch` are grouped together in the menu, in list order.
 - `cases` (optional): a list of load cases. Each is `{name, f, q, s, def}`, and every part except `name` is optional:
   - `f`: extra point loads, `{node: [Fx, Fy]}` in kN;
   - `q`: extra distributed loads, `{member: kN/m}`;

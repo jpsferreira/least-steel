@@ -34,10 +34,13 @@ function changed(animate=true){
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
 function goLevel(i){li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
- const b=$('levels').children[i];if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
+ const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
 
 function renderNav(){
- $('levels').innerHTML=LV.map((L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`).join('');
+ const btn=(L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`;
+ const chs=[...new Set(LV.map(l=>l.ch))];
+ $('levels').innerHTML=chs.map(c=>{const ls=LV.map((L,i)=>[L,i]).filter(([L])=>L.ch===c),sc=ls.filter(([L])=>!L.sandbox),done=sc.filter(([L])=>best[L.id]).length,stars=sc.reduce((t,[L])=>t+(best[L.id]||0),0);
+  return `<div class="chg" role="group" aria-label="${c}"><div class="chl">${c}${sc.length?` <span>${done}/${sc.length} solved · ${stars}/${sc.length*3} ★</span>`:''}</div><div class="chb">${ls.map(([L,i])=>btn(L,i)).join('')}</div></div>`}).join('');
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
@@ -48,7 +51,7 @@ function mname(b){
  const m=md(),A=m.nodes[b.a],B=m.nodes[b.b],f=v=>+v.toFixed(2);
  if(Math.abs(B.y-A.y)<1e-9){const[x0,x1]=[A.x,B.x].sort((p,q)=>p-q);return `horizontal member x ${f(x0)}–${f(x1)} m${A.y?` at y ${f(A.y)} m`:''}`}
  if(Math.abs(B.x-A.x)<1e-9)return `vertical member at x ${f(A.x)} m`;
- return `diagonal (${f(A.x)}, ${f(A.y)})–(${f(B.x)}, ${f(B.y)})`;
+ return `inclined member (${f(A.x)}, ${f(A.y)})–(${f(B.x)}, ${f(B.y)})`;
 }
 // the buckling check includes the bending term; call it buckling only when compression is a real share of it
 const axialShare=el=>el.checks.b.ua/el.checks.b.u;
@@ -191,8 +194,8 @@ function draw(){
   o+=`<line x1="${v.X(v.b.x0)}" y1="${v.Y(0)}" x2="${v.X(v.b.x1)}" y2="${v.Y(0)}" stroke="var(--line)" stroke-width="1"/>`}
  const size=Math.max(v.b.x1-v.b.x0,v.b.y1-v.b.y0);
  const ok=r&&!r.mech&&!r.empty&&r.dmax>1e-6;
- const k=ok?(0.07*size)/(r.dmax/1000):0,a=vw.def&&ok?amp*k:0;
- $('note').textContent=ok&&vw.def?`Deformation exaggerated ×${k>=100?Math.round(k/10)*10:k.toFixed(0)}`:'';
+ const k=ok?(0.07*size)/(r.dmax/1000):0,a=vw.def&&ok&&!vw.dia?amp*k:0;
+ $('note').textContent=ok&&vw.def?(vw.dia?'Shape drawn undeformed while a force diagram is on':`Deformation exaggerated ×${k>=100?Math.round(k/10)*10:k.toFixed(0)}`):'';
  const D=r&&r.D;
  const np=i=>{const p=m.nodes[i];const dx=D&&a?D[3*i]*a:0,dy=D&&a?D[3*i+1]*a:0;return [v.X(p.x+dx),v.Y(p.y+dy)]};
  const epos=(el,j)=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],p=el.pts[j];return [v.X(A.x+(B.x-A.x)*p.t+p.gx*a),v.Y(A.y+(B.y-A.y)*p.t+p.gy*a)]};
@@ -223,7 +226,7 @@ function draw(){
  if(vw.dia&&r&&r.els&&r.els.length){
   const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--blue)">tension</b>, <b style="color:var(--acc)">compression</b>'},V:{f:p=>p.V,s:1,t:'<span style="color:var(--vio)">Shear force V, kN</span>'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--blue)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
   let mx=0;r.els.forEach(el=>el.pts.forEach(p=>mx=Math.max(mx,Math.abs(D.f(p)))));
-  if(mx>1e-6){const ks=42/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
+  if(mx>1e-6){const ks=(vw.dia==='N'?16:42)/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
    const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
    const off=el.pts.map((p,j)=>{const d=D.s*D.f(p)*ks;return [base[j][0]-s*d,base[j][1]-c*d]});
    const col=vw.dia==='N'?(el.pts[10].N>=0?'var(--blue)':'var(--acc)'):vw.dia==='V'?'var(--vio)':'var(--blue)';

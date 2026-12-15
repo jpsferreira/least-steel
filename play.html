@@ -24,7 +24,11 @@ button:hover{border-color:var(--mut)}button:focus-visible,input:focus-visible{ou
 header{padding:24px 0 10px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:end}
 header h1{font-size:clamp(32px,5vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
 header p{color:var(--mut);max-width:60ch;flex:1 1 320px;font-size:15px}
-#levels{display:flex;gap:8px;overflow-x:auto;padding:10px 0 14px;scroll-snap-type:x proximity}
+#levels{display:flex;gap:18px;overflow-x:auto;padding:10px 0 14px;scroll-snap-type:x proximity}
+.chg{flex:none;display:flex;flex-direction:column;gap:6px}
+.chg+.chg{border-left:1px solid var(--line);padding-left:18px}
+.chl{font-size:14px;font-weight:600}.chl span{font-weight:400;color:var(--mut);font-size:13px}
+.chb{display:flex;gap:8px}
 #levels button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;padding:7px 14px;min-width:118px;text-align:left;line-height:1.3}
 #levels small{font-size:13px;color:var(--acc);letter-spacing:.1em}
 #levels small.off{color:var(--mut);letter-spacing:0}
@@ -259,47 +263,82 @@ const SUPS=['free','roller','pin','fixed'];
 const RES={free:[0,0,0],roller:[0,1,0],pin:[1,1,0],fixed:[1,1,1]};
 const SUPC={free:0,roller:50,pin:80,fixed:150};
 const LV=[
-{id:'tutorial',v:1,name:'Tutorial',tut:1,limit:20,stars:[260,330],
+{id:'tutorial',v:1,ch:'Beams',name:'Tutorial',tut:1,limit:20,stars:[260,330],
  brief:'A 5 m beam carries 10 kN/m. Hold it up, keep the deflection under 20 mm (L/250), and don’t overload the steel.',
  concept:'Follow the hints on the drawing. A pin stops movement in both directions; a roller only vertically, so the beam can expand freely.',
  nodes:[[0,0,1],[5,0,1]],members:[[0,1,10]]},
-{id:'span',v:1,name:'Simple span',limit:24,stars:[330,420],
+{id:'span',v:1,ch:'Beams',name:'Simple span',limit:24,stars:[330,420],
  brief:'A 6 m beam carries 40 kN at midspan. Support it at the ends so it deflects no more than 24 mm (L/250).',
  concept:'A rigid body in a plane has three degrees of freedom; supports must remove all three. Two rollers let the beam slide away.',
  nodes:[[0,0,1],[3,0,0,0,-40],[6,0,1]],members:[[0,1],[1,2]]},
-{id:'balcony',v:1,name:'Balcony',limit:20,stars:[310,400],
+{id:'balcony',v:1,ch:'Beams',name:'Balcony',limit:20,stars:[310,400],
  brief:'A 4 m overhang carries 4 kN/m plus 6 kN at the tip. Supports only along the 2 m back span. Deflection ≤ 20 mm.',
  concept:'Cantilever tip deflection grows with L⁴ for distributed load. The root carries the largest moment, the tip almost none.',
  nodes:[[-2,0,1],[0,0,1],[2,0,0],[4,0,0,0,-6]],members:[[0,1],[1,2,4],[2,3,4]]},
-{id:'continuous',v:1,name:'Continuous beam',limit:12,sw:1,stars:[460,590],
+{id:'continuous',v:1,ch:'Beams',name:'Continuous beam',limit:12,sw:1,stars:[460,590],
  brief:'Twelve metres under 12 kN/m plus the beam’s own weight. Deflection ≤ 12 mm. Supports anywhere on the grid points.',
  concept:'Intermediate supports turn one long span into short ones. Midspan moment falls from qL²/8 for a 12 m span to about qL²/12 per 3 m span.',
  nodes:[[0,0,1],[3,0,1],[6,0,1],[9,0,1],[12,0,1]],members:[[0,1,12],[1,2,12],[2,3,12],[3,4,12]]},
-{id:'gerber',v:1,name:'Gerber beam',limit:14,stars:[370,470],
+{id:'crane',v:1,ch:'Beams',name:'Moving crane',limit:8,stars:[450,580],
+ brief:'A crane runway: a 60 kN crane wheel can stand at x = 2, 4 or 6 m, or two cranes at 2 and 6 m. Supports only at x = 0, 4 and 8 m. Deflection ≤ 8 mm (L/500) for every position.',
+ concept:'A moving load is checked in every position it can take. Each point of the beam is governed by a different position: that is the idea behind influence lines.',
+ nodes:[[0,0,1],[2,0],[4,0,1],[6,0],[8,0,1]],members:[[0,1],[1,2],[2,3],[3,4]],
+ cases:[{name:'Crane at 2 m',f:{1:[0,-60]}},{name:'Crane at 4 m',f:{2:[0,-60]}},{name:'Crane at 6 m',f:{3:[0,-60]}},{name:'Two cranes',f:{1:[0,-60],3:[0,-60]}}]},
+{id:'gerber',v:1,ch:'Beams',name:'Gerber beam',limit:14,stars:[370,470],
  brief:'A 10 m beam with two hinges (open circles) carries 10 kN/m. Supports only at x = 0, 3, 7 and 10 m. Deflection ≤ 14 mm.',
  concept:'Each hinge releases one restraint, so the beam needs 3 + 2 = 5 support restraints to stand. Placed where a continuous beam has zero moment, hinges keep its efficiency but make it statically determinate.',
  nodes:[[0,0,1],[3,0,1],[4,0],[6,0],[7,0,1],[10,0,1]],
  members:[[0,1,10],[1,2,10,0,[0,1]],[2,3,10,0,[0,1]],[3,4,10],[4,5,10]]},
-{id:'settle',v:1,name:'Settling support',limit:16,stars:[300,380],
+{id:'settle',v:1,ch:'Beams',name:'Settling support',limit:16,stars:[300,380],
  brief:'Two 4 m spans under 8 kN/m. Deflection ≤ 16 mm. In a second load case the middle support settles 40 mm; that case is checked for strength only.',
  concept:'A statically indeterminate beam resists settlement by bending, and the stiffer the beam, the larger the forces it attracts: here a deeper section can fail where a lighter one survives. A statically determinate beam simply follows the support down.',
  nodes:[[0,0,1],[4,0,1],[8,0,1]],members:[[0,1,8],[1,2,8]],
  cases:[{name:'Loads'},{name:'Middle support settles 40 mm',s:{1:[0,-40]},def:0}]},
-{id:'portal',v:1,name:'Portal frame',limit:20,stars:[560,710],
+{id:'portal',v:1,ch:'Frames',name:'Portal frame',limit:20,stars:[560,710],
  brief:'A 6 m by 4 m frame: 10 kN/m on the roof beam and 15 kN of wind at the eaves. Sway ≤ 20 mm. Supports only at the bases.',
  concept:'With pinned bases the columns resist sway only through the rigid knees. Fixing the bases puts a point of contraflexure halfway up each column. Columns carry compression, so check buckling about the weak axis.',
  nodes:[[0,0,1],[0,4,0,15,0],[6,4,0],[6,0,1]],members:[[0,1],[1,2,10],[2,3]]},
-{id:'wind',v:1,name:'Wind and snow',limit:20,stars:[700,890],
+{id:'wind',v:1,ch:'Frames',name:'Wind and snow',limit:20,stars:[700,890],
  brief:'The 6 m by 4 m frame carries 6 kN/m of roof weight, plus snow or wind from either side in turn. Sway and sag ≤ 20 mm in every case.',
  concept:'Real structures must survive several load cases. Each is checked separately and the worst one governs. A design tuned to wind from the left may fail with wind from the right.',
  nodes:[[0,0,1],[0,4],[6,4],[6,0,1]],members:[[0,1],[1,2,6],[2,3]],
  cases:[{name:'Snow',q:{1:8}},{name:'Wind from left',f:{1:[20,0]}},{name:'Wind from right',f:{2:[-20,0]}}]},
-{id:'bridge',v:1,name:'Bridge',limit:8,sw:1,stars:[490,630],
+{id:'threehinge',v:1,ch:'Frames',name:'Three-hinged frame',limit:25,stars:[850,1080],
+ brief:'A pitched portal, 8 m wide, with a hinge at the ridge. 8 kN/m on the rafters, and a case with 12 kN of wind at the eaves. Deflection ≤ 25 mm. Supports at the bases.',
+ concept:'Two pinned bases plus the ridge hinge make three hinges: the frame is statically determinate, so settlement or temperature cause no stress. Fixing the bases makes it stiffer but indeterminate.',
+ nodes:[[0,0,1],[0,4],[4,5.5],[8,4],[8,0,1]],members:[[0,1],[1,2,8,0,[0,1]],[2,3,8],[3,4]],
+ cases:[{name:'Roof load'},{name:'Roof load + wind',f:{1:[12,0]}}]},
+{id:'storey',v:1,ch:'Frames',name:'Two-storey frame',limit:20,stars:[920,1170],
+ brief:'Two floors, 6 m wide and 3.5 m high each, with wind of 10 kN per floor from either side. Dashed braces are optional and hinged at both ends. Sway ≤ 20 mm.',
+ concept:'A rigid frame resists sway by bending its columns; a braced frame by axial force in diagonals, which is far stiffer. In an X brace one diagonal is in tension and the other in compression, and the compressed one must not buckle.',
+ nodes:[[0,0,1],[0,3.5],[0,7],[6,0,1],[6,3.5],[6,7]],
+ members:[[0,1],[1,2],[3,4],[4,5],[1,4,10],[2,5,6],[0,4,0,1,[1,1]],[3,1,0,1,[1,1]],[1,5,0,1,[1,1]],[4,2,0,1,[1,1]]],
+ cases:[{name:'Wind from left',f:{1:[10,0],2:[10,0]}},{name:'Wind from right',f:{4:[-10,0],5:[-10,0]}}]},
+{id:'rooftruss',v:1,ch:'Trusses and arches',name:'Roof truss',limit:12,stars:[380,480],
+ brief:'An 8 m roof truss with 20 kN at each top node. Every member is hinged at both ends. Each four-sided panel needs at least one of its two dashed diagonals. Deflection ≤ 12 mm.',
+ concept:'A truss is made of triangles: a four-sided panel without a diagonal folds up. The diagonal you choose decides which members are pulled and which are pushed, the diagonal itself and the vertical beside it. Compare both options with the N diagram: pushed members must resist buckling.',
+ nodes:[[0,0,1],[2,0],[4,0],[6,0],[8,0,1],[2,1],[4,2],[6,1]],
+ members:[[0,1,0,0,[1,1]],[1,2,0,0,[1,1]],[2,3,0,0,[1,1]],[3,4,0,0,[1,1]],[0,5,0,0,[1,1]],[5,6,0,0,[1,1]],[6,7,0,0,[1,1]],[7,4,0,0,[1,1]],
+  [1,5,0,0,[1,1]],[2,6,0,0,[1,1]],[3,7,0,0,[1,1]],[5,2,0,1,[1,1]],[1,6,0,1,[1,1]],[7,2,0,1,[1,1]],[3,6,0,1,[1,1]]],
+ cases:[{name:'Roof load',f:{5:[0,-20],6:[0,-20],7:[0,-20]}}]},
+{id:'warren',v:1,ch:'Trusses and arches',name:'Warren truss',limit:10,stars:[450,570],
+ brief:'An 8 m Warren truss, hinged at every joint, carrying 80 kN at each inner bottom node. Deflection ≤ 10 mm.',
+ concept:'Diagonals alternate between tension and compression. Turn on the N diagram: the end diagonals carry the same force, but the compressed one must resist buckling while the tensioned one only needs enough area.',
+ nodes:[[0,0,1],[2,0,0,0,-80],[4,0,0,0,-80],[6,0,0,0,-80],[8,0,1],[1,1.5],[3,1.5],[5,1.5],[7,1.5]],
+ members:[[0,1,0,0,[1,1]],[1,2,0,0,[1,1]],[2,3,0,0,[1,1]],[3,4,0,0,[1,1]],[5,6,0,0,[1,1]],[6,7,0,0,[1,1]],[7,8,0,0,[1,1]],
+  [0,5,0,0,[1,1]],[5,1,0,0,[1,1]],[1,6,0,0,[1,1]],[6,2,0,0,[1,1]],[2,7,0,0,[1,1]],[7,3,0,0,[1,1]],[3,8,0,0,[1,1]],[8,4,0,0,[1,1]]]},
+{id:'bridge',v:1,ch:'Trusses and arches',name:'Bridge',limit:8,sw:1,stars:[490,630],
  brief:'An 8 m deck with three 60 kN loads plus its own weight. Deflection ≤ 8 mm (L/1000, it carries trains). Dashed diagonals are optional: give them a section to build them.',
  concept:'Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer. The top chord is squeezed, so it must not buckle; a diagonal in tension can be much lighter than one in compression.',
  nodes:[[0,0,1],[2,0,0,0,-60],[4,0,0,0,-60],[6,0,0,0,-60],[8,0,1],[2,1.5],[4,1.5],[6,1.5]],
  members:[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[0,5],[7,4],[1,5],[2,6],[3,7],[1,6,0,1],[6,3,0,1],[5,2,0,1],[2,7,0,1]]},
-{id:'sandbox',v:1,name:'Sandbox',limit:20,sandbox:1,
+{id:'arch',v:1,ch:'Trusses and arches',name:'Three-hinged arch',limit:15,stars:[590,750],
+ brief:'A 12 m arch rising 3 m along a parabola, with a hinge at the crown and 20 kN at each joint. A second case loads only the right half. Deflection ≤ 15 mm.',
+ concept:'A parabolic arch under uniform load is in pure compression: check the M diagram, it is zero. It pushes outwards on its supports, so both need pins; with a roller and the crown hinge it collapses. Loading half the span brings bending.',
+ nodes:[[0,0,1],[2,1.6667,0,0,-20],[4,2.6667,0,0,-20],[6,3,0,0,-20],[8,2.6667,0,0,-20],[10,1.6667,0,0,-20],[12,0,1]],
+ members:[[0,1],[1,2],[2,3,0,0,[0,1]],[3,4],[4,5],[5,6]],
+ cases:[{name:'Full load'},{name:'Right half only',f:{1:[0,20],2:[0,20],3:[0,10]}}]},
+{id:'sandbox',v:1,ch:'Free build',name:'Sandbox',limit:20,sandbox:1,
  brief:'Build anything on the 1 m grid. Add nodes, connect members, set supports and loads, and watch it deform.',
  concept:'Point loads in kN (positive x right, y up). Distributed loads in kN/m act downward along the member.',
  nodes:[[0,0,1],[3,0,1,0,-20],[6,0,1]],members:[[0,1],[1,2]],sup:{0:'pin',2:'roller'}}
@@ -459,11 +498,17 @@ const BEST={
  span:{"sup":[1,0,2],"sec":[3,3]},
  balcony:{"sup":[0,3,0,0],"sec":[0,4,2]},
  continuous:{"sup":[1,1,1,1,2],"sec":[1,1,1,1]},
+ crane:{"sup":[1,0,1,0,2],"sec":[3,3,3,3]},
  gerber:{"sup":[1,1,0,0,1,2],"sec":[1,1,0,1,1]},
  settle:{"sup":[1,2,1],"sec":[1,1]},
  portal:{"sup":[1,0,0,3],"sec":[1,3,2]},
  wind:{"sup":[3,0,0,2],"sec":[4,2,3]},
- bridge:{"sup":[2,0,0,0,1,0,0,0],"sec":[0,0,0,0,2,1,2,2,0,0,0,-1,1,0,-1]}
+ threehinge:{"sup":[3,0,0,0,2],"sec":[3,2,4,4]},
+ storey:{"sup":[1,0,0,2,0,0],"sec":[2,2,1,3,2,2,-1,2,-1,-1]},
+ rooftruss:{"sup":[2,0,0,0,1,0,0,0],"sec":[0,0,0,0,1,0,0,1,0,0,0,0,-1,0,-1]},
+ warren:{"sup":[2,0,0,0,1,0,0,0,0],"sec":[0,0,0,0,1,2,1,1,0,0,0,0,0,0,1]},
+ bridge:{"sup":[2,0,0,0,1,0,0,0],"sec":[0,0,0,0,2,1,2,2,0,0,0,-1,1,0,-1]},
+ arch:{"sup":[2,0,0,0,0,0,2],"sec":[3,3,2,2,4,2]}
 };
 
 // Beam lab game UI. The solver and levels live in core.js; the scoreboard client in board.js.
@@ -502,10 +547,13 @@ function changed(animate=true){
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
 function goLevel(i){li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();changed();
- const b=$('levels').children[i];if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
+ const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
 
 function renderNav(){
- $('levels').innerHTML=LV.map((L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`).join('');
+ const btn=(L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`;
+ const chs=[...new Set(LV.map(l=>l.ch))];
+ $('levels').innerHTML=chs.map(c=>{const ls=LV.map((L,i)=>[L,i]).filter(([L])=>L.ch===c),sc=ls.filter(([L])=>!L.sandbox),done=sc.filter(([L])=>best[L.id]).length,stars=sc.reduce((t,[L])=>t+(best[L.id]||0),0);
+  return `<div class="chg" role="group" aria-label="${c}"><div class="chl">${c}${sc.length?` <span>${done}/${sc.length} solved · ${stars}/${sc.length*3} ★</span>`:''}</div><div class="chb">${ls.map(([L,i])=>btn(L,i)).join('')}</div></div>`}).join('');
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
@@ -516,7 +564,7 @@ function mname(b){
  const m=md(),A=m.nodes[b.a],B=m.nodes[b.b],f=v=>+v.toFixed(2);
  if(Math.abs(B.y-A.y)<1e-9){const[x0,x1]=[A.x,B.x].sort((p,q)=>p-q);return `horizontal member x ${f(x0)}–${f(x1)} m${A.y?` at y ${f(A.y)} m`:''}`}
  if(Math.abs(B.x-A.x)<1e-9)return `vertical member at x ${f(A.x)} m`;
- return `diagonal (${f(A.x)}, ${f(A.y)})–(${f(B.x)}, ${f(B.y)})`;
+ return `inclined member (${f(A.x)}, ${f(A.y)})–(${f(B.x)}, ${f(B.y)})`;
 }
 // the buckling check includes the bending term; call it buckling only when compression is a real share of it
 const axialShare=el=>el.checks.b.ua/el.checks.b.u;
@@ -659,8 +707,8 @@ function draw(){
   o+=`<line x1="${v.X(v.b.x0)}" y1="${v.Y(0)}" x2="${v.X(v.b.x1)}" y2="${v.Y(0)}" stroke="var(--line)" stroke-width="1"/>`}
  const size=Math.max(v.b.x1-v.b.x0,v.b.y1-v.b.y0);
  const ok=r&&!r.mech&&!r.empty&&r.dmax>1e-6;
- const k=ok?(0.07*size)/(r.dmax/1000):0,a=vw.def&&ok?amp*k:0;
- $('note').textContent=ok&&vw.def?`Deformation exaggerated ×${k>=100?Math.round(k/10)*10:k.toFixed(0)}`:'';
+ const k=ok?(0.07*size)/(r.dmax/1000):0,a=vw.def&&ok&&!vw.dia?amp*k:0;
+ $('note').textContent=ok&&vw.def?(vw.dia?'Shape drawn undeformed while a force diagram is on':`Deformation exaggerated ×${k>=100?Math.round(k/10)*10:k.toFixed(0)}`):'';
  const D=r&&r.D;
  const np=i=>{const p=m.nodes[i];const dx=D&&a?D[3*i]*a:0,dy=D&&a?D[3*i+1]*a:0;return [v.X(p.x+dx),v.Y(p.y+dy)]};
  const epos=(el,j)=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],p=el.pts[j];return [v.X(A.x+(B.x-A.x)*p.t+p.gx*a),v.Y(A.y+(B.y-A.y)*p.t+p.gy*a)]};
@@ -691,7 +739,7 @@ function draw(){
  if(vw.dia&&r&&r.els&&r.els.length){
   const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--blue)">tension</b>, <b style="color:var(--acc)">compression</b>'},V:{f:p=>p.V,s:1,t:'<span style="color:var(--vio)">Shear force V, kN</span>'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--blue)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
   let mx=0;r.els.forEach(el=>el.pts.forEach(p=>mx=Math.max(mx,Math.abs(D.f(p)))));
-  if(mx>1e-6){const ks=42/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
+  if(mx>1e-6){const ks=(vw.dia==='N'?16:42)/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
    const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
    const off=el.pts.map((p,j)=>{const d=D.s*D.f(p)*ks;return [base[j][0]-s*d,base[j][1]-c*d]});
    const col=vw.dia==='N'?(el.pts[10].N>=0?'var(--blue)':'var(--acc)'):vw.dia==='V'?'var(--vio)':'var(--blue)';
