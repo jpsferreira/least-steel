@@ -57,6 +57,7 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 |---|---|
 | Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. |
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **green dot** on a section means the whole structure would pass with it. |
+| Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A green dot means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
 | Read values at any point | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
 | Build an optional member (Bridge level) | Tap a dashed member and give it a section. Choose None to remove it. |
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
@@ -101,7 +102,7 @@ To turn a custom level into a permanent built-in one, export it, copy its fields
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **status strip** above the drawing shows pass or fail, stars and cost. A **Next** button appears when you pass.
+- The **results strip** at the top of the drawing shows pass or fail, the deflection and utilisation meters, cost and stars. A **Next** button appears when you pass. The **What's happening** panel beside it explains what governs and in which load case.
 
 ### Supports
 

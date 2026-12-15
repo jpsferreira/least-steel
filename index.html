@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111417);--ink:light-dark(#14171a,#e9ecef);--mut:light-dark(#68717c,#9aa3ad);--line:light-dark(#e4e6ea,#2a3037);--soft:light-dark(#f5f6f8,#181c21);--blue:light-dark(#1d4ed8,#7aa7ff);--tint:light-dark(#e8efff,#1b2740);--acc:#ff5a1f;--vio:light-dark(#7c3aed,#b794f6);--ok:light-dark(#15803d,#4ade80);--okt:light-dark(#e7f6ec,#13291c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:40px;padding:6px 12px;transition:border-color .15s,background .15s}
 button:hover{border-color:var(--mut)}button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -43,7 +43,9 @@ header p{color:var(--mut);max-width:60ch;flex:1 1 320px;font-size:15px}
 </div>
 
 <style>
-main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bottom:40px;align-items:start}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;padding-bottom:40px;align-items:start}
+.lvc{margin:0 0 10px}.lvc h2{font-size:21px;line-height:1.2;margin-bottom:2px}.lvc .brief{font-size:15px;max-width:80ch}
+.lvc .concept{font-size:13px;color:var(--mut);border-left:3px solid var(--blue);padding-left:10px;margin-top:6px;max-width:90ch}.lvc .concept:empty{display:none}
 @media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .bar{border-radius:16px 16px 0 0}
@@ -59,7 +61,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 .dseg button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
 .bar button:disabled{opacity:.55;cursor:not-allowed}
 .tool[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#hint{font-size:14px;color:var(--mut);padding:0 6px}
+#hint{font-size:13px;color:var(--mut);padding:0 4px}
+@media(max-width:640px){#hint{display:none}}
 #svg{display:block;width:100%;height:clamp(340px,56vh,580px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #svg .hit{cursor:pointer}
 #svg polyline.hit:hover,#svg line.hit:hover{stroke:var(--blue);stroke-opacity:.12}
@@ -72,9 +75,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 #coach small{display:block;font-size:12px;opacity:.8}
 </style>
 <main class="wrap">
+<div class="lcol">
+<div class="lvc" id="lvCard"><h2 id="lvName"></h2><p class="brief" id="lvBrief"></p><p class="concept" id="lvConcept"></p></div>
 <section class="stage" id="stage" aria-label="Structure">
 <div class="bar">
-<span id="tools"></span><span id="hint"></span>
+<span id="tools"></span><span id="hint"></span><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together (or Shift-click)">Select several</button>
 <span class="sp"></span>
 <button class="tog" id="vDef" aria-pressed="true">Deformed</button>
 <span class="dseg" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force">N</button><button data-d="V" aria-pressed="false" title="Shear force">V</button><button data-d="M" aria-pressed="false" title="Bending moment">M</button></span>
@@ -82,11 +87,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 <button class="tog" id="vCmp" aria-pressed="false" hidden>Compare</button>
 </div>
 <style>
-#hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:fit-content;margin:10px 10px 0;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;min-height:42px;max-width:calc(100% - 20px)}
+#hud{display:grid;grid-template-columns:minmax(120px,auto) minmax(110px,1fr) minmax(110px,1fr) auto auto;align-items:center;gap:6px 16px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+@media(max-width:640px){#hud{grid-template-columns:1fr 1fr}#hud .hs{grid-column:1/-1}}
+#hud .hs{display:flex;align-items:center;gap:8px;font-size:15px}
+#hud .meter{margin:0}#hud .meter .t{font-size:12.5px}#hud .meter .tr{height:6px;margin-top:3px}
+#hud .hc{white-space:nowrap}#hud .hc .lab{color:var(--mut)}#hud .hc b{font-size:17px}
 #hud .dot{width:9px;height:9px;border-radius:50%;flex:none}
 #hud b{font-weight:600}
-#hud .st{color:var(--acc);letter-spacing:.08em}
-#hud button{min-height:32px;padding:2px 12px;border-radius:999px;background:var(--ok);color:#fff;border-color:var(--ok);font-size:14px;font-weight:600}
+#stars{color:var(--acc);letter-spacing:.06em;font-size:15px}#stars i{font-style:normal;color:var(--line)}#stars i.on{color:var(--acc)}
+#hud #hNext{min-height:32px;padding:2px 14px;border-radius:999px;background:var(--ok);color:#fff;border-color:var(--ok);font-size:14px;font-weight:600}
+#hud #hNext[hidden]{display:none}
 #hud .c{color:var(--mut)}
 #cases{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 10px 0}
 #cases[hidden]{display:none}
@@ -103,7 +113,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 #toast{position:absolute;left:50%;bottom:44px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
-<div id="hud"></div>
+<div id="hud" aria-live="polite">
+<div class="hs"><span class="dot" id="hDot"></span><b id="status"></b></div>
+<div class="meter" id="mDef"></div>
+<div class="meter" id="mStr"></div>
+<div class="hc"><span class="lab">Cost</span> <b id="cost">0</b> <span id="stars"></span></div>
+<button id="hNext" hidden>Next</button>
+</div>
 <div id="cases" role="group" aria-label="Load case" hidden></div>
 <div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="img" aria-label="Structure diagram"></svg>
 <div id="note"></div>
@@ -150,17 +166,23 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bot
 </style>
 <div id="pop" role="dialog" aria-label="Edit"></div>
 </section>
+</div>
+</div>
 
 <style>
 aside{display:flex;flex-direction:column;gap:14px}
-.card{border:1px solid var(--line);border-radius:16px;padding:16px}
-.card h2{font-size:22px;line-height:1.15}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:18px;line-height:1.2}
 .brief{margin-top:6px;font-size:15px}
 .concept{margin-top:10px;font-size:14px;color:var(--mut);border-left:3px solid var(--blue);padding-left:10px}
 #res{transition:background .3s,border-color .3s}
 #res.pass{background:var(--okt);border-color:var(--ok)}
-#status{font-size:20px;font-weight:700;line-height:1.2}
-#why{font-size:14px;color:var(--mut);margin-top:4px}
+#status{font-weight:700;line-height:1.2}
+.rt{font-size:13px;color:var(--mut);font-weight:600;margin:0 0 4px}
+#res{font-size:14px}
+#notes div{margin-top:6px;color:var(--mut);font-size:13px}
+#costSplit{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+#why{font-size:14px}
 .meter{margin-top:12px}
 .meter .t{display:flex;justify-content:space-between;font-size:14px}
 .meter .tr{height:8px;background:var(--soft);border-radius:4px;margin-top:4px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
@@ -169,7 +191,6 @@ aside{display:flex;flex-direction:column;gap:14px}
 .cost{display:flex;justify-content:space-between;align-items:end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .cost b{font-size:30px;line-height:1}
 .cost span{font-size:13px;color:var(--mut)}
-#stars{font-size:26px;letter-spacing:4px;margin-top:8px;line-height:1}
 #stars i{font-style:normal;color:var(--line)}#stars i.on{color:var(--acc)}
 #starnote{font-size:13px;color:var(--mut);margin-top:4px}
 #cmp{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--okt);font-size:14px;line-height:1.45}
@@ -181,18 +202,11 @@ aside{display:flex;flex-direction:column;gap:14px}
 .meter .nt{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.35}
 </style>
 <aside>
-<div class="card">
-<h2 id="lvName"></h2>
-<p class="brief" id="lvBrief"></p>
-<p class="concept" id="lvConcept"></p>
-</div>
 <div class="card" id="res" aria-live="polite">
-<div id="status"></div>
+<h3 class="rt">What's happening</h3>
 <div id="why"></div>
-<div class="meter" id="mDef"></div>
-<div class="meter" id="mStr"></div>
-<div class="cost"><div><span>Cost</span><br><b id="cost">0</b></div><div style="text-align:right"><span id="costSplit"></span></div></div>
-<div id="stars"></div>
+<div id="notes"></div>
+<div id="costSplit"></div>
 <div id="starnote"></div>
 <div id="cmp" hidden></div>
 <button id="next">Next level</button>
