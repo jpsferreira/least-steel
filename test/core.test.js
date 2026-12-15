@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BEST} from '../src/best-designs.js';
-import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G,at,analyse} from '../src/core.js';
+import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G,at,analyse,search,starsFor,cleanLevel,cleanModel,levelFromModel} from '../src/core.js';
 
 const near=(a,b,tol=1e-3)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),`${a} vs ${b}`);
 
@@ -140,4 +140,42 @@ test('load cases: the envelope takes the worst case; def:0 cases skip deflection
  near(e.dmax,e.cases[1].dmax);assert.equal(e.dcase,1);     // C is heavier but not checked for deflection
  assert.equal(e.ucase,2);near(e.umax,e.cases[2].umax);
  near(e.um[0],e.cases[2].els[0].umax);
+});
+
+// --- sharing, importing and the level maker ---
+test('search finds the cheapest simple-span design from scratch',()=>{
+ const b=search(levelById('span'),600);assert.equal(b.cost,314);assert.deepEqual(starsFor(314),[330,420]);
+});
+
+test('cleanLevel strips markup and rejects broken input',()=>{
+ const ok={name:'<img src=x onerror=alert(1)>Bridge',brief:'"hi" & <b>bye</b>',limit:20,stars:[300,400],
+  nodes:[[0,0,1],[4,0,1,0,-10]],members:[[0,1,5]]};
+ const L=cleanLevel(ok);
+ assert.equal(L.name,'img src=x onerror=alert(1)Bridge');assert.ok(!/[<>&"']/.test(L.name+L.brief));
+ assert.equal(L.ch,'Custom');assert.ok(L.custom);assert.match(L.id,/^c-/);
+ assert.equal(cleanLevel(ok).id,L.id,'same level, same id');
+ assert.throws(()=>cleanLevel({...ok,members:[[0,5]]}),/member end/);
+ assert.throws(()=>cleanLevel({...ok,members:[[0,0]]}),/two different/);
+ assert.throws(()=>cleanLevel({...ok,limit:-1}),/deflection limit/);
+ assert.throws(()=>cleanLevel({...ok,nodes:[[0,0,0],[4,0,0]]}),/allow a support/);
+ assert.throws(()=>cleanLevel({...ok,name:'<>'}),/name/);
+ assert.throws(()=>cleanLevel({...ok,nodes:[[0,'x',1],[4,0,1]]}),/y must/);
+ const bad=cleanLevel({...ok,cases:[{name:'<script>',f:{1:[0,-5]}}]});assert.equal(bad.cases[0].name,'script');
+ assert.throws(()=>cleanLevel({...ok,cases:[{name:'a',f:{7:[0,1]}}]}),/case index/);
+});
+
+test('cleanModel keeps a valid sandbox build and refuses nonsense',()=>{
+ const m=cleanModel({sw:1,nodes:[{x:0,y:0,sup:'pin'},{x:3,y:0,sup:'weird',fy:-20}],members:[{a:0,b:1,sec:9,q:2,rel:[0,1]}]});
+ assert.equal(m.nodes[1].sup,'free');assert.equal(m.members[0].sec,2);assert.deepEqual(m.members[0].rel,[0,1]);assert.equal(m.sw,1);
+ assert.throws(()=>cleanModel({nodes:[{x:0,y:0}],members:[]}));
+});
+
+test('levelFromModel: supports allowed where the builder put them, optional members start unbuilt',()=>{
+ const md=cleanModel({nodes:[{x:0,y:0,sup:'pin'},{x:3,y:0,fy:-20},{x:6,y:0,sup:'roller'},{x:3,y:2,allow:true}],
+  members:[{a:0,b:1},{a:1,b:2},{a:0,b:3,opt:1},{a:3,b:2,opt:1}]});
+ const L=levelFromModel(md,{name:'Test',limit:20});
+ assert.deepEqual(L.nodes.map(n=>n[2]),[1,0,1,1]);
+ const b=build(L);assert.deepEqual(b.members.map(m=>m.sec),[0,0,-1,-1]);
+ const best=search(L,300);assert.ok(best&&best.cost>0);
+ assert.equal(grade(analyse(applyDesign(L,best.design)),{...L,stars:starsFor(best.cost)}).st,3);
 });

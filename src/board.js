@@ -43,7 +43,7 @@ function render(data) {
 export async function refresh() {
   if (!online || !level) return;
   const my = ++seq;
-  if (tab === 'level' && (level.sandbox || level.tut)) { $('rows').innerHTML = ''; msg(`The ${level.sandbox ? 'sandbox' : 'tutorial'} has no scoreboard.`); return; }
+  if (tab === 'level' && (level.sandbox || level.tut || level.custom)) { $('rows').innerHTML = ''; msg(level.custom ? 'Custom levels have no scoreboard.' : `The ${level.sandbox ? 'sandbox' : 'tutorial'} has no scoreboard.`); return; }
   try {
     const data = await call(tab === 'overall' ? '/api/overall?limit=10' : `/api/levels/${level.id}?limit=10`);
     if (my === seq) render(data);
@@ -61,7 +61,7 @@ async function post(L, md, cost) {
 
 // Called by the game after every change. Posts a passing design once it beats your posted best.
 export function changed(L, g, md, res) {
-  if (!online || L.sandbox || L.tut) return;
+  if (!online || L.sandbox || L.tut || L.custom) return;
   clearTimeout(timer);
   if (!g.pass) return;
   const posted = store.get(subKey(L));

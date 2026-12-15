@@ -67,6 +67,30 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 
 **Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
 
+### Share, export and import
+
+| To do this | Do this |
+|---|---|
+| Share what you're working on | **Share link** makes a link that opens it for someone else. What it opens depends on where you are: in a level, your design for it; in the sandbox, your build; in a custom level, the level itself plus your design. The link holds everything itself, compressed, so no server is involved. Copy it with **Copy**. |
+| Save to a file or move between computers | **Export / import** shows the same data as JSON. Copy it or download a `.json` file. To load one, paste JSON or choose a file and press **Import**. |
+| Open a link someone sent | Just open it. A shared design replaces your current design for that level (**Undo** brings yours back). A shared level is added under **Custom**. |
+
+Links only work for others once the game is online. When you play `play.html` from a file, a link points to a file on your own computer.
+
+Everything that comes in from a link or a file is checked before it's used. Numbers must be in range, members must join existing nodes, and text has HTML characters removed, so a shared level can't run code in your browser.
+
+### Make your own level
+
+1. Open the **Sandbox** and build the structure: nodes, members, loads, hinges, and self-weight if you want it.
+2. Place supports where you want players to be allowed to put them. Or tap a node and use **Players may place a support here** to allow or forbid it directly; allowed nodes without a support show a dashed ring.
+3. Tap a member and use **Optional for players** if players should decide whether to build it. It's shown with a dashed stripe.
+4. Press **Make a level from this**. Give it a name, a brief for players, optionally the idea it teaches, and the deflection limit.
+5. Press **Create level**. The game searches for the cheapest passing design (a few seconds) and sets the star targets from it: 3 stars within about 6% of that cost, 2 stars within 35%. If no design passes, it tells you what to change.
+
+The new level appears under **Custom** and is saved in your browser. Send it with **Share link** or **Export / import**. Players get the cheapest design under **Compare** once they earn 3 stars. **Delete this level** removes it (tap twice). Custom levels have no online scoreboard.
+
+To turn a custom level into a permanent built-in one, export it, copy its fields into `LV` in `src/core.js` (give it an `id`, `v: 1` and a `ch`), then run `npm run tune -- --write` and `npm test`.
+
 ### Reading the drawing
 
 - The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor. While a force diagram is on, members are drawn straight so the diagram stays readable.

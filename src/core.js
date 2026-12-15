@@ -260,3 +260,80 @@ export function applyDesign(L,d){
 
 // Points for the overall table: 1000 when you match the best cost anyone has found.
 export const points=(best,cost)=>Math.round(1000*best/cost);
+
+// ---------- cheapest-design search (shared by tools/tune.mjs and the in-game level maker) ----------
+export function makeRng(seed=12345){let s=seed;return ()=>(s=(s*1103515245+12345)%2147483648)/2147483648}
+function improveDesign(L,md,r){
+ for(let again=true;again;){
+  again=false;
+  for(const b of md.members)for(let s=b.opt?-1:0;s<b.sec;s++){const o=b.sec;b.sec=s;const r2=analyse(md);if(grade(r2,L).pass&&r2.cost<r.cost){r=r2;again=true;break}b.sec=o}
+  for(const p of md.nodes)if(p.can)for(const s of SUPS){const o=p.sup;p.sup=s;const r2=analyse(md);if(grade(r2,L).pass&&r2.cost<r.cost){r=r2;again=true}else p.sup=o}
+ }
+ return r;
+}
+// Generator: yields progress after every try, returns {cost, design} of the cheapest passing design (or null).
+export function* searchGen(L,tries=3000,seed=12345,start=[]){
+ const rnd=makeRng(seed);let best=null;
+ for(let t=0;t<tries+start.length;t++){
+  let md;
+  if(t<start.length){try{md=applyDesign(L,start[t])}catch(e){continue}}
+  else{md=build(L);md.nodes.forEach(p=>{if(p.can)p.sup=SUPS[Math.floor(rnd()*4)]});md.members.forEach(b=>{b.sec=b.opt&&rnd()<0.4?-1:Math.floor(rnd()*SECS.length)})}
+  let r=analyse(md);
+  if(grade(r,L).pass){r=improveDesign(L,md,r);if(!best||r.cost<best.cost)best={cost:r.cost,design:designOf(md)}}
+  yield {t:t+1,of:tries+start.length,best};
+ }
+ return best;
+}
+export function search(L,tries,seed,start){const g=searchGen(L,tries,seed,start);let s;while(!(s=g.next()).done);return s.value}
+export const starsFor=c=>[Math.max(Math.round(c*1.06/10)*10,Math.ceil(c/10)*10),Math.round(c*1.35/10)*10];
+
+// ---------- importing shared levels and models: never trust the input ----------
+const num=(v,lo,hi,what)=>{v=Number(v);if(!Number.isFinite(v)||v<lo||v>hi)throw new Error(`${what} must be a number from ${lo} to ${hi}`);return v};
+const int=(v,lo,hi,what)=>{v=num(v,lo,hi,what);if(!Number.isInteger(v))throw new Error(`${what} must be a whole number`);return v};
+export const cleanText=(v,n)=>String(v??'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,n);
+const relOf=r=>Array.isArray(r)&&(r[0]||r[1])?[r[0]?1:0,r[1]?1:0]:undefined;
+function cleanMembers(list,n,shape){
+ if(!Array.isArray(list)||list.length<1||list.length>120)throw new Error('a structure needs 1 to 120 members');
+ return list.map((m,i)=>{const o=shape?{a:m[0],b:m[1],q:m[2],opt:m[3],rel:m[4]}:m;
+  const a=int(o.a,0,n-1,'member end'),b=int(o.b,0,n-1,'member end');if(a===b)throw new Error('a member must join two different nodes');
+  return {a,b,q:num(o.q||0,0,1000,'distributed load'),opt:o.opt?1:0,rel:relOf(o.rel),sec:o.sec}});
+}
+// A sandbox model (what a player builds)
+export function cleanModel(o){
+ if(!o||!Array.isArray(o.nodes)||o.nodes.length<2||o.nodes.length>60)throw new Error('a structure needs 2 to 60 nodes');
+ const nodes=o.nodes.map(p=>({x:num(p.x,-100,100,'x'),y:num(p.y,-100,100,'y'),can:1,fx:num(p.fx||0,-1e4,1e4,'Fx'),fy:num(p.fy||0,-1e4,1e4,'Fy'),
+  sup:SUPS.includes(p.sup)?p.sup:'free',...(typeof p.allow==='boolean'?{allow:p.allow}:{})}));
+ const members=cleanMembers(o.members,nodes.length,false).map(m=>{const sec=Number.isInteger(m.sec)&&m.sec>=(m.opt?-1:0)&&m.sec<SECS.length?m.sec:(m.opt?-1:2);const r={a:m.a,b:m.b,q:m.q,opt:m.opt,sec};if(m.rel)r.rel=m.rel;return r});
+ return {sw:o.sw?1:0,nodes,members};
+}
+function cleanCases(cs,nn,nm){
+ if(cs==null)return undefined;if(!Array.isArray(cs)||cs.length>8)throw new Error('up to 8 load cases');
+ const map=(o,n,f)=>o==null?undefined:Object.fromEntries(Object.entries(o).map(([k,v])=>[int(k,0,n-1,'case index'),f(v)]));
+ const pair=v=>{if(!Array.isArray(v))throw new Error('expected [x, y]');return [num(v[0],-1e4,1e4,'case value'),num(v[1],-1e4,1e4,'case value')]};
+ return cs.map(c=>{const r={name:cleanText(c.name,40)||'Case'};const f=map(c.f,nn,pair),q=map(c.q,nm,v=>num(v,-1e3,1e3,'case load')),s=map(c.s,nn,pair);
+  if(f)r.f=f;if(q)r.q=q;if(s)r.s=s;if(c.def===0)r.def=0;return r});
+}
+// A level (built-in format). Returns a clean copy in the "Custom" chapter.
+export function cleanLevel(o){
+ if(!o||typeof o!=='object')throw new Error('not a level');
+ const name=cleanText(o.name,40);if(!name)throw new Error('the level needs a name');
+ if(!Array.isArray(o.nodes)||o.nodes.length<2||o.nodes.length>60)throw new Error('a level needs 2 to 60 nodes');
+ const nodes=o.nodes.map(p=>{if(!Array.isArray(p))throw new Error('bad node');return [num(p[0],-100,100,'x'),num(p[1],-100,100,'y'),p[2]?1:0,num(p[3]||0,-1e4,1e4,'Fx'),num(p[4]||0,-1e4,1e4,'Fy')]});
+ if(!nodes.some(p=>p[2]))throw new Error('at least one node must allow a support');
+ const members=cleanMembers(o.members,nodes.length,true).map(m=>{const r=[m.a,m.b,m.q,m.opt];if(m.rel)r.push(m.rel);return r});
+ const L={id:'',v:1,ch:'Custom',custom:1,name,brief:cleanText(o.brief,400),concept:cleanText(o.concept,400),
+  limit:num(o.limit,0.1,1000,'deflection limit'),stars:Array.isArray(o.stars)?[int(o.stars[0],1,1e6,'3-star cost'),int(o.stars[1],1,1e6,'2-star cost')]:[1,1],nodes,members};
+ if(o.sw)L.sw=1;
+ const cases=cleanCases(o.cases,nodes.length,members.length);if(cases)L.cases=cases;
+ if(o.ref){try{applyDesign(L,o.ref);L.ref={sup:o.ref.sup.slice(),sec:o.ref.sec.slice()}}catch(e){}}
+ L.id='c-'+hashOf(JSON.stringify([L.name,L.nodes,L.members,L.cases||0,L.sw||0,L.limit]));
+ return L;
+}
+export function hashOf(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)}
+// Turn a sandbox model into a level. Supports are allowed where the builder allowed them
+// (by default: where the model has a support now). Members marked optional start unbuilt.
+export function levelFromModel(md,meta){
+ return cleanLevel({...meta,sw:md.sw,
+  nodes:md.nodes.map(p=>[p.x,p.y,(p.allow??p.sup!=='free')?1:0,p.fx,p.fy]),
+  members:md.members.map(m=>[m.a,m.b,m.q,m.opt?1:0,m.rel])});
+}

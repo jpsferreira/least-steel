@@ -1,15 +1,23 @@
 // Beam lab game UI. The solver and levels live in core.js; the scoreboard client in board.js.
-import {E,FY,SECS,SUPS,RES,SUPC,LV,build,solve,analyse,grade,designOf,at,applyDesign,withCase} from './core.js';
+import {E,FY,SECS,SUPS,RES,SUPC,LV,build,solve,analyse,grade,designOf,at,applyDesign,withCase,searchGen,starsFor,cleanLevel,cleanModel,levelFromModel} from './core.js';
 import {BEST} from './best-designs.js';
 import * as board from './board.js';
 const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop'),stage=$('stage');
 const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
 // progress is keyed by level id, so adding or reordering levels never mixes up saved stars
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
-let li=Math.max(0,LV.findIndex(l=>l.id===store.get('levelId')));
+let li=0;
 let models=LV.map(build),hist=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
 const vw={def:true,dia:'',rxn:false,cmp:false};
 const SBX=LV.findIndex(l=>l.sandbox);
+const refOf=L=>L.ref||BEST[L.id];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// custom levels (made in the sandbox or opened from a link) live after the built-in ones
+function addCustom(L,save=true){let i=LV.findIndex(l=>l.id===L.id);
+ if(i<0){LV.push(L);models.push(build(L));hist.push([]);i=LV.length-1}
+ if(save)store.set('custom',LV.filter(l=>l.custom));return i}
+(store.get('custom')||[]).forEach(o=>{try{addCustom(cleanLevel(o),false)}catch(e){}});
+li=Math.max(0,LV.findIndex(l=>l.id===store.get('levelId')));
 const sb=store.get('sandbox');if(sb&&sb.nodes&&SBX>=0)models[SBX]=sb;
 const md=()=>models[li],lv=()=>LV[li];
 const DIMS=[[100,55],[140,73],[200,100],[240,120],[300,150],[360,170],[400,180]];
@@ -20,7 +28,7 @@ function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
 function changed(animate=true){
  env=analyse(md());res=env.cases[caseIdx()];
  const g=grade(env,lv());
- const id=lv().id;if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`);if(g.st===3&&BEST[id]&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
+ const id=lv().id;if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`);if(g.st===3&&refOf(lv())&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
  else if(g.pass&&!wasPass&&!lv().sandbox)toast('It holds');
  wasPass=g.pass;
  if(lv().sandbox)store.set('sandbox',md());
@@ -33,14 +41,14 @@ function changed(animate=true){
  renderPop();
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
-function goLevel(i){li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
+function goLevel(i){if(!making)closeIO();li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
  const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
 
 function renderNav(){
- const btn=(L,i)=>`<button data-l="${i}" aria-current="${i===li}">${L.name}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`;
+ const btn=(L,i)=>`<button data-l="${i}" aria-current="${i===li}">${esc(L.name)}${L.sandbox?'<small class="off">Free build</small>':`<small class="${best[L.id]?'':'off'}">${best[L.id]?'★'.repeat(best[L.id])+'☆'.repeat(3-best[L.id]):'Not solved'}</small>`}</button>`;
  const chs=[...new Set(LV.map(l=>l.ch))];
  $('levels').innerHTML=chs.map(c=>{const ls=LV.map((L,i)=>[L,i]).filter(([L])=>L.ch===c),sc=ls.filter(([L])=>!L.sandbox),done=sc.filter(([L])=>best[L.id]).length,stars=sc.reduce((t,[L])=>t+(best[L.id]||0),0);
-  return `<div class="chg" role="group" aria-label="${c}"><div class="chl">${c}${sc.length?` <span>${done}/${sc.length} solved · ${stars}/${sc.length*3} ★</span>`:''}</div><div class="chb">${ls.map(([L,i])=>btn(L,i)).join('')}</div></div>`}).join('');
+  return `<div class="chg" role="group" aria-label="${esc(c)}"><div class="chl">${esc(c)}${sc.length?` <span>${done}/${sc.length} solved · ${stars}/${sc.length*3} ★</span>`:''}</div><div class="chb">${ls.map(([L,i])=>btn(L,i)).join('')}</div></div>`}).join('');
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
@@ -92,8 +100,9 @@ function renderHud(g){
 function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
- const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&BEST[L.id];cb.hidden=!can;
+ const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);cb.hidden=!can;
  if(can){const ok=(best[L.id]||0)>=3;cb.disabled=!ok;cb.textContent=ok?'Compare':'Compare (3★)';cb.title=ok?'Show the cheapest known design':'Earn 3 stars to compare with the cheapest known design';cb.setAttribute('aria-pressed',vw.cmp&&ok)}
+ $('makeBtn').hidden=!sbx;$('delLvl').hidden=!L.custom;
  $('hint').textContent=sbx?{select:'Tap to edit',node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'Tap a node or member to edit';
 }
 
@@ -128,7 +137,7 @@ function renderCoach(g){
  e.innerHTML=`<small>Step ${step} of 4</small> ${t}`;e.hidden=false;
 }
 function renderCmp(){
- const e=$('cmp'),L=lv(),ref=BEST[L.id];
+ const e=$('cmp'),L=lv(),ref=refOf(L);
  if(!vw.cmp||!ref){e.hidden=true;return}
  const m=md(),rc=solve(applyDesign(L,ref)).cost,d=[];
  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(rs!==p.sup)d.push(`Node (${p.x}, ${p.y}): <b>${rs[0].toUpperCase()+rs.slice(1)}</b> (yours ${p.sup})`)});
@@ -203,7 +212,7 @@ function draw(){
   if(b.sec<0&&m.members.indexOf(b)===(sel&&sel.t==='m'?sel.i:-1))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="14" stroke-linecap="round"/>`;
   if(b.sec<0)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 6" opacity=".75"/>`;
   else if(a)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--line)" stroke-width="2"/>`});
- if(vw.cmp&&BEST[L.id]){const ref=BEST[L.id];
+ if(vw.cmp&&refOf(L)){const ref=refOf(L);
   m.members.forEach((b,i)=>{const rs=ref.sec[i];if(rs==null||rs<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];
    o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--ok)" stroke-opacity=".28" stroke-width="${11+rs*1.6}" stroke-linecap="round"/>`;
    if(rs!==b.sec){const vert=Math.abs(B.x-A.x)<1e-9;o+=label(v.X((A.x+B.x)/2)+(vert?-14:0),v.Y((A.y+B.y)/2)+(vert?4:22),SECS[rs].n,'var(--ok)',vert?'end':'middle')}});
@@ -241,10 +250,12 @@ function draw(){
  m.members.forEach((b,i)=>{const A=m.nodes[b.a],B=m.nodes[b.b],el=a&&r.els&&r.els.find(e=>e.i===i);
   o+=`<line class="hit" data-m="${i}" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="transparent" stroke-width="${el?14:24}" stroke-linecap="round"/>`;
   if(el)o+=`<polyline class="hit" data-m="${i}" points="${el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`});
+ // sandbox: members marked optional for players get a dashed stripe
+ if(L.sandbox)m.members.forEach((b,i)=>{if(!b.opt||b.sec<0)return;const P=lastPts[i]||[[v.X(m.nodes[b.a].x),v.Y(m.nodes[b.a].y)],[v.X(m.nodes[b.b].x),v.Y(m.nodes[b.b].y)]];o+=`<polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-dasharray="6 6" pointer-events="none"/>`});
  if(m.members.length<=6)m.members.forEach(b=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];const vert=Math.abs(B.x-A.x)<1e-9;o+=`<text x="${v.X((A.x+B.x)/2)+(vert?12:0)}" y="${v.Y((A.y+B.y)/2)+(vert?4:-14)}" ${vert?'':'text-anchor="middle"'} font-size="12" fill="var(--mut)" pointer-events="none">${SECS[b.sec].n}</text>`});
  m.nodes.forEach((p,i)=>{const [x,y]=np(i);
   if(r&&r.used[i]||L.sandbox)o+=supportSvg(p,i,x,y);
-  if(p.can&&!L.sandbox&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  if((L.sandbox?p.allow===true:p.can)&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
   const isSel=sel&&sel.t==='n'&&sel.i===i,isP=pend===i;
   if(isSel||isP)o+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--blue)" fill-opacity=".2"/>`;
   const pl=dm.nodes[i];
@@ -294,6 +305,7 @@ function renderPop(){
   const p=m.nodes[sel.i];
   h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
   if(p.can)h+=`<div class="opts">${SUPS.map((s,i)=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation. Keys 1–4.</p>`;
+  if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${!!(p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   if(L.sandbox)h+=`<div class="fld"><label>Fx (kN, + right)<input id="fx" type="number" step="5" value="${p.fx}"></label><label>Fy (kN, + up)<input id="fy" type="number" step="5" value="${p.fy}"></label></div>`;
  }else if(sel&&sel.t==='m'&&m.members[sel.i]){
   const b=m.members[sel.i],A=m.nodes[b.a],B=m.nodes[b.b],Lm=Math.hypot(B.x-A.x,B.y-A.y);
@@ -302,6 +314,7 @@ function renderPop(){
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(analyse(m),L).pass)fits.add(i)}b.sec=o}
   h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
   const fp=v=>+v.toFixed(2),endTxt=k=>{const p=m.nodes[k?b.b:b.a];return `(${fp(p.x)}, ${fp(p.y)})`};
+  if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
   else if(b.rel)h+=`<p class="ky" style="margin:-4px 0 8px">Hinged at ${[0,1].filter(k=>b.rel[k]).map(endTxt).join(' and ')}: no moment passes through.</p>`;
   if(el)h+=`<div id="probe" class="probe"></div>`;
@@ -368,6 +381,8 @@ pop.addEventListener('click',ev=>{
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
  if(!sel)return;
  if(b.dataset.sup){push();m.nodes[sel.i].sup=b.dataset.sup;changed()}
+ if(b.dataset.allow!==undefined){push();const p=m.nodes[sel.i];p.allow=!(p.allow??p.sup!=='free');changed()}
+ if(b.dataset.opt!==undefined){push();const mm=m.members[sel.i];mm.opt=mm.opt?0:1;changed()}
  if(b.dataset.rel!==undefined){push();const mm=m.members[sel.i],k=+b.dataset.rel;mm.rel=mm.rel?mm.rel.slice():[0,0];mm.rel[k]=mm.rel[k]?0:1;if(!mm.rel[0]&&!mm.rel[1])delete mm.rel;changed()}
  if(b.dataset.sec!==undefined){push();m.members[sel.i].sec=+b.dataset.sec;changed()}
 });
@@ -401,7 +416,99 @@ addEventListener('keydown',e=>{
   if(sel.t==='m')m.members.splice(sel.i,1);else{const n=sel.i;m.members=m.members.filter(b=>b.a!==n&&b.b!==n).map(b=>({...b,a:b.a>n?b.a-1:b.a,b:b.b>n?b.b-1:b.b}));m.nodes.splice(n,1)}
   sel=null;changed()}
 });
+
+// ---------- sharing: links, export and import ----------
+const b64u=bytes=>{let t='';for(let i=0;i<bytes.length;i+=0x8000)t+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pack(o){const t=JSON.stringify(o);
+ if(typeof CompressionStream==='function'){try{const z=new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(z).arrayBuffer()))}catch(e){}}
+ return 'j'+b64u(new TextEncoder().encode(t))}
+async function unpack(t){const bytes=unb64u(t.slice(1));
+ if(t[0]==='z'){const z=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(z).text())}
+ return JSON.parse(new TextDecoder().decode(bytes))}
+const levelData=L=>{const o={name:L.name,brief:L.brief,concept:L.concept,limit:L.limit,stars:L.stars,nodes:L.nodes,members:L.members};if(L.sw)o.sw=1;if(L.cases)o.cases=L.cases;if(L.ref)o.ref=L.ref;return o};
+function payload(){const L=lv(),m=md();
+ if(L.sandbox)return {type:'beamlab-model',model:{sw:m.sw||0,nodes:m.nodes.map(({x,y,sup,fx,fy,allow})=>({x,y,sup,fx,fy,...(allow!=null?{allow}:{})})),members:m.members.map(({a,b,q,opt,sec,rel})=>({a,b,q,opt,sec,...(rel?{rel}:{})}))}};
+ if(L.custom)return {type:'beamlab-level',level:levelData(L),design:designOf(m)};
+ return {type:'beamlab-design',level:L.id,v:L.v,design:designOf(m)}}
+const what=d=>d.type==='beamlab-model'?'your sandbox build':d.type==='beamlab-level'?`your level “${d.level.name}” with your current design`:`your design for “${lv().name}”`;
+// open anything shared (link or JSON); throws a readable error if it can't
+function openShared(d){
+ if(!d||typeof d!=='object')throw new Error('this is not Beam lab data');
+ if(d.type==='beamlab-design'){const i=LV.findIndex(l=>l.id===d.level&&!l.custom&&!l.sandbox);if(i<0)throw new Error('it is for a level this version of the game does not have');
+  const m=applyDesign(LV[i],d.design);hist[i].push(JSON.stringify(models[i]));models[i]=m;goLevel(i);
+  toast(d.v===LV[i].v?`Opened a shared design for ${LV[i].name}`:`Opened a design made for an older version of ${LV[i].name}`);return}
+ if(d.type==='beamlab-model'){const m=cleanModel(d.model);hist[SBX].push(JSON.stringify(models[SBX]));models[SBX]=m;goLevel(SBX);toast('Opened a shared sandbox build');return}
+ if(d.type==='beamlab-level'){const L=cleanLevel(d.level),i=addCustom(L);if(d.design){try{models[i]=applyDesign(LV[i],d.design)}catch(e){}}goLevel(i);toast(`Opened the level “${LV[i].name}”`);return}
+ throw new Error('this is not Beam lab data')}
+const io=$('io');
+function closeIO(){io.hidden=true;io.innerHTML=''}
+async function showShare(){
+ const d=payload(),url=location.href.split('#')[0]+'#share='+await pack(d),local=location.protocol==='file:';
+ io.innerHTML=`<div class="ioh"><h2>Share link</h2><button class="x" data-close aria-label="Close">×</button></div><p>Opens ${esc(what(d))}.</p>
+  <div class="row"><input id="ioUrl" readonly value="${esc(url)}" aria-label="Share link"><button id="ioCopy">Copy</button></div>
+  ${local?'<p class="warn">This copy of the game runs from a file on your computer, so the link only works on this computer. Once the game is online, links work for anyone.</p>':''}`;
+ io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+}
+function showIO(){
+ const d=payload(),txt=JSON.stringify(d,null,1);
+ io.innerHTML=`<div class="ioh"><h2>Export or import</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <h3>Export ${esc(what(d))}</h3><textarea id="ioOut" readonly rows="5" aria-label="Exported JSON">${esc(txt)}</textarea>
+  <div class="row"><button id="ioCopyJ">Copy</button><button id="ioDown">Download .json</button></div>
+  <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Beam lab JSON here" aria-label="JSON to import"></textarea>
+  <div class="row"><label class="file">Choose a file<input id="ioFile" type="file" accept=".json,application/json"></label><button id="ioImp">Import</button></div><p id="ioErr" class="warn" hidden></p>`;
+ io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+}
+function importText(t){try{openShared(JSON.parse(t));closeIO()}catch(e){const er=$('ioErr');er.textContent=`Couldn't import: ${e.message}.`;er.hidden=false}}
+let making=false;
+function showMaker(){
+ const m=md(),allowed=m.nodes.filter(p=>p.allow??p.sup!=='free').length,opt=m.members.filter(b=>b.opt).length;
+ io.innerHTML=`<div class="ioh"><h2>Make a level</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <p>Players get your nodes, members, loads and hinges${m.sw?' and self-weight':''}. They choose supports at the allowed nodes and a section for every member.</p>
+  <p class="sum"><b>${allowed}</b> ${allowed===1?'node allows':'nodes allow'} supports · <b>${opt}</b> optional ${opt===1?'member':'members'}</p>
+  <p class="hint">Supports are allowed where you placed one, unless you change it: tap a node for <i>Players may place a support here</i>, and a member for <i>Optional for players</i>.</p>
+  <label>Name<input id="mkName" maxlength="40" placeholder="e.g. Footbridge"></label>
+  <label>Brief for players<textarea id="mkBrief" rows="3" maxlength="400" placeholder="What carries what, and the limit"></textarea></label>
+  <label>Idea it teaches (optional)<textarea id="mkConcept" rows="2" maxlength="400"></textarea></label>
+  <label>Deflection limit (mm)<input id="mkLimit" type="number" min="1" max="1000" step="1" value="20"></label>
+  <div class="row"><button id="mkGo" class="pri">Create level</button></div><p id="mkMsg" class="hint" aria-live="polite"></p>`;
+ io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+}
+async function makeLevel(){
+ if(making)return;const msg=$('mkMsg');
+ let L;try{L=levelFromModel(md(),{name:$('mkName').value,brief:$('mkBrief').value,concept:$('mkConcept').value,limit:+$('mkLimit').value})}
+ catch(e){msg.textContent=`Can't make a level yet: ${e.message}.`;return}
+ making=true;$('mkGo').disabled=true;
+ const g=searchGen(L,1500);let st;
+ await new Promise(done=>{const step=()=>{const t0=performance.now();while(performance.now()-t0<30){st=g.next();if(st.done)break}
+  if(st.done){done();return}msg.textContent=`Searching for the cheapest design: ${Math.round(100*st.value.t/st.value.of)}%`;setTimeout(step,0)};step()});
+ making=false;
+ const b=st.value;
+ if(!b){$('mkGo').disabled=false;msg.textContent='No design passes, so players could not win. Raise the deflection limit, reduce the loads, or allow supports at more nodes.';return}
+ L.stars=starsFor(b.cost);L.ref=b.design;
+ const i=addCustom(L);closeIO();goLevel(i);
+ toast(`Level created: best known cost ${b.cost}`);
+}
+io.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.close!==undefined)return closeIO();
+ if(b.id==='ioCopy'){const inp=$('ioUrl');navigator.clipboard.writeText(inp.value).then(()=>toast('Link copied'),()=>{inp.select();toast('Select the link and copy it')})}
+ if(b.id==='ioCopyJ'){const t=$('ioOut');navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>{t.select();toast('Select the text and copy it')})}
+ if(b.id==='ioDown'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('ioOut').value],{type:'application/json'}));a.download=`beam-lab-${lv().id}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+ if(b.id==='ioImp')importText($('ioIn').value);
+ if(b.id==='mkGo')makeLevel();
+});
+io.addEventListener('change',ev=>{if(ev.target.id==='ioFile'&&ev.target.files[0])ev.target.files[0].text().then(importText)});
+$('share').addEventListener('click',showShare);
+$('ioBtn').addEventListener('click',showIO);
+$('makeBtn').addEventListener('click',showMaker);
+$('delLvl').addEventListener('click',()=>{const L=lv();if(!L.custom)return;
+ if($('delLvl').dataset.confirm!=='1'){$('delLvl').dataset.confirm='1';$('delLvl').textContent='Tap again to delete';setTimeout(()=>{$('delLvl').dataset.confirm='';$('delLvl').textContent='Delete this level'},3000);return}
+ LV.splice(li,1);models.splice(li,1);hist.splice(li,1);store.set('custom',LV.filter(l=>l.custom));goLevel(SBX);toast(`Deleted “${L.name}”`)});
+async function openHash(){const h=location.hash;if(!h.startsWith('#share='))return;
+ try{openShared(await unpack(h.slice(7)))}catch(e){toast(`Couldn't open the shared link: ${e.message||'it is damaged'}`)}
+ history.replaceState(null,'',location.href.split('#')[0])}
+addEventListener('hashchange',openHash);
 const ro=new ResizeObserver(draw);ro.observe(svg);
 wasPass=grade(analyse(md()),lv()).pass;
 board.init({toast,recheck:()=>changed(false)});board.show(lv());
-renderTools();changed();
+renderTools();changed();openHash();
