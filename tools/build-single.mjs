@@ -8,11 +8,14 @@ const strip = s => s
   .replace(/^export\s+(const|function|let)/gm, '$1');
 const core = strip(read('src/core.js')) + '\n' + strip(read('src/best-designs.js'));
 const app = strip(read('src/app.js'))
-  .replace(/board\.[a-z]+\([^;]*?\);/gi, '');           // no scoreboard offline
+  .replace(/\bboard\.[a-z]+\([^;]*?\);/gi, '');   // \b: don't touch clipboard.writeText           // no scoreboard offline
 let html = read('index.html');
 const tag = '<script type="module" src="src/app.js"></script>';
 if (!html.includes(tag)) throw new Error('script tag not found in index.html');
 html = html.replace(tag, () => `<script>\n{\n${core}\n${app}\n}\n</script>`)
   .replace('<title>Beam lab</title>', '<title>Beam lab (offline)</title>');
+// fail the build rather than ship a page that doesn't run
+const body = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+try { new Function(body); } catch (e) { throw new Error('play.html would not run: ' + e.message); }
 writeFileSync(new URL('../play.html', import.meta.url), html);
 console.log('play.html written', html.length, 'bytes');

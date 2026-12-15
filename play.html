@@ -1100,8 +1100,8 @@ async function makeLevel(){
 }
 io.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.close!==undefined)return closeIO();
- if(b.id==='ioCopy'){const inp=$('ioUrl');navigator.cliptoast('Select the link and copy it')})}
- if(b.id==='ioCopyJ'){const t=$('ioOut');navigator.cliptoast('Select the text and copy it')})}
+ if(b.id==='ioCopy'){const inp=$('ioUrl');navigator.clipboard.writeText(inp.value).then(()=>toast('Link copied'),()=>{inp.select();toast('Select the link and copy it')})}
+ if(b.id==='ioCopyJ'){const t=$('ioOut');navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>{t.select();toast('Select the text and copy it')})}
  if(b.id==='ioDown'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('ioOut').value],{type:'application/json'}));a.download=`beam-lab-${lv().id}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
  if(b.id==='ioImp')importText($('ioIn').value);
  if(b.id==='mkGo')makeLevel();
