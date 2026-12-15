@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BEST} from '../src/best-designs.js';
-import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G,at} from '../src/core.js';
+import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G,at,analyse} from '../src/core.js';
 
 const near=(a,b,tol=1e-3)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),`${a} vs ${b}`);
 
@@ -82,7 +82,7 @@ test('applyDesign rejects illegal designs',()=>{
 
 for(const L of LV.filter(l=>!l.sandbox))test(`${L.id}: three stars are reachable`,()=>{
  assert.ok(BEST[L.id],'add a design for this level: npm run tune -- --write');
- const r=solve(applyDesign(L,BEST[L.id])),g=grade(r,L);
+ const r=analyse(applyDesign(L,BEST[L.id])),g=grade(r,L);
  assert.equal(g.pass,true);assert.equal(g.st,3,`cost ${r.cost} vs ${L.stars[0]}`);
 });
 
@@ -96,4 +96,48 @@ test('at() matches the sampled points and reaches the ends exactly',()=>{
  const r=solve(m),el=r.els[0];
  el.pts.forEach(p=>{const q=at(el,p.t);near(q.M,p.M);near(q.V,p.V);near(q.N,p.N)});
  near(at(el,0).M,0);near(at(el,1).M,60);near(at(el,0.5).M,30);near(at(el,0.3).V,20);
+});
+
+// --- hinges, settlement, load cases ---
+const beam=(L,sec,sups,extra={})=>({sw:0,nodes:[{x:0,y:0,sup:sups[0],fx:0,fy:0},{x:L,y:0,sup:sups[1],fx:0,fy:0}],members:[{a:0,b:1,q:0,sec,...extra}]});
+
+test('hinge at one end of a fixed-fixed beam = propped cantilever: 3qL/8 and qL²/8',()=>{
+ const md=beam(6,3,['fixed','fixed'],{q:10,rel:[0,1]}),r=solve(md),q=10,L=6;
+ near(r.rx[1].y,3*q*L/8);near(r.rx[0].y,5*q*L/8);
+ near(Math.abs(r.rx[0].m),q*L*L/8);
+ near(r.els[0].pts[20].M,0,1e-6);                 // no moment at the hinge
+ near(at(r.els[0],0).M,-q*L*L/8);                 // hogging at the fixed end
+});
+
+test('two-bar truss with hinged ends: axial forces only',()=>{
+ const md={sw:0,nodes:[{x:0,y:0,sup:'pin',fx:0,fy:0},{x:4,y:0,sup:'pin',fx:0,fy:0},{x:2,y:2,sup:'free',fx:0,fy:-10}],
+  members:[{a:0,b:2,q:0,sec:2,rel:[1,1]},{a:1,b:2,q:0,sec:2,rel:[1,1]}]};
+ const r=solve(md);assert.ok(!r.mech);
+ r.els.forEach(el=>{near(el.pts[10].N,-10/(2*Math.sin(Math.PI/4)));el.pts.forEach(p=>near(p.M,0,1e-6))});
+});
+
+test('too many hinges is a mechanism',()=>{
+ const md=beam(6,3,['pin','roller'],{rel:[1,1]});md.nodes.splice(1,0,{x:3,y:0,sup:'free',fx:0,fy:-10});
+ md.members=[{a:0,b:1,q:0,sec:3,rel:[0,1]},{a:1,b:2,q:0,sec:3}];
+ assert.equal(solve(md).mech,true);
+});
+
+test('settlement of a propped cantilever: R = 3EIδ/L³, M = 3EIδ/L²',()=>{
+ const md=beam(5,2,['fixed','roller']),d=0.01,L=5,EI=210e6*SECS[2].I;
+ md.nodes[1].sd=[0,-d];
+ const r=solve(md);
+ near(Math.abs(r.rx[1].y),3*EI*d/L**3);near(Math.abs(r.rx[0].m),3*EI*d/L**2);
+ near(r.D[4],-d);                                  // the support really moved
+ md.nodes[1].sup='free';md.nodes[0].sup='fixed';   // settlement of a free node is ignored
+ near(solve(md).dmax,0,1e-9);
+});
+
+test('load cases: the envelope takes the worst case; def:0 cases skip deflection',()=>{
+ const md=beam(6,3,['pin','roller'],{q:5});
+ md.cases=[{name:'A'},{name:'B',q:{0:5}},{name:'C',q:{0:20},def:0}];
+ const e=analyse(md);
+ assert.equal(e.cases.length,3);
+ near(e.dmax,e.cases[1].dmax);assert.equal(e.dcase,1);     // C is heavier but not checked for deflection
+ assert.equal(e.ucase,2);near(e.umax,e.cases[2].umax);
+ near(e.um[0],e.cases[2].els[0].umax);
 });

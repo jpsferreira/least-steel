@@ -49,10 +49,25 @@ export const LV=[
  brief:'Twelve metres under 12 kN/m plus the beam’s own weight. Deflection ≤ 12 mm. Supports anywhere on the grid points.',
  concept:'Intermediate supports turn one long span into short ones. Midspan moment falls from qL²/8 for a 12 m span to about qL²/12 per 3 m span.',
  nodes:[[0,0,1],[3,0,1],[6,0,1],[9,0,1],[12,0,1]],members:[[0,1,12],[1,2,12],[2,3,12],[3,4,12]]},
+{id:'gerber',v:1,name:'Gerber beam',limit:14,stars:[370,470],
+ brief:'A 10 m beam with two hinges (open circles) carries 10 kN/m. Supports only at x = 0, 3, 7 and 10 m. Deflection ≤ 14 mm.',
+ concept:'Each hinge releases one restraint, so the beam needs 3 + 2 = 5 support restraints to stand. Placed where a continuous beam has zero moment, hinges keep its efficiency but make it statically determinate.',
+ nodes:[[0,0,1],[3,0,1],[4,0],[6,0],[7,0,1],[10,0,1]],
+ members:[[0,1,10],[1,2,10,0,[0,1]],[2,3,10,0,[0,1]],[3,4,10],[4,5,10]]},
+{id:'settle',v:1,name:'Settling support',limit:16,stars:[300,380],
+ brief:'Two 4 m spans under 8 kN/m. Deflection ≤ 16 mm. In a second load case the middle support settles 40 mm; that case is checked for strength only.',
+ concept:'A statically indeterminate beam resists settlement by bending, and the stiffer the beam, the larger the forces it attracts: here a deeper section can fail where a lighter one survives. A statically determinate beam simply follows the support down.',
+ nodes:[[0,0,1],[4,0,1],[8,0,1]],members:[[0,1,8],[1,2,8]],
+ cases:[{name:'Loads'},{name:'Middle support settles 40 mm',s:{1:[0,-40]},def:0}]},
 {id:'portal',v:1,name:'Portal frame',limit:20,stars:[560,710],
  brief:'A 6 m by 4 m frame: 10 kN/m on the roof beam and 15 kN of wind at the eaves. Sway ≤ 20 mm. Supports only at the bases.',
  concept:'With pinned bases the columns resist sway only through the rigid knees. Fixing the bases puts a point of contraflexure halfway up each column. Columns carry compression, so check buckling about the weak axis.',
  nodes:[[0,0,1],[0,4,0,15,0],[6,4,0],[6,0,1]],members:[[0,1],[1,2,10],[2,3]]},
+{id:'wind',v:1,name:'Wind and snow',limit:20,stars:[700,890],
+ brief:'The 6 m by 4 m frame carries 6 kN/m of roof weight, plus snow or wind from either side in turn. Sway and sag ≤ 20 mm in every case.',
+ concept:'Real structures must survive several load cases. Each is checked separately and the worst one governs. A design tuned to wind from the left may fail with wind from the right.',
+ nodes:[[0,0,1],[0,4],[6,4],[6,0,1]],members:[[0,1],[1,2,6],[2,3]],
+ cases:[{name:'Snow',q:{1:8}},{name:'Wind from left',f:{1:[20,0]}},{name:'Wind from right',f:{2:[-20,0]}}]},
 {id:'bridge',v:1,name:'Bridge',limit:8,sw:1,stars:[490,630],
  brief:'An 8 m deck with three 60 kN loads plus its own weight. Deflection ≤ 8 mm (L/1000, it carries trains). Dashed diagonals are optional: give them a section to build them.',
  concept:'Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer. The top chord is squeezed, so it must not buckle; a diagonal in tension can be much lighter than one in compression.',
@@ -65,17 +80,20 @@ export const LV=[
 ];
 export function build(L){
  return {sw:L.sw?1:0,nodes:L.nodes.map(([x,y,c,fx,fy],i)=>({x,y,can:L.sandbox?1:c||0,fx:fx||0,fy:fy||0,sup:(L.sup&&L.sup[i])||'free'})),
-  members:L.members.map(([a,b,q,o])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?2:0)}))};
+  members:L.members.map(([a,b,q,o,rel])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?2:0),...(rel?{rel:rel.slice()}:{})})),
+  ...(L.cases?{cases:L.cases}:{})};
 }
 export function solve(md){
- const N=md.nodes,M=md.members.filter(m=>m.sec>=0),n=N.length,used=N.map(()=>0);
- M.forEach(m=>{used[m.a]=used[m.b]=1});
+ const N=md.nodes,MI=md.members.map((m,i)=>[m,i]).filter(([m])=>m.sec>=0),M=MI.map(([m])=>m),n=N.length,used=N.map(()=>0),rotK=N.map(()=>0);
+ M.forEach(m=>{used[m.a]=used[m.b]=1;const r=m.rel||[0,0];if(!r[0])rotK[m.a]=1;if(!r[1])rotK[m.b]=1});
+ // prescribed displacements (support settlement, m) apply only where the support restrains that direction
+ const Dp=new Float64Array(3*n);N.forEach((p,i)=>{if(p.sd&&used[i]){const r=RES[p.sup];if(r[0])Dp[3*i]=p.sd[0];if(r[1])Dp[3*i+1]=p.sd[1]}});
  const map=new Array(3*n).fill(-1);let nf=0;
- N.forEach((p,i)=>{const r=used[i]?RES[p.sup]:[1,1,1];for(let k=0;k<3;k++)if(!r[k])map[3*i+k]=nf++});
+ N.forEach((p,i)=>{const r=used[i]?RES[p.sup].slice():[1,1,1];if(!rotK[i])r[2]=1;for(let k=0;k<3;k++)if(!r[k])map[3*i+k]=nf++});
  const K=new Float64Array(nf*nf),F=new Float64Array(nf),P=new Float64Array(3*n);
  N.forEach((p,i)=>{if(!used[i])return;P[3*i]=p.fx;P[3*i+1]=p.fy});
  for(let i=0;i<3*n;i++)if(map[i]>=0)F[map[i]]+=P[i];
- const els=M.map(m=>{
+ const els=MI.map(([m,mi])=>{
   const A=N[m.a],B=N[m.b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),c=dx/L,s=dy/L,S=SECS[m.sec];
   const EI=E*S.I,a=E*S.A/L,b=12*EI/L**3,d=6*EI/L**2,e=4*EI/L,f=2*EI/L;
   const k=[[a,0,0,-a,0,0],[0,b,d,0,-b,d],[0,d,e,0,-d,f],[-a,0,0,a,0,0],[0,-b,-d,0,b,-d],[0,d,f,0,-d,e]];
@@ -84,14 +102,19 @@ export function solve(md){
   const T=v=>[c*v[0]+s*v[1],-s*v[0]+c*v[1],v[2],c*v[3]+s*v[4],-s*v[3]+c*v[4],v[5]];
   const Tt=v=>[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2],c*v[3]-s*v[4],s*v[3]+c*v[4],v[5]];
   const dofs=[3*m.a,3*m.a+1,3*m.a+2,3*m.b,3*m.b+1,3*m.b+2];
+  // hinges: condense out the released end rotations (static condensation)
+  const rel=m.rel||[0,0],Rl=[];if(rel[0])Rl.push(2);if(rel[1])Rl.push(5);
+  let kc=k,fc=fe;
+  for(const r of Rl){const col=kc.map(row=>row[r]),row=kc[r].slice(),krr=kc[r][r],fr=fc[r];
+   kc=kc.map((rw,i)=>rw.map((v,j)=>v-col[i]*row[j]/krr));fc=fc.map((v,i)=>v-col[i]*fr/krr)}
   for(let j=0;j<6;j++){
-   const cj=map[dofs[j]];if(cj<0)continue;
+   const cj=map[dofs[j]],pj=Dp[dofs[j]];if(cj<0&&!pj)continue;
    const ej=[0,0,0,0,0,0];ej[j]=1;const l=T(ej);
-   const col=Tt(k.map(r=>r.reduce((t,x,i)=>t+x*l[i],0)));
-   for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri>=0)K[ri*nf+cj]+=col[i]}
+   const col=Tt(kc.map(r=>r.reduce((t,x,i)=>t+x*l[i],0)));
+   for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri<0)continue;if(cj>=0)K[ri*nf+cj]+=col[i];else F[ri]-=col[i]*pj}
   }
-  const feg=Tt(fe);for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri>=0)F[ri]+=feg[i]}
-  return {m,L,c,s,S,EI,k,fe,T,Tt,dofs,qx,qy,w};
+  const feg=Tt(fc);for(let i=0;i<6;i++){const ri=map[dofs[i]];if(ri>=0)F[ri]+=feg[i]}
+  return {m,i:mi,L,c,s,S,EI,k,fe,T,Tt,dofs,qx,qy,w,Rl};
  });
  // gaussian elimination with partial pivoting
  let mx=0;for(let i=0;i<nf;i++)mx=Math.max(mx,Math.abs(K[i*nf+i]));
@@ -110,11 +133,16 @@ export function solve(md){
  if(mech)return {...base,mech:true};
  const x=new Float64Array(nf);
  for(let r=nf-1;r>=0;r--){let t=F[r];for(let j=r+1;j<nf;j++)t-=K[r*nf+j]*x[j];x[r]=t/K[r*nf+r]}
- const D=new Float64Array(3*n);for(let i=0;i<3*n;i++)if(map[i]>=0)D[i]=x[map[i]];
+ const D=new Float64Array(3*n);for(let i=0;i<3*n;i++)D[i]=map[i]>=0?x[map[i]]:Dp[i];
  const R=new Float64Array(3*n),fyk=FY*1000;let dmax=0,smax=0,mmax=0,dloc=null,sloc=null,umax=0,gov=null;
  els.forEach(el=>{
   const {L,c,s,k,fe,T,Tt,dofs,qx,qy,EI,S}=el;
   const dl=T(dofs.map(i=>D[i]));
+  // recover the member's own end rotation at each hinge from the zero-moment condition
+  const Rl=el.Rl;
+  if(Rl.length===1){const r=Rl[0];let t=fe[r];for(let j=0;j<6;j++)if(j!==r)t-=k[r][j]*dl[j];dl[r]=t/k[r][r]}
+  else if(Rl.length===2){const b=[2,5].map(r=>{let t=fe[r];for(let j=0;j<6;j++)if(j!==2&&j!==5)t-=k[r][j]*dl[j];return t});
+   const a11=k[2][2],a12=k[2][5],a21=k[5][2],a22=k[5][5],det=a11*a22-a12*a21;dl[2]=(b[0]*a22-a12*b[1])/det;dl[5]=(a11*b[1]-a21*b[0])/det}
   const f=k.map((r,i)=>r.reduce((t,v,j)=>t+v*dl[j],0)-fe[i]);
   const fg=Tt(f);dofs.forEach((i,j)=>R[i]+=fg[j]);
   el.pts=[];const Npl=S.A*fyk/GM0,Mel=S.W*fyk/GM0,Vpl=S.Av*fyk/Math.sqrt(3)/GM0;
@@ -146,6 +174,25 @@ export function at(el,t){
  const v=(1-3*t*t+2*t**3)*dl[1]+L*(t-2*t*t+t**3)*dl[2]+(3*t*t-2*t**3)*dl[4]+L*(t**3-t*t)*dl[5]+qy*X*X*(L-X)**2/(24*EI);
  const u=(1-t)*dl[0]+t*dl[3];
  return {X,gx:u*c-v*s,gy:u*s+v*c,M:-f[2]+f[1]*X+qy*X*X/2,N:-f[0]-qx*X,V:f[1]+qy*X};
+}
+// A load case adds to the level's own loads: f = {node: [Fx, Fy] kN}, q = {member: kN/m}, s = {node: [dx, dy] mm settlement}.
+// def: 0 means the case is checked for strength only (no deflection limit), e.g. settlement.
+export function withCase(md,c){
+ return {...md,
+  nodes:md.nodes.map((p,i)=>{const f=c.f&&c.f[i],s=c.s&&c.s[i];return f||s?{...p,fx:p.fx+(f?f[0]:0),fy:p.fy+(f?f[1]:0),sd:s?[s[0]/1000,s[1]/1000]:p.sd}:p}),
+  members:md.members.map((m,i)=>c.q&&c.q[i]?{...m,q:m.q+c.q[i]}:m)};
+}
+// Solve every load case and combine them: the worst deflection and the worst utilisation govern.
+export function analyse(md){
+ const cs=md.cases&&md.cases.length?md.cases:[{name:'Loads'}];
+ const rs=cs.map(c=>solve(c.f||c.q||c.s?withCase(md,c):md));
+ const r0=rs[0],env={cost:r0.cost,mass:r0.mass,supc:r0.supc,used:r0.used,cases:rs,names:cs.map(c=>c.name),dcase:0,ucase:0};
+ if(rs.some(r=>r.empty))return {...env,empty:true};
+ if(rs.some(r=>r.mech))return {...env,mech:true};
+ let dmax=0,umax=-1;
+ rs.forEach((r,i)=>{if(cs[i].def!==0&&r.dmax>dmax){dmax=r.dmax;env.dcase=i}if(r.umax>umax){umax=r.umax;env.ucase=i}});
+ const um=md.members.map((_,i)=>Math.max(0,...rs.map(r=>{const e=r.els.find(e=>e.i===i);return e?e.umax:0})));
+ return {...env,dmax,umax,um,gov:rs[env.ucase].gov,smax:Math.max(...rs.map(r=>r.smax))};
 }
 export function grade(r,L){
  if(r.empty||r.mech)return {pass:false,st:0};

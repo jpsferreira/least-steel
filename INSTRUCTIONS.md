@@ -62,6 +62,7 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
 | Undo / start over | **Undo** (or Ctrl/Cmd+Z) and **Reset level**. Reset can be undone. |
 | Show more | Toggle **Deformed** and **Reactions** above the drawing. Under **Diagram**, choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
+| Switch load case | Levels with several load cases show a **Load case** row above the drawing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
 | Compare with the best | After you earn 3 stars on a level, **Compare** unlocks. It draws the cheapest known design in green behind yours and lists every difference in the results card. |
 
 **Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
@@ -73,6 +74,9 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 - **Thickness** shows section size.
 - The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check and its utilisation, for example "Buckling 96%".
 - Tap a member to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, λ̄ and which axis governs.
+- An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
+- A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
+- Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
 - The **status strip** above the drawing shows pass or fail, stars and cost. A **Next** button appears when you pass.
 
 ### Supports
@@ -93,11 +97,14 @@ A structure needs at least three independent restraints that stop it sliding and
 | Simple span | Statics: a body in a plane needs three restraints. Deflection PL³/48EI. |
 | Balcony | Cantilevers: the root carries the largest moment, the tip almost none. |
 | Continuous beam | Intermediate supports cut moments and deflections dramatically. Includes self-weight. |
+| Gerber beam | Hinges: each one needs an extra support restraint. Hinges placed near the points of zero moment make a continuous beam statically determinate. |
+| Settling support | Settlement: a statically indeterminate beam fights a settling support by bending, and a deeper beam attracts more stress. |
 | Portal frame | Sway: pinned versus fixed bases, and rigid corner joints. Columns must not buckle. |
+| Wind and snow | Load cases: snow, wind from the left, wind from the right. The worst case governs. |
 | Bridge | Frame action versus truss action: diagonals carry shear by axial force. The compressed top chord governs by buckling. Includes self-weight. |
 | Sandbox | Free build: add nodes and members, set supports and loads. |
 
-**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
+**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the member edit box, **Hinge at …** puts a hinge at either end of the member. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
 
 Your stars are saved in your browser too. Clearing browser data resets them.
 
@@ -105,6 +112,9 @@ Your stars are saved in your browser too. Clearing browser data resets them.
 
 - **Method:** 2D frame analysis by the direct stiffness method. Each member is a linear-elastic Euler–Bernoulli beam element with 3 degrees of freedom per node (two movements and a rotation). Joints are rigid.
 - **Distributed loads** use equivalent nodal loads. The bent shape inside a member combines the end movements with the exact fixed-end solution, so deflections are exact for the model.
+- **Hinges** are member end releases, handled by static condensation of the element stiffness. A joint where every member is hinged has no rotational stiffness, so its rotation is left out of the analysis.
+- **Load cases.** A level can define several load cases, each adding loads to the level's own loads. Every case is analysed separately and checked on its own. The worst deflection and the worst utilisation over all cases decide pass or fail; this is the envelope.
+- **Settlement** is a prescribed displacement at a support. A case can be marked *strength only*, which skips its deflection check: the settlement itself would count as deflection otherwise.
 - **Self-weight**, where a level includes it (marked *Self-weight included*), is the section's mass × 9.81 m/s², applied as a vertical distributed load.
 - **Material:** steel S235, E = 210 GPa, f<sub>y</sub> = 235 MPa. Partial factors γ<sub>M0</sub> = γ<sub>M1</sub> = 1.0.
 
@@ -125,7 +135,7 @@ For buckling:
 - λ̄ = L<sub>cr</sub> / (i λ<sub>1</sub>), with λ<sub>1</sub> = π√(E/f<sub>y</sub>) = 93.9.
 - In practice the weak axis usually governs.
 
-**Not included (yet):** lateral-torsional buckling, second-order (P-Δ) effects, shear–moment interaction, internal hinges.
+**Not included (yet):** lateral-torsional buckling, second-order (P-Δ) effects, shear–moment interaction, load factors (each load case is used as given).
 - **Units:** m, kN, kN/m, kNm, mm for deflection, MPa for stress.
 
 **Sections (IPE)**
@@ -235,12 +245,21 @@ After that, the server redeploys whenever `src/core.js` or `worker/` changes.
 Levels are in the `LV` list in `src/core.js`. Each level has:
 
 - `nodes`: `[x, y, canHaveSupport, Fx, Fy]` in m and kN.
-- `members`: `[nodeA, nodeB, distributedLoad, optional]` in kN/m, acting downward.
+- `members`: `[nodeA, nodeB, distributedLoad, optional, hinges]`:
+  - `distributedLoad` in kN/m, acting downward;
+  - `hinges` (optional), for example `[0,1]` for a hinge at node B.
 - `limit`: deflection limit in mm.
 - `stars`: `[cost for 3 stars, cost for 2 stars]`.
 - `brief` and `concept`: the text shown in the side panel.
 
 - `sw: 1` (optional): include self-weight.
+- `cases` (optional): a list of load cases. Each is `{name, f, q, s, def}`, and every part except `name` is optional:
+  - `f`: extra point loads, `{node: [Fx, Fy]}` in kN;
+  - `q`: extra distributed loads, `{member: kN/m}`;
+  - `s`: support settlements, `{node: [dx, dy]}` in mm;
+  - `def: 0`: check strength only in that case.
+
+  Example: `cases:[{name:'Snow',q:{1:8}},{name:'Wind from left',f:{1:[20,0]}}]`.
 
 After any change:
 

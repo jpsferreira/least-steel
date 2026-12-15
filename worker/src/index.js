@@ -2,7 +2,7 @@
 // The browser never sends a score. It sends the design (supports and sections);
 // this Worker rebuilds the level, runs the same solver as the game, and stores the cost
 // only if the design really passes.
-import {LV, applyDesign, solve, grade, points} from '../../src/core.js';
+import {LV, applyDesign, analyse, grade, points} from '../../src/core.js';
 
 const LEVELS = Object.fromEntries(LV.filter(l => !l.sandbox && !l.tut).map(l => [l.id, l]));
 const NAME = /^[\p{L}\p{N} _.\-]{2,16}$/u;
@@ -102,7 +102,7 @@ async function submit(env, req, h) {
 
   let md;
   try { md = applyDesign(L, body.design); } catch (e) { return json(h, {error: e.message}, 400); }
-  const r = solve(md), g = grade(r, L);
+  const r = analyse(md), g = grade(r, L);
   if (!g.pass) return json(h, {error: 'design does not pass', pass: false}, 422);
 
   const at = now(), design = JSON.stringify(body.design);

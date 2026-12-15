@@ -4,7 +4,7 @@
 //   npm run tune -- bridge       one level only (add --tries=20000 for a longer search)
 // Search: random designs, then greedy improvement (lighter sections, cheaper supports) until stuck.
 import {readFileSync, writeFileSync} from 'node:fs';
-import {LV, SECS, SUPS, build, solve, grade, designOf, applyDesign} from '../src/core.js';
+import {LV, SECS, SUPS, build, analyse as solve, grade, designOf, applyDesign} from '../src/core.js';
 import {BEST} from '../src/best-designs.js';
 
 const args = process.argv.slice(2);
