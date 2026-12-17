@@ -64,7 +64,7 @@ npm run deploy:worker                     # prints https://beam-lab-scores.YOUR-
 
 Put that address in `src/config.js` as `API`, commit and push. The scoreboard panel appears in the game.
 
-To redeploy the Worker automatically on push, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the *Deploy scoreboard Worker* workflow uses them).
+To redeploy the Worker automatically on push, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the *Deploy scoreboard Worker* workflow uses them; without them it skips the deploy).
 
 ## How the scoreboard stays honest
 
@@ -79,7 +79,7 @@ What it can't stop: people copying each other's designs. That's normal for puzzl
 
 ## Changing levels
 
-Levels live in `LV` in `src/core.js`. If you change a level's geometry, loads, limit or star thresholds, **increase its `v`**: the scoreboard then starts a fresh table for it and rejects designs from the old version. Add a known 3-star design for new levels to `test/core.test.js`.
+Levels live in `LV` in `src/core.js`. If you change a level's geometry, loads, limit or star thresholds, **increase its `v`**: the scoreboard then starts a fresh table for it and rejects designs from the old version. Then run `npm run tune -- --write`: it resets the star targets and writes the cheapest design per level to `src/best-designs.js`, which the tests use to prove every level can reach 3 stars.
 
 ## API
 
@@ -89,3 +89,7 @@ Levels live in `LV` in `src/core.js`. If you change a level's geometry, loads, l
 | GET | `/api/overall?limit=10` | Overall points table. |
 | POST | `/api/submit` | Body `{level, v, name, design:{sup:[...], sec:[...]}}`, header `X-Player-Key`. |
 | GET | `/api/health` | Lists level ids. |
+
+## Licence
+
+MIT: see [LICENSE](LICENSE).

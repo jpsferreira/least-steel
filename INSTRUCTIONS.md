@@ -201,7 +201,7 @@ You need a free GitHub account. Choose one way to get the files into a GitHub re
 **Option B — GitHub Desktop (no command line).**
 
 1. Install [GitHub Desktop](https://desktop.github.com/) and sign in.
-2. **File → Add local repository**, and choose this folder. It's already a git repository with one commit.
+2. **File → Add local repository**, and choose this folder. It's already a git repository.
 3. Click **Publish repository**. Untick "Keep this code private" if you want free GitHub Pages.
 
 **Option C — command line.** Create an empty repository on github.com first, then:
@@ -266,7 +266,7 @@ The scoreboard needs a small server. Cloudflare's free plan is enough. You need 
 - `CLOUDFLARE_ACCOUNT_ID`: from the Cloudflare dashboard, right-hand column.
 - `CLOUDFLARE_API_TOKEN`: create it in Cloudflare under *My Profile → API Tokens* using the "Edit Cloudflare Workers" template, plus D1 edit permission.
 
-After that, the server redeploys whenever `src/core.js` or `worker/` changes.
+After that, the server redeploys whenever `src/core.js` or `worker/` changes. Until both secrets exist, that workflow runs the tests and skips the deploy.
 
 ### How the scoreboard works for players
 
