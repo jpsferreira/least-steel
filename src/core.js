@@ -169,7 +169,7 @@ export function solve(md){
  const x=new Float64Array(nf);
  for(let r=nf-1;r>=0;r--){let t=F[r];for(let j=r+1;j<nf;j++)t-=K[r*nf+j]*x[j];x[r]=t/K[r*nf+r]}
  const D=new Float64Array(3*n);for(let i=0;i<3*n;i++)D[i]=map[i]>=0?x[map[i]]:Dp[i];
- const R=new Float64Array(3*n),fyk=FY*1000;let dmax=0,smax=0,mmax=0,dloc=null,sloc=null,umax=0,gov=null;
+ const R=new Float64Array(3*n),fyk=FY*1000;let dmax=0,smax=0,mmax=0,dloc=null,sloc=null,umax=-1,gov=null;
  els.forEach(el=>{
   const {L,c,s,k,fe,T,Tt,dofs,qx,qy,EI,S}=el;
   const dl=T(dofs.map(i=>D[i]));
@@ -288,22 +288,24 @@ export function search(L,tries,seed,start){const g=searchGen(L,tries,seed,start)
 export const starsFor=c=>[Math.max(Math.round(c*1.06/10)*10,Math.ceil(c/10)*10),Math.round(c*1.35/10)*10];
 
 // ---------- importing shared levels and models: never trust the input ----------
+// limits shared by imported data and the sandbox tools, so anything the sandbox builds loads back
+export const FMAX=1e4,QMAX=1000,NMAX=60,MMAX=120,XYMAX=100;
 const num=(v,lo,hi,what)=>{v=Number(v);if(!Number.isFinite(v)||v<lo||v>hi)throw new Error(`${what} must be a number from ${lo} to ${hi}`);return v};
 const int=(v,lo,hi,what)=>{v=num(v,lo,hi,what);if(!Number.isInteger(v))throw new Error(`${what} must be a whole number`);return v};
 export const cleanText=(v,n)=>String(v??'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,n);
 const relOf=r=>Array.isArray(r)&&(r[0]||r[1])?[r[0]?1:0,r[1]?1:0]:undefined;
-function cleanMembers(list,n,shape){
- if(!Array.isArray(list)||list.length<1||list.length>120)throw new Error('a structure needs 1 to 120 members');
+function cleanMembers(list,n,shape,min=1){
+ if(!Array.isArray(list)||list.length<min||list.length>MMAX)throw new Error(`a structure needs ${min} to ${MMAX} members`);
  return list.map((m,i)=>{const o=shape?{a:m[0],b:m[1],q:m[2],opt:m[3],rel:m[4]}:m;
   const a=int(o.a,0,n-1,'member end'),b=int(o.b,0,n-1,'member end');if(a===b)throw new Error('a member must join two different nodes');
-  return {a,b,q:num(o.q||0,0,1000,'distributed load'),opt:o.opt?1:0,rel:relOf(o.rel),sec:o.sec}});
+  return {a,b,q:num(o.q||0,0,QMAX,'distributed load'),opt:o.opt?1:0,rel:relOf(o.rel),sec:o.sec}});
 }
 // A sandbox model (what a player builds)
 export function cleanModel(o){
- if(!o||!Array.isArray(o.nodes)||o.nodes.length<2||o.nodes.length>60)throw new Error('a structure needs 2 to 60 nodes');
- const nodes=o.nodes.map(p=>({x:num(p.x,-100,100,'x'),y:num(p.y,-100,100,'y'),can:1,fx:num(p.fx||0,-1e4,1e4,'Fx'),fy:num(p.fy||0,-1e4,1e4,'Fy'),
+ if(!o||!Array.isArray(o.nodes)||o.nodes.length>NMAX)throw new Error(`a structure has at most ${NMAX} nodes`);
+ const nodes=o.nodes.map(p=>({x:num(p.x,-XYMAX,XYMAX,'x'),y:num(p.y,-XYMAX,XYMAX,'y'),can:1,fx:num(p.fx||0,-FMAX,FMAX,'Fx'),fy:num(p.fy||0,-FMAX,FMAX,'Fy'),
   sup:SUPS.includes(p.sup)?p.sup:'free',...(typeof p.allow==='boolean'?{allow:p.allow}:{})}));
- const members=cleanMembers(o.members,nodes.length,false).map(m=>{const sec=Number.isInteger(m.sec)&&m.sec>=(m.opt?-1:0)&&m.sec<SECS.length?m.sec:(m.opt?-1:2);const r={a:m.a,b:m.b,q:m.q,opt:m.opt,sec};if(m.rel)r.rel=m.rel;return r});
+ const members=cleanMembers(o.members,nodes.length,false,0).map(m=>{const sec=Number.isInteger(m.sec)&&m.sec>=(m.opt?-1:0)&&m.sec<SECS.length?m.sec:(m.opt?-1:2);const r={a:m.a,b:m.b,q:m.q,opt:m.opt,sec};if(m.rel)r.rel=m.rel;return r});
  return {sw:o.sw?1:0,nodes,members};
 }
 function cleanCases(cs,nn,nm){
@@ -317,8 +319,8 @@ function cleanCases(cs,nn,nm){
 export function cleanLevel(o){
  if(!o||typeof o!=='object')throw new Error('not a level');
  const name=cleanText(o.name,40);if(!name)throw new Error('the level needs a name');
- if(!Array.isArray(o.nodes)||o.nodes.length<2||o.nodes.length>60)throw new Error('a level needs 2 to 60 nodes');
- const nodes=o.nodes.map(p=>{if(!Array.isArray(p))throw new Error('bad node');return [num(p[0],-100,100,'x'),num(p[1],-100,100,'y'),p[2]?1:0,num(p[3]||0,-1e4,1e4,'Fx'),num(p[4]||0,-1e4,1e4,'Fy')]});
+ if(!Array.isArray(o.nodes)||o.nodes.length<2||o.nodes.length>NMAX)throw new Error(`a level needs 2 to ${NMAX} nodes`);
+ const nodes=o.nodes.map(p=>{if(!Array.isArray(p))throw new Error('bad node');return [num(p[0],-XYMAX,XYMAX,'x'),num(p[1],-XYMAX,XYMAX,'y'),p[2]?1:0,num(p[3]||0,-FMAX,FMAX,'Fx'),num(p[4]||0,-FMAX,FMAX,'Fy')]});
  if(!nodes.some(p=>p[2]))throw new Error('at least one node must allow a support');
  const members=cleanMembers(o.members,nodes.length,true).map(m=>{const r=[m.a,m.b,m.q,m.opt];if(m.rel)r.push(m.rel);return r});
  const L={id:'',v:1,ch:'Custom',custom:1,name,brief:cleanText(o.brief,400),concept:cleanText(o.concept,400),

@@ -61,7 +61,7 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 | Read values at any point | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
 | Build an optional member (Bridge level) | Tap a dashed member and give it a section. Choose None to remove it. |
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
-| Undo / start over | **Undo** (or Ctrl/Cmd+Z) and **Reset level**. Reset can be undone. |
+| Undo / start over | **Undo** (Ctrl/Cmd+Z), **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y) and **Reset level**. Reset can be undone. |
 | Show more | Toggle **Deformed** and **Reactions** above the drawing. Under **Diagram**, choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
 | Switch load case | Levels with several load cases show a **Load case** row above the drawing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
 | Compare with the best | After you earn 3 stars on a level, **Compare** unlocks. It draws the cheapest known design in green behind yours and lists every difference in the results card. |

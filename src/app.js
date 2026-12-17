@@ -1,5 +1,5 @@
 // Beam lab game UI. The solver and levels live in core.js; the scoreboard client in board.js.
-import {E,FY,SECS,SUPS,RES,SUPC,LV,build,solve,analyse,grade,designOf,at,applyDesign,withCase,searchGen,starsFor,cleanLevel,cleanModel,levelFromModel} from './core.js';
+import {E,FY,SECS,SUPS,RES,SUPC,LV,build,solve,analyse,grade,designOf,at,applyDesign,withCase,searchGen,starsFor,cleanLevel,cleanModel,levelFromModel,FMAX,QMAX,NMAX,MMAX,XYMAX} from './core.js';
 import {BEST} from './best-designs.js';
 import * as board from './board.js';
 const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop'),stage=$('stage');
@@ -7,7 +7,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}ca
 // progress is keyed by level id, so adding or reordering levels never mixes up saved stars
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
 let li=0;
-let models=LV.map(build),hist=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
+let models=LV.map(build),hist=LV.map(()=>[]),fut=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
 const vw={def:true,dia:'',rxn:false,cmp:false};
 const SBX=LV.findIndex(l=>l.sandbox);
 const refOf=L=>L.ref||BEST[L.id];
@@ -24,16 +24,16 @@ function pick(t,i,ev,p=null){
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // custom levels (made in the sandbox or opened from a link) live after the built-in ones
 function addCustom(L,save=true){let i=LV.findIndex(l=>l.id===L.id);
- if(i<0){LV.push(L);models.push(build(L));hist.push([]);i=LV.length-1}
+ if(i<0){LV.push(L);models.push(build(L));hist.push([]);fut.push([]);i=LV.length-1}
  if(save)store.set('custom',LV.filter(l=>l.custom));return i}
 (store.get('custom')||[]).forEach(o=>{try{addCustom(cleanLevel(o),false)}catch(e){}});
 li=Math.max(0,LV.findIndex(l=>l.id===store.get('levelId')));
-const sb=store.get('sandbox');if(sb&&sb.nodes&&SBX>=0)models[SBX]=sb;
+const sb=store.get('sandbox');if(sb&&SBX>=0)try{models[SBX]=cleanModel(sb)}catch(e){store.set('sandbox-unreadable',sb)}// keep it rather than let the default overwrite it
 const md=()=>models[li],lv=()=>LV[li];
 const DIMS=[[100,55],[140,73],[200,100],[240,120],[300,150],[360,170],[400,180]];
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 
-function push(){hist[li].push(JSON.stringify(md()));if(hist[li].length>80)hist[li].shift()}
+function push(i=li){hist[i].push(JSON.stringify(models[i]));if(hist[i].length>80)hist[i].shift();fut[i]=[]}
 function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
 function changed(animate=true){
  env=analyse(md());res=env.cases[caseIdx()];
@@ -409,10 +409,12 @@ svg.addEventListener('click',ev=>{
  if(L.sandbox&&tool!=='select'){
   if(tool==='node'&&n===null&&mi===null){const rc=svg.getBoundingClientRect();
    const x=Math.round(V.ix(ev.clientX-rc.left)),y=Math.round(V.iy(ev.clientY-rc.top));
+   if(m.nodes.length>=NMAX){toast(`Up to ${NMAX} nodes`);return}if(Math.abs(x)>XYMAX||Math.abs(y)>XYMAX)return;
    if(!m.nodes.some(p=>p.x===x&&p.y===y)){push();m.nodes.push({x,y,can:1,fx:0,fy:0,sup:'free'});changed(false)}return}
   if(tool==='member'&&n!==null){
    if(pend===null||pend===n){pend=n;draw();return}
-   if(!m.members.some(b=>(b.a===pend&&b.b===n)||(b.a===n&&b.b===pend))){push();m.members.push({a:pend,b:n,q:0,opt:0,sec:2})}
+   if(m.members.length>=MMAX)toast(`Up to ${MMAX} members`);
+   else if(!m.members.some(b=>(b.a===pend&&b.b===n)||(b.a===n&&b.b===pend))){push();m.members.push({a:pend,b:n,q:0,opt:0,sec:2})}
    pend=n;changed();return}
   if(tool==='member'){pend=null;draw();return}
   if(tool==='delete'){
@@ -438,8 +440,8 @@ pop.addEventListener('click',ev=>{
  if(b.dataset.sec!==undefined){push();const v=+b.dataset.sec;ids.forEach(i=>{const mm=m.members[i];if(mm&&(v>=0||mm.opt))mm.sec=v});changed()}
 });
 pop.addEventListener('change',ev=>{
- const t=ev.target,m=md();if(!sel)return;const v=parseFloat(t.value)||0;
- push();if(t.id==='fx')m.nodes[sel.i].fx=v;if(t.id==='fy')m.nodes[sel.i].fy=v;if(t.id==='q')m.members[sel.i].q=Math.max(0,v);changed();
+ const t=ev.target,m=md();if(!sel)return;const v=parseFloat(t.value)||0,cl=(lo,hi)=>Math.min(hi,Math.max(lo,v));
+ push();if(t.id==='fx')m.nodes[sel.i].fx=cl(-FMAX,FMAX);if(t.id==='fy')m.nodes[sel.i].fy=cl(-FMAX,FMAX);if(t.id==='q')m.members[sel.i].q=cl(0,QMAX);changed();
 });
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
 $('chaps').addEventListener('click',ev=>{const b=ev.target.closest('[data-ch]');if(!b)return;shownCh=b.dataset.ch;renderNav();const f=$('levels').querySelector('button');if(f)f.focus({preventScroll:true})});
@@ -454,15 +456,17 @@ $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
 $('dia').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;vw.dia=vw.dia===b.dataset.d?'':b.dataset.d;
  $('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===vw.dia));draw()});
 $('vCmp').addEventListener('click',()=>{if($('vCmp').disabled)return;vw.cmp=!vw.cmp;renderTools();renderCmp();draw()});
-function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
+function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}fut[li].push(JSON.stringify(md()));models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
+function redo(){const f=fut[li];if(!f.length){toast('Nothing to redo');return}hist[li].push(JSON.stringify(md()));models[li]=JSON.parse(f.pop());sel=null;pend=null;changed(false)}
 $('cases').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;
  ci=b.dataset.c==='auto'?null:+b.dataset.c;res=env.cases[caseIdx()];renderCases();renderPop();cancelAnimationFrame(anim);amp=1;draw()});
-$('undo').addEventListener('click',undo);
+$('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);
 $('reset').addEventListener('click',()=>{push();models[li]=build(LV[li]);sel=null;pend=null;changed();toast('Level reset (Undo restores it)')});
 addEventListener('keydown',e=>{
  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
  const m=md();
- if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
+ const k=e.key.toLowerCase(),r=(k==='z'&&e.shiftKey)||(k==='y'&&e.ctrlKey);// Cmd+Y stays the browser's History on Mac
+ if((e.ctrlKey||e.metaKey)&&(k==='z'||r)){e.preventDefault();r?redo():undo();return}
  if(e.key==='Escape'){sel=null;pend=null;if(multi){multi=false;renderTools()}renderPop();draw();if(returnFocus){const f=svg.querySelector(returnFocus);if(f)f.focus();returnFocus=null}return}
  if(sel&&sel.t==='n'&&'1234'.includes(e.key)&&e.key.length===1&&selIds().some(i=>m.nodes[i]&&m.nodes[i].can)){push();selIds().forEach(i=>{if(m.nodes[i]&&m.nodes[i].can)m.nodes[i].sup=SUPS[+e.key-1]});changed();return}
  if(sel&&sel.t==='m'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
@@ -495,10 +499,10 @@ const what=d=>d.type==='beamlab-model'?'your sandbox build':d.type==='beamlab-le
 function openShared(d){
  if(!d||typeof d!=='object')throw new Error('this is not Beam lab data');
  if(d.type==='beamlab-design'){const i=LV.findIndex(l=>l.id===d.level&&!l.custom&&!l.sandbox);if(i<0)throw new Error('it is for a level this version of the game does not have');
-  const m=applyDesign(LV[i],d.design);hist[i].push(JSON.stringify(models[i]));models[i]=m;goLevel(i);
+  const m=applyDesign(LV[i],d.design);push(i);models[i]=m;goLevel(i);
   toast(d.v===LV[i].v?`Opened a shared design for ${LV[i].name}`:`Opened a design made for an older version of ${LV[i].name}`);return}
- if(d.type==='beamlab-model'){const m=cleanModel(d.model);hist[SBX].push(JSON.stringify(models[SBX]));models[SBX]=m;goLevel(SBX);toast('Opened a shared sandbox build');return}
- if(d.type==='beamlab-level'){const L=cleanLevel(d.level),i=addCustom(L);if(d.design){try{models[i]=applyDesign(LV[i],d.design)}catch(e){}}goLevel(i);toast(`Opened the level “${LV[i].name}”`);return}
+ if(d.type==='beamlab-model'){const m=cleanModel(d.model);push(SBX);models[SBX]=m;goLevel(SBX);toast('Opened a shared sandbox build');return}
+ if(d.type==='beamlab-level'){const L=cleanLevel(d.level),i=addCustom(L);if(d.design){try{const m=applyDesign(LV[i],d.design);push(i);models[i]=m}catch(e){}}goLevel(i);toast(`Opened the level “${LV[i].name}”`);return}
  throw new Error('this is not Beam lab data')}
 // set by the Claude artifact build: links and downloads don't work inside an embedded page
 const EMBED=!!window.BEAMLAB_EMBED;if(EMBED)$('share').hidden=true;
@@ -564,7 +568,7 @@ $('ioBtn').addEventListener('click',showIO);
 $('makeBtn').addEventListener('click',showMaker);
 $('delLvl').addEventListener('click',()=>{const L=lv();if(!L.custom)return;
  if($('delLvl').dataset.confirm!=='1'){$('delLvl').dataset.confirm='1';$('delLvl').textContent='Tap again to delete';setTimeout(()=>{$('delLvl').dataset.confirm='';$('delLvl').textContent='Delete this level'},3000);return}
- LV.splice(li,1);models.splice(li,1);hist.splice(li,1);store.set('custom',LV.filter(l=>l.custom));goLevel(SBX);toast(`Deleted “${L.name}”`)});
+ LV.splice(li,1);models.splice(li,1);hist.splice(li,1);fut.splice(li,1);store.set('custom',LV.filter(l=>l.custom));goLevel(SBX);toast(`Deleted “${L.name}”`)});
 async function openHash(){const h=location.hash;if(!h.startsWith('#share='))return;
  try{openShared(await unpack(h.slice(7)))}catch(e){toast(`Couldn't open the shared link: ${e.message||'it is damaged'}`)}
  history.replaceState(null,'',location.href.split('#')[0])}

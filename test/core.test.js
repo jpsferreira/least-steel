@@ -167,7 +167,9 @@ test('cleanLevel strips markup and rejects broken input',()=>{
 test('cleanModel keeps a valid sandbox build and refuses nonsense',()=>{
  const m=cleanModel({sw:1,nodes:[{x:0,y:0,sup:'pin'},{x:3,y:0,sup:'weird',fy:-20}],members:[{a:0,b:1,sec:9,q:2,rel:[0,1]}]});
  assert.equal(m.nodes[1].sup,'free');assert.equal(m.members[0].sec,2);assert.deepEqual(m.members[0].rel,[0,1]);assert.equal(m.sw,1);
- assert.throws(()=>cleanModel({nodes:[{x:0,y:0}],members:[]}));
+ assert.throws(()=>cleanModel({nodes:Array.from({length:61},(_,i)=>({x:i%10,y:Math.floor(i/10)})),members:[]}),/at most 60 nodes/);
+ assert.throws(()=>cleanModel({nodes:[{x:0,y:0},{x:500,y:0}],members:[]}),/x must/);
+ assert.throws(()=>cleanModel({nodes:'x',members:[]}));
 });
 
 test('levelFromModel: supports allowed where the builder put them, optional members start unbuilt',()=>{
@@ -178,4 +180,24 @@ test('levelFromModel: supports allowed where the builder put them, optional memb
  const b=build(L);assert.deepEqual(b.members.map(m=>m.sec),[0,0,-1,-1]);
  const best=search(L,300);assert.ok(best&&best.cost>0);
  assert.equal(grade(analyse(applyDesign(L,best.design)),{...L,stars:starsFor(best.cost)}).st,3);
+});
+
+test('an unloaded stable structure still has a governing check (the sandbox crashed on gov=null)',()=>{
+ const md=cleanModel({nodes:[{x:0,y:0,sup:'pin'},{x:4,y:0,sup:'roller'}],members:[{a:0,b:1}]});
+ const r=analyse(md);
+ assert.ok(r.gov&&r.gov.el,'gov must name a member');
+ assert.equal(r.umax,0);
+ assert.ok(grade(r,{limit:20,sandbox:1}).pass);
+});
+
+test('a mechanism no support choice can fix has no passing design, so Make a level refuses it',()=>{
+ const md=cleanModel({nodes:[{x:0,y:0,sup:'fixed'},{x:3,y:0,fy:-20},{x:6,y:0}],members:[{a:0,b:1,rel:[0,1]},{a:1,b:2}]});
+ assert.equal(search(levelFromModel(md,{name:'Hinged cantilever',limit:20}),300),null);
+});
+
+test('cleanModel accepts every state the sandbox tools reach, so a reload never discards a build',()=>{
+ for(const o of [{nodes:[{x:0,y:0},{x:3,y:0}],members:[]},{nodes:[{x:0,y:0}],members:[]},{nodes:[],members:[]}])
+  assert.doesNotThrow(()=>cleanModel(o),JSON.stringify(o));
+ const empty=cleanModel({nodes:[],members:[]});assert.ok(analyse(empty).empty);
+ assert.throws(()=>levelFromModel(cleanModel({nodes:[{x:0,y:0}],members:[]}),{name:'Too small',limit:20}),/2 to 60 nodes/);
 });
