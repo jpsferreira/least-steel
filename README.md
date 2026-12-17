@@ -2,7 +2,7 @@
 
 **New here? Start with [INSTRUCTIONS.md](INSTRUCTIONS.md)**: how to play, how to put it online, and how to switch on the scoreboard. To play straight away, double-click `play.html`.
 
-A puzzle game about 2D structures. Place supports and choose steel I-sections so beams and frames carry their loads within deflection and stress limits, using as little steel as possible. A live frame solver (stiffness method, Euler–Bernoulli elements) draws the deformed shape, bending moments and reactions. Members are checked to Eurocode 3: bending with axial force, shear, and flexural buckling about both axes. Levels can have hinges, several load cases (the worst governs) and support settlement.
+A puzzle game about 2D structures. Place supports and choose steel I-sections so beams and frames carry their loads within deflection and stress limits, using as little steel as possible. A live frame solver (stiffness method, Euler–Bernoulli elements) draws the deformed shape, bending moments and reactions. The analysis is second order (P-Δ). Members are checked to Eurocode 3 at factored loads (1.35G + 1.5Q): bending with axial force, shear, flexural buckling about both axes and lateral-torsional buckling. Deflection and column drift are checked at unfactored loads. Levels can have hinges, several load cases (the worst governs) and support settlement.
 
 The site is plain HTML and JavaScript modules: no build step. The optional scoreboard is a Cloudflare Worker with a D1 database.
 

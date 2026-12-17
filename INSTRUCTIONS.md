@@ -43,11 +43,11 @@ Don't double-click `index.html`: browsers block its scripts when opened from a f
 
 Each level shows a structure with loads (orange arrows). Make it **pass** both checks:
 
-- **Deflection**: the largest movement anywhere must stay under the level's limit (for example 24 mm).
+- **Deflection**: the largest vertical sag must stay under the level's limit (for example 24 mm). In frames, each column's top may move sideways at most its height ÷ 300.
 - **Strength (Eurocode 3)**: every member's utilisation must stay at or below 100%. Three checks are made on each member, and the worst one counts:
   - bending with axial force;
   - shear;
-  - buckling, for members in compression.
+  - buckling: members in compression, and beams twisting sideways (lateral-torsional buckling).
 
 Passing earns one star. A low **cost** earns two or three stars. Cost = steel mass in kg + the price of the supports. The results card tells you the cost you need for the next star.
 
@@ -83,7 +83,7 @@ Everything that comes in from a link or a file is checked before it's used. Numb
 ### Make your own level
 
 1. Open the **Sandbox** and build the structure: nodes, members, loads, hinges, and self-weight if you want it.
-2. Place supports where you want players to be allowed to put them. Or tap a node and use **Players may place a support here** to allow or forbid it directly; allowed nodes without a support show a dashed ring.
+2. Place supports where you want players to be allowed to put them. Or tap a node and use **Players may place a support here** to allow or forbid it directly; allowed nodes without a support show a dashed ring. Below it, the **Roller / Pin / Fixed allowed** buttons limit which types players may use at that node.
 3. Tap a member and use **Optional for players** if players should decide whether to build it. It's shown with a dashed stripe.
 4. Press **Make a level from this**. Give it a name, a brief for players, optionally the idea it teaches, and the deflection limit.
 5. Press **Create level**. The game searches for the cheapest passing design (a few seconds) and sets the star targets from it: 3 stars within about 6% of that cost, 2 stars within 35%. If no design passes, it tells you what to change.
@@ -114,7 +114,7 @@ To turn a custom level into a permanent built-in one, export it, copy its fields
 | Pin | vertical and horizontal movement | 80 |
 | Fixed | movement in both directions and rotation | 150 |
 
-A structure needs at least three independent restraints that stop it sliding and rotating. If it can still move freely, the game says **Mechanism**.
+A structure needs at least three independent restraints that stop it sliding and rotating. If it can still move freely, the game says **Mechanism**. If its compression is past the buckling load, it says **Unstable**.
 
 ### Levels
 
@@ -146,51 +146,91 @@ Your stars are saved in your browser too. Clearing browser data resets them.
 ## 4. The engineering behind it
 
 - **Method:** 2D frame analysis by the direct stiffness method. Each member is a linear-elastic Euler–Bernoulli beam element with 3 degrees of freedom per node (two movements and a rotation). Joints are rigid.
-- **Distributed loads** use equivalent nodal loads. The bent shape inside a member combines the end movements with the exact fixed-end solution, so deflections are exact for the model.
+- **Second order (P-Δ):** every analysis includes the geometric stiffness of the members' axial forces, iterated until those forces stop changing. Compression softens the structure, so sway frames move and bend more than a first-order analysis says. Past the buckling load the stiffness matrix stops being positive definite, and the game reports **Unstable**.
+- **Distributed loads** use equivalent nodal loads. The bent shape inside a member combines the end movements with the exact fixed-end solution.
 - **Hinges** are member end releases, handled by static condensation of the element stiffness. A joint where every member is hinged has no rotational stiffness, so its rotation is left out of the analysis.
-- **Load cases.** A level can define several load cases, each adding loads to the level's own loads. Every case is analysed separately and checked on its own. The worst deflection and the worst utilisation over all cases decide pass or fail; this is the envelope.
-- **Settlement** is a prescribed displacement at a support. A case can be marked *strength only*, which skips its deflection check: the settlement itself would count as deflection otherwise.
+- **Loads and factors (EN 1990):**
+  - Each load case is analysed twice:
+    - **Serviceability (SLS), unfactored:** for deflection and drift.
+    - **Ultimate (ULS):** 1.35 × self-weight + 1.5 × every other load, for the member checks.
+  - The drawn shape and the support reactions are SLS, so the reactions balance the load arrows. Force diagrams and the values you read along a member are ULS.
+  - Each load case is one leading variable action; there are no ψ₀ combination factors.
+- **Load cases.** A level can define several load cases, each adding loads to the level's own loads. The worst deflection, drift and utilisation over all cases decide pass or fail; this is the envelope.
+- **Settlement** is a prescribed displacement at a support. It is not factored. A case can be marked *strength only*, which skips its deflection check: the settlement itself would count as deflection otherwise.
 - **Self-weight**, where a level includes it (marked *Self-weight included*), is the section's mass × 9.81 m/s², applied as a vertical distributed load.
-- **Material:** steel S235, E = 210 GPa, f<sub>y</sub> = 235 MPa. Partial factors γ<sub>M0</sub> = γ<sub>M1</sub> = 1.0.
+- **Material:** steel S235, E = 210 GPa, G = 81 GPa, f<sub>y</sub> = 235 MPa. Partial factors γ<sub>M0</sub> = γ<sub>M1</sub> = 1.0.
 
-**Member checks (EN 1993-1-1).** Utilisation = design effect ÷ resistance; the member passes at 100% or less.
+**Deflection and drift (SLS).**
+
+- **Vertical deflection:** the largest vertical movement anywhere must not exceed the level's limit.
+- **Storey drift:** each column's top must not move sideways relative to its bottom by more than h/300 (EN 1990 Annex A1.4.3).
+  - A column is a vertical run of members standing on a support or on another column.
+  - Beams, trusses and arches have no columns, so they get no drift check.
+
+**Physical members.** A level often splits one beam into several members at its load points. For buckling, lateral-torsional buckling and drift, the game joins collinear members into one physical member, a *chain*. A chain runs through every node that has no support and no other member, and it ends at:
+
+- supports;
+- joints where members meet at an angle;
+- free ends.
+
+**Member checks (EN 1993-1-1, at ULS).** Utilisation = design effect ÷ resistance; the member passes at 100% or less.
 
 | Check | Formula | Notes |
 |---|---|---|
 | Bending + axial | \|N\|/N<sub>pl</sub> + \|M\|/M<sub>el</sub> | At 21 points along each member. N<sub>pl</sub> = A f<sub>y</sub>, M<sub>el</sub> = W<sub>el,y</sub> f<sub>y</sub> (elastic, conservative). |
 | Shear | \|V\| / V<sub>pl</sub> | V<sub>pl</sub> = A<sub>v,z</sub> f<sub>y</sub>/√3. |
-| Flexural buckling | N<sub>c</sub>/(χ N<sub>pl</sub>) + M<sub>max</sub>/M<sub>el</sub> | Only for members in compression. Simplified interaction with k = 1. |
+| Buckling | N<sub>c</sub>/(χ N<sub>pl</sub>) + M<sub>max</sub>/(χ<sub>LT</sub> M<sub>el</sub>) | Flexural buckling plus lateral-torsional buckling. Simplified interaction with k = 1. |
 
-For buckling:
+Flexural buckling (6.3.1):
 
-- The buckling length is the member length about both axes, because members are held only at their ends.
 - χ is the lower of:
   - in-plane buckling about y-y, curve a (α = 0.21);
   - out-of-plane buckling about z-z, curve b (α = 0.34).
 - λ̄ = L<sub>cr</sub> / (i λ<sub>1</sub>), with λ<sub>1</sub> = π√(E/f<sub>y</sub>) = 93.9.
-- In practice the weak axis usually governs.
+- L<sub>cr</sub> is the chain length, or 2 × the chain length for a chain with a free end (a flagpole).
 
-**Not included (yet):** lateral-torsional buckling, second-order (P-Δ) effects, shear–moment interaction, load factors (each load case is used as given).
+Lateral-torsional buckling (6.3.2.3, rolled sections):
+
+- M<sub>cr</sub> = C<sub>1</sub> π²EI<sub>z</sub>/L² · √(I<sub>w</sub>/I<sub>z</sub> + L²GI<sub>t</sub>/(π²EI<sub>z</sub>)), with the load at the shear centre.
+- λ̄<sub>LT</sub> = √(W<sub>el,y</sub> f<sub>y</sub>/M<sub>cr</sub>), with λ̄<sub>LT,0</sub> = 0.4 and β = 0.75.
+- Curve b (α<sub>LT</sub> = 0.34) for h/b ≤ 2, curve c (0.49) above.
+- Between restraints, L is the chain length. C<sub>1</sub> comes from \|M\| at the quarter points: C<sub>1</sub> = 12.5 M<sub>max</sub>/(2.5 M<sub>max</sub> + 3M<sub>A</sub> + 4M<sub>B</sub> + 3M<sub>C</sub>) ≤ 3 (Kirby–Nethercot). That is 1.13 for a uniform load and 1.32 for a central point load. It errs on the safe side for moments that reverse.
+- A cantilever has no fork support at its tip, so it takes C<sub>1</sub> = 1 over 1.0 × its length from a pinned or roller root, or 0.8 × from a fixed root (BS 5950-1 Table 14).
+
+**Not included:**
+
+- shear–moment interaction;
+- ψ₀ combination factors;
+- load-height effects on M<sub>cr</sub>;
+- warping restraint at supports.
+
 - **Units:** m, kN, kN/m, kNm, mm for deflection, MPa for stress.
 
 **Sections (IPE)**
 
-| Section | A (cm²) | I<sub>y</sub> (cm⁴) | W<sub>el,y</sub> (cm³) | A<sub>v,z</sub> (cm²) | I<sub>z</sub> (cm⁴) | Mass (kg/m) |
-|---|---|---|---|---|---|---|
-| IPE 100 | 10.3 | 171 | 34.2 | 5.08 | 15.9 | 8.1 |
-| IPE 140 | 16.4 | 541 | 77.3 | 7.64 | 44.9 | 12.9 |
-| IPE 200 | 28.5 | 1943 | 194 | 14.0 | 142 | 22.4 |
-| IPE 240 | 39.1 | 3892 | 324 | 19.1 | 284 | 30.7 |
-| IPE 300 | 53.8 | 8356 | 557 | 25.7 | 604 | 42.2 |
-| IPE 360 | 72.7 | 16270 | 904 | 35.1 | 1043 | 57.1 |
-| IPE 400 | 84.5 | 23130 | 1156 | 42.7 | 1318 | 66.3 |
+| Section | A (cm²) | I<sub>y</sub> (cm⁴) | W<sub>el,y</sub> (cm³) | A<sub>v,z</sub> (cm²) | I<sub>z</sub> (cm⁴) | I<sub>t</sub> (cm⁴) | I<sub>w</sub> (cm⁶) | h × b (mm) | Mass (kg/m) |
+|---|---|---|---|---|---|---|---|---|---|
+| IPE 100 | 10.3 | 171 | 34.2 | 5.08 | 15.9 | 1.15 | 342 | 100 × 55 | 8.1 |
+| IPE 140 | 16.4 | 541 | 77.3 | 7.64 | 44.9 | 2.40 | 1 951 | 140 × 73 | 12.9 |
+| IPE 200 | 28.5 | 1943 | 194 | 14.0 | 142 | 6.85 | 12 746 | 200 × 100 | 22.4 |
+| IPE 240 | 39.1 | 3892 | 324 | 19.1 | 284 | 12.7 | 36 680 | 240 × 120 | 30.7 |
+| IPE 300 | 53.8 | 8356 | 557 | 25.7 | 604 | 19.8 | 124 260 | 300 × 150 | 42.2 |
+| IPE 360 | 72.7 | 16270 | 904 | 35.1 | 1043 | 37.1 | 309 370 | 360 × 170 | 57.1 |
+| IPE 400 | 84.5 | 23130 | 1156 | 42.7 | 1318 | 50.4 | 482 890 | 400 × 180 | 66.3 |
+
+I<sub>t</sub> and I<sub>w</sub> come from [eurocodeapplied.com](https://eurocodeapplied.com/design/en1993/ipe-hea-heb-hem-design-properties). ArcelorMittal's published values agree within 2.3%.
 
 The automatic tests check results against hand calculations:
 
 - a simply supported beam with a central point load, and with a distributed load plus self-weight;
 - a cantilever with a distributed load plus a tip load;
 - shear and cross-section utilisation;
-- χ for a strut on both axes.
+- χ for a strut on both axes, over the chain length, and a flagpole over 2L;
+- M<sub>cr</sub>, C<sub>1</sub> and χ<sub>LT</sub> for a simply supported beam, and the cantilever rules;
+- a cantilever column under axial and lateral load against the exact beam-column solution: tip drift, base moment and the P-δ moment at mid-height;
+- instability past the critical load;
+- ULS load factors, and the SLS/ULS split;
+- column storey drift.
 
 ## 5. Put the game online (GitHub Pages)
 
@@ -279,7 +319,7 @@ After that, the server redeploys whenever `src/core.js` or `worker/` changes. Un
 
 Levels are in the `LV` list in `src/core.js`. Each level has:
 
-- `nodes`: `[x, y, canHaveSupport, Fx, Fy]` in m and kN.
+- `nodes`: `[x, y, canHaveSupport, Fx, Fy]` in m and kN. `canHaveSupport` is `1` (any support), `0` (none) or a list of the types players may use there, for example `['pin','roller']`.
 - `members`: `[nodeA, nodeB, distributedLoad, optional, hinges]`:
   - `distributedLoad` in kN/m, acting downward;
   - `hinges` (optional), for example `[0,1]` for a hinge at node B.
