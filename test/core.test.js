@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BEST} from '../src/best-designs.js';
-import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G,at,analyse,search,starsFor,cleanLevel,cleanModel,levelFromModel,chainsOf,supsAt,searchGen} from '../src/core.js';
+import {LV,build,solve,grade,applyDesign,designOf,levelById,SECS,chi,G,at,analyse,search,starsFor,cleanLevel,cleanModel,levelFromModel,chainsOf,supsAt,searchGen,working} from '../src/core.js';
 
 const near=(a,b,tol=1e-3)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),`${a} vs ${b}`);
 
@@ -343,4 +343,31 @@ test('reactions are drawn at SLS so they balance the load arrows; forces stay UL
 test('the level-maker search yields during the greedy improvement, so the page can stay responsive',()=>{
  let n=0;for(const _ of searchGen(levelById('tutorial'),3))n++;
  assert.ok(n>3,`only ${n} yields for 3 tries`);
+});
+
+// --- Show working: the numbers shown must be the numbers checked ---
+test('show working for a 5 m IPE 200 under 10 kN/m: hand calculation of each step',()=>{
+ const md={sw:0,nodes:[{x:0,y:0,sup:'pin',fx:0,fy:0},{x:5,y:0,sup:'roller',fx:0,fy:0}],members:[{a:0,b:1,q:10,sec:2}]};
+ const w=working(analyse(md).cases[0].els[0]);
+ near(w.cs.Npl,28.5e-4*235e3);near(w.cs.Mel,194e-6*235e3);near(w.cs.M,1.5*10*25/8,1e-3);   // ULS midspan moment
+ near(w.v.Vpl,14.0e-4*235e3/Math.sqrt(3));near(w.v.V,1.5*10*5/2,1e-3);
+ // LTB over 5 m, C1 = 1.136 from quarter-point moments (0.75, 1, 0.75 of Mmax); h/b = 2: curve b
+ const lt=w.b.lt;near(lt.L,5);near(lt.C1,1.136,1e-3);near(lt.a,0.34);
+ near(lt.Mcr,31.67,0.01);near(lt.lam,1.1998,1e-3);near(lt.phi,1.1758,1e-3);near(lt.chi,0.5793,1e-3);
+ near(w.b.Mb,0.5793*45.59,0.01);near(w.b.u,1.775,0.002);
+ assert.ok(w.notes.length>=5,'the simplifications are listed');
+});
+
+test('show working reproduces every stored check, for every member of every best design',()=>{
+ let n=0;
+ for(const L of LV.filter(l=>BEST[l.id])){
+  const e=analyse(applyDesign(L,BEST[L.id]));
+  for(const r of e.cases)for(const el of r.els){
+   const w=working(el),c=el.checks;n++;
+   near(w.cs.u,c.cs.u,1e-9);near(w.v.u,c.v.u,1e-9);near(w.b?w.b.u:0,c.b.u,1e-9);
+   if(w.b){const g=w.b[w.b.axis];near(g.chi,c.b.chi,1e-12);near(w.b.chi,Math.min(w.b.y.chi,w.b.z.chi),1e-12);
+    if(g.lam>0.2)near(g.chi,Math.min(1,1/(g.phi+Math.sqrt(g.phi**2-g.lam**2))),1e-12)}
+  }
+ }
+ assert.ok(n>100,`only ${n} members checked`);
 });

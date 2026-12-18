@@ -30,7 +30,7 @@ button:hover{border-color:var(--mut)}:focus-visible{outline:2px solid var(--blue
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-mode="casual">
 <a class="skip" id="skip" href="#stage">Skip to the structure</a>
 <style>
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 0 8px}
@@ -44,7 +44,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 
 #chaps button span{font-size:12.5px;color:var(--mut)}
 #chaps button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 #chaps button[aria-selected=true] span{color:inherit;opacity:.75}
-@media(max-width:900px){#chaps{margin-left:0;width:100%}}
+#mode{flex:none}
+@media(max-width:900px){#chaps{margin-left:0;width:100%;order:3}#mode{margin-left:auto}}
+body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #levels{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
 #levels button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;padding:6px 14px;min-width:112px;text-align:left;line-height:1.3;font-size:14px}
 #levels small{font-size:12.5px;color:var(--acc);letter-spacing:.12em}
@@ -60,6 +62,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 
 <p>Place supports and pick steel sections so the structure holds, using as little steel as you can.</p>
 </div>
 <div id="chaps" role="tablist" aria-label="Chapters"></div>
+<div class="seg2" id="mode" role="group" aria-label="View"><button data-mode="casual" aria-pressed="true" title="Just the result">Casual</button><button data-mode="eng" aria-pressed="false" title="Forces, diagrams, reactions and the Eurocode working">Engineer</button></div>
 </header>
 <nav id="levels" aria-label="Levels"></nav>
 </div>
@@ -82,6 +85,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 /* the drawing sheet */
 .stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .bar{display:flex;gap:8px;padding:8px;align-items:center;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;border-radius:12px 12px 0 0}
+@media(min-width:641px){.bar{flex-wrap:wrap}}
 .bar::-webkit-scrollbar{display:none}
 .bar>*{flex:none}
 .bar .sp{flex:1 1 0}
@@ -140,7 +144,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
  background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);
  background-size:60px 60px,60px 60px,12px 12px,12px 12px;background-position:-1px -1px}
 #svg{display:block;width:100%;height:clamp(360px,58vh,600px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
-@media(max-width:640px){#svg{height:clamp(300px,50vh,460px)}}
+@media(max-width:640px){#svg{height:clamp(300px,50vh,460px);max-height:62svh}}
 #svg text{font-family:var(--cond)}
 #svg .hit{cursor:pointer;outline:none}
 #svg polyline.hit:hover,#svg line.hit:hover{stroke:var(--blue);stroke-opacity:.12}
@@ -163,7 +167,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* editor: floats beside the selection; a bottom sheet on phones */
-#pop{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px;width:min(560px,calc(100% - 20px));display:none}
+#pop{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px;width:min(560px,calc(100% - 20px));max-height:min(75vh,680px);overflow:auto;display:none}
 #pop.on{display:block;animation:pin .14s ease-out}
 @keyframes pin{from{opacity:0;transform:translateY(4px)}}
 @media(max-width:640px){
@@ -204,6 +208,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 .ckd[open] summary::before{transform:rotate(45deg)}
 .ckd summary b{font-weight:600}
 .cks{display:grid;gap:4px;margin:6px 0 0;font-size:13px}
+.wk{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px;font-size:12.5px;line-height:1.45}
+.ckd .wk>summary::before{transform:rotate(-45deg)}.ckd .wk[open]>summary::before{transform:rotate(45deg)}
+.wk .wh{color:var(--mut);margin:4px 0}
+.ws h4,.wsn{font:600 13px var(--cond);margin:10px 0 2px;display:flex;justify-content:space-between;gap:8px}
+.ws h4 span{color:var(--mut);font-weight:400}
+.ws p{margin:1px 0;font-variant-numeric:tabular-nums}
+.wk ul{margin:2px 0 4px;padding-left:18px;color:var(--mut)}
 .ck{display:grid;grid-template-columns:7.5em minmax(40px,1fr) 3.4em;align-items:center;gap:2px 8px}
 .ck .cb{height:6px;border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
 .ck .cb i{display:block;height:100%}
@@ -214,13 +225,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 </style>
 <main class="wrap">
 <div class="lcol">
-<div class="lvc" id="lvCard"><h2 id="lvName"></h2><p class="brief" id="lvBrief"></p><details id="idea" open><summary>The idea</summary><p id="lvConcept"></p></details></div>
+<div class="lvc" id="lvCard"><h2 id="lvName"></h2><p class="brief" id="lvBrief"></p><details id="idea"><summary>The idea</summary><p id="lvConcept"></p></details></div>
 <section class="stage" id="stage" aria-label="Structure">
 <div class="bar">
 <span id="tools"></span><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Select several</button><span id="hint"></span>
 <span class="sp"></span>
-<span class="dseg" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
-<span class="dseg" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span>
+<span class="dseg" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
+<span class="dseg eng" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span>
 </div>
 <div id="hud" aria-live="polite">
 <div class="hs"><span class="lab">Result</span><span class="val"><span class="dot" id="hDot"></span><span id="status"></span></span></div>
@@ -230,10 +241,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 <div class="hst"><span class="lab">Rating</span><span class="val" id="stars"></span></div>
 <button id="hNext" hidden>Next level</button>
 </div>
-<div id="cases" role="group" aria-label="Load case" hidden></div>
+<div id="cases" class="eng" role="group" aria-label="Load case" hidden></div>
 <div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg>
 <div id="note"></div>
-<div id="key"><div class="r"><span id="keyU">Utilisation</span> <span>0</span><span class="g"></span><span class="ov"></span><span>100% +</span></div><div id="keyM"></div></div>
+<div id="key"><div class="r"><span id="keyU">Utilisation</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div>
 <div id="toast" role="status"></div></div>
 <div id="pop" role="dialog" aria-label="Edit"></div>
 </section>
@@ -295,7 +306,7 @@ aside{display:flex;flex-direction:column;gap:16px}
 <h3 class="rt">What’s happening</h3>
 <div id="why"></div>
 <button id="showMe" hidden>Show me</button>
-<div id="notes"></div>
+<div id="notes" class="eng"></div>
 <div id="costSplit"></div>
 <div id="starnote"></div>
 <div id="cmp" hidden></div>
@@ -313,7 +324,7 @@ aside{display:flex;flex-direction:column;gap:16px}
 <button id="makeBtn" class="wide" hidden>Make a level from this</button><button id="delLvl" class="wide" hidden>Delete this level</button>
 </div>
 <div class="card" id="io" hidden aria-live="polite"></div>
-<details class="foot"><summary>How it’s calculated</summary><p>Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Linear elastic frame analysis with rigid joints unless hinged. Members checked to Eurocode 3 (γ<sub>M</sub> = 1.0): bending with axial force, shear, and flexural buckling about both axes with L<sub>cr</sub> = member length. Lateral-torsional buckling and P-Δ effects are not included. Self-weight only where a level says so. Cost = steel mass in kg plus support cost.</p></details>
+<details class="foot"><summary>How it’s calculated</summary><p>Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Second-order (P-Δ) frame analysis with rigid joints unless hinged. Sag and column sway (height/300) at working loads. Members checked to Eurocode 3 (EN 1993-1-1, γ<sub>M</sub> = 1.0) at 1.35 × self-weight + 1.5 × other loads: bending with axial force, shear, and flexural and lateral-torsional buckling between restraints. Self-weight only where a level says so. Cost = steel mass in kg plus support cost. In Engineer view, tap a member and open its checks to see the working.</p></details>
 </aside>
 </main>
 

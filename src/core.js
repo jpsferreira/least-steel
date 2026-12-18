@@ -10,7 +10,7 @@
 //  shear          |V| / (Av fy/√3) ≤ 1
 //  buckling       Nc/(χ Npl) + Mmax/(χLT Mel) ≤ 1    (flexural χ = min of y-y curve a and z-z curve b; LTB χLT; k = 1)
 // Buckling and LTB lengths run over chains of collinear members between restraints (see chainsOf).
-// Not included: shear–moment interaction, ψ0 combinations, load height and warping fixity in Mcr.
+// Not included: global sway imperfections (5.3.2), shear–moment interaction, ψ0 combinations, load height and warping fixity in Mcr.
 export const E=210e6, GS=81e6, FY=235, G=9.81, GM0=1.0, GM1=1.0;   // GS: shear modulus, EN 1993-1-1 3.2.6
 export const LAM1=Math.PI*Math.sqrt(E/(FY*1000));
 // name, A cm², Iy cm⁴, Wel,y cm³, mass kg/m, Av,z cm², Iz cm⁴, h mm, b mm, It cm⁴, Iw cm⁶
@@ -37,10 +37,31 @@ export function chi(S,L){
 // symmetric section loaded at the shear centre over the unrestrained length L, C1 from the moment shape.
 export function ltb(S,L,C1=1){
  const Mcr=C1*Math.PI**2*E*S.Iz/L**2*Math.sqrt(S.Iw/S.Iz+L*L*GS*S.It/(Math.PI**2*E*S.Iz));
- const lam=Math.sqrt(S.W*FY*1000/Mcr);
- if(lam<=0.4)return {chi:1,lam,Mcr};
- const a=S.h/S.b>2?0.49:0.34,phi=0.5*(1+a*(lam-0.4)+0.75*lam*lam);
- return {chi:Math.min(1,1/(lam*lam),1/(phi+Math.sqrt(phi*phi-0.75*lam*lam))),lam,Mcr};
+ const lam=Math.sqrt(S.W*FY*1000/Mcr),a=S.h/S.b>2?0.49:0.34;
+ if(lam<=0.4)return {chi:1,lam,Mcr,a,phi:null};
+ const phi=0.5*(1+a*(lam-0.4)+0.75*lam*lam);
+ return {chi:Math.min(1,1/(lam*lam),1/(phi+Math.sqrt(phi*phi-0.75*lam*lam))),lam,Mcr,a,phi};
+}
+// What the member checks leave out, listed with the engineer view's working
+export const SIMPLIFICATIONS=[
+ 'Elastic section resistance with a linear N + M sum, 6.2.1(7): conservative for Class 1 and 2 sections.',
+ 'No shear–moment interaction (6.2.8) and no shear buckling.',
+ 'Buckling interaction (6.3.3) with k = 1 in place of the Annex A or B factors.',
+ 'Members buckle over their length between restraints, a cantilever over twice its length. The forces come from a second-order (P-Δ) analysis, but without the global sway imperfection (5.3.2) that EN 1993-1-1 pairs with that buckling length.',
+ 'Mcr with the load at the shear centre and no warping restraint. C1 comes from the moment shape; a cantilever takes C1 = 1.',
+ 'Out-of-plane restraint only at supports and at joints where members meet at an angle or three or more meet: a straight run of members through a node buckles as one length.',
+ 'Each load case is one leading action: no ψ0 combination factors.'];
+// The engineer view's "Show working": every check rebuilt step by step from the same inputs and helpers as solve()
+export function working(el){
+ const {S,checks:c,pts,L,Nc,Mm}=el,fy=FY*1000,Npl=S.A*fy/GM0,Mel=S.W*fy/GM0,Vpl=S.Av*fy/Math.sqrt(3)/GM0,x=j=>j/20*L;
+ const p=pts[c.cs.j],q=pts[c.v.j];
+ const w={fy:FY,cs:{x:x(c.cs.j),N:p.N,M:p.M,Npl,Mel,u:Math.abs(p.N)/Npl+Math.abs(p.M)/Mel},v:{x:x(c.v.j),V:q.V,Vpl,u:Math.abs(q.V)/Vpl},b:null,notes:SIMPLIFICATIONS};
+ if(c.b.u>0){const {Lcr,LcrLT,C1}=c.b;
+  const ax=(I,a)=>{const lam=Lcr/(Math.sqrt(I/S.A)*LAM1);return {i:Math.sqrt(I/S.A),lam,a,phi:0.5*(1+a*(lam-0.2)+lam*lam),chi:chiOf(lam,a)}};
+  const y=ax(S.I,0.21),z=ax(S.Iz,0.34),axis=z.chi<y.chi?'z':'y',chi=Math.min(y.chi,z.chi),lt={L:LcrLT,C1,...ltb(S,LcrLT,C1)};
+  const Nb=chi*S.A*fy/GM1,Mb=lt.chi*S.W*fy/GM1;
+  w.b={x:x(c.b.j),Nc,Mm,Lcr,y,z,axis,chi,Nb,lt,Mb,u:Nc/Nb+Mm/Mb}}
+ return w;
 }
 // C1 from |M| at the quarter points of an unrestrained length (Kirby & Nethercot 1979, as AISC 360 Eq. F1-1), capped at 3
 export const c1Of=(Mmax,MA,MB,MC)=>Mmax<1e-9?1:Math.min(3,12.5*Mmax/(2.5*Mmax+3*MA+4*MB+3*MC));
@@ -53,88 +74,90 @@ export const supsAt=p=>!p.can?['free']:Array.isArray(p.can)?['free',...SUPS.filt
 const canOf=v=>{if(!Array.isArray(v))return v?1:0;const o=SUPS.slice(1).filter(s=>v.includes(s));return o.length===3?1:o.length?o:0};
 export const LV=[
 {id:'tutorial',v:1,ch:'Beams',name:'Tutorial',tut:1,limit:20,stars:[300,380],
- brief:'A 5 m beam carries 10 kN/m. Hold it up, keep the deflection under 20 mm (L/250), and don’t overload the steel.',
+ brief:'Hold up the beam: sag ≤ 20 mm, and don’t overload the steel.',
  concept:'Follow the hints on the drawing. A pin stops movement in both directions; a roller only vertically, so the beam can expand freely.',
  nodes:[[0,0,1],[5,0,1]],members:[[0,1,10]]},
 {id:'span',v:1,ch:'Beams',name:'Simple span',limit:24,stars:[500,640],
- brief:'A 6 m beam carries 40 kN at midspan. Support it at the ends so it deflects no more than 24 mm (L/250).',
+ brief:'Support the beam at its ends: sag ≤ 24 mm.',
  concept:'A rigid body in a plane has three degrees of freedom; supports must remove all three. Two rollers let the beam slide away.',
  nodes:[[0,0,['roller','pin']],[3,0,0,0,-40],[6,0,['roller','pin']]],members:[[0,1],[1,2]]},
 {id:'balcony',v:1,ch:'Beams',name:'Balcony',limit:20,stars:[310,400],
- brief:'A 4 m overhang carries 4 kN/m plus 6 kN at the tip. Supports only along the 2 m back span. Deflection ≤ 20 mm.',
+ brief:'Hold the 4 m overhang from its 2 m back span: sag ≤ 20 mm.',
  concept:'Cantilever tip deflection grows with L⁴ for distributed load. The root carries the largest moment, the tip almost none.',
  nodes:[[-2,0,1],[0,0,1],[2,0,0],[4,0,0,0,-6]],members:[[0,1],[1,2,4],[2,3,4]]},
 {id:'continuous',v:1,ch:'Beams',name:'Continuous beam',limit:12,sw:1,stars:[520,660],
- brief:'Twelve metres under 12 kN/m plus the beam’s own weight. Deflection ≤ 12 mm. Supports anywhere on the grid points.',
+ brief:'Support the 12 m beam on any grid points: sag ≤ 12 mm.',
  concept:'Intermediate supports turn one long span into short ones. Midspan moment falls from qL²/8 for a 12 m span to about qL²/12 per 3 m span.',
  nodes:[[0,0,1],[3,0,1],[6,0,1],[9,0,1],[12,0,1]],members:[[0,1,12],[1,2,12],[2,3,12],[3,4,12]]},
 {id:'crane',v:1,ch:'Beams',name:'Moving crane',limit:8,stars:[540,690],
- brief:'A crane runway: a 60 kN crane wheel can stand at x = 2, 4 or 6 m, or two cranes at 2 and 6 m. Supports only at x = 0, 4 and 8 m. Deflection ≤ 8 mm (L/500) for every position.',
- concept:'A moving load is checked in every position it can take. Each point of the beam is governed by a different position: that is the idea behind influence lines.',
+ brief:'A crane wheel stands at x = 2, 4 or 6 m, or two at 2 and 6 m: sag ≤ 8 mm in every position.',
+ concept:'Supports go only at x = 0, 4 and 8 m. A moving load is checked in every position it can take. Each point of the beam is governed by a different position: that is the idea behind influence lines.',
  nodes:[[0,0,1],[2,0],[4,0,1],[6,0],[8,0,1]],members:[[0,1],[1,2],[2,3],[3,4]],
  cases:[{name:'Crane at 2 m',f:{1:[0,-60]}},{name:'Crane at 4 m',f:{2:[0,-60]}},{name:'Crane at 6 m',f:{3:[0,-60]}},{name:'Two cranes',f:{1:[0,-60],3:[0,-60]}}]},
 {id:'gerber',v:1,ch:'Beams',name:'Gerber beam',limit:14,stars:[460,590],
- brief:'A 10 m beam with two hinges (open circles) carries 10 kN/m. Supports only at x = 0, 3, 7 and 10 m. Deflection ≤ 14 mm.',
+ brief:'A beam with two hinges (open circles): make it stand, sag ≤ 14 mm.',
  concept:'Each hinge releases one restraint, so the beam needs 3 + 2 = 5 support restraints to stand. Placed where a continuous beam has zero moment, hinges keep its efficiency but make it statically determinate.',
  nodes:[[0,0,1],[3,0,1],[4,0],[6,0],[7,0,1],[10,0,1]],
  members:[[0,1,10],[1,2,10,0,[0,1]],[2,3,10,0,[0,1]],[3,4,10],[4,5,10]]},
 {id:'settle',v:1,ch:'Beams',name:'Settling support',limit:16,stars:[380,480],
- brief:'Two 4 m spans under 8 kN/m. Deflection ≤ 16 mm. In a second load case the middle support settles 40 mm; that case is checked for strength only.',
- concept:'A statically indeterminate beam resists settlement by bending, and the stiffer the beam, the larger the forces it attracts: here a deeper section can fail where a lighter one survives. A statically determinate beam simply follows the support down.',
+ brief:'Two spans: sag ≤ 16 mm, and the steel must survive the middle support settling 40 mm.',
+ concept:'The settlement case is checked for strength only: the settlement itself would count as sag. A statically indeterminate beam resists settlement by bending, and the stiffer the beam, the larger the forces it attracts: here a deeper section can fail where a lighter one survives. A statically determinate beam simply follows the support down.',
  nodes:[[0,0,1],[4,0,1],[8,0,1]],members:[[0,1,8],[1,2,8]],
  cases:[{name:'Loads'},{name:'Middle support settles 40 mm',s:{1:[0,-40]},def:0}]},
 {id:'portal',v:1,ch:'Frames',name:'Portal frame',limit:20,stars:[700,890],
- brief:'A 6 m by 4 m frame: 10 kN/m on the roof beam and 15 kN of wind at the eaves. Sway ≤ 20 mm. Supports only at the bases.',
+ brief:'Hold the roof and the wind from the bases: sag ≤ 20 mm, sway ≤ height/300.',
  concept:'With pinned bases the columns resist sway only through the rigid knees. Fixing the bases puts a point of contraflexure halfway up each column. Columns carry compression, so check buckling about the weak axis.',
  nodes:[[0,0,1],[0,4,0,15,0],[6,4,0],[6,0,1]],members:[[0,1],[1,2,10],[2,3]]},
 {id:'wind',v:1,ch:'Frames',name:'Wind and snow',limit:20,stars:[820,1050],
- brief:'The 6 m by 4 m frame carries 6 kN/m of roof weight, plus snow or wind from either side in turn. Sway and sag ≤ 20 mm in every case.',
+ brief:'Roof weight plus snow, or wind from either side: sag ≤ 20 mm, sway ≤ height/300.',
  concept:'Real structures must survive several load cases. Each is checked separately and the worst one governs. A design tuned to wind from the left may fail with wind from the right.',
  nodes:[[0,0,1],[0,4],[6,4],[6,0,1]],members:[[0,1],[1,2,6],[2,3]],
  cases:[{name:'Snow',q:{1:8}},{name:'Wind from left',f:{1:[20,0]}},{name:'Wind from right',f:{2:[-20,0]}}]},
 {id:'threehinge',v:1,ch:'Frames',name:'Three-hinged frame',limit:25,stars:[980,1250],
- brief:'A pitched portal, 8 m wide, with a hinge at the ridge. 8 kN/m on the rafters, and a case with 12 kN of wind at the eaves. Deflection ≤ 25 mm. Supports at the bases.',
- concept:'Two pinned bases plus the ridge hinge make three hinges: the frame is statically determinate, so settlement or temperature cause no stress. Fixing the bases makes it stiffer but indeterminate.',
+ brief:'A pitched frame hinged at the ridge: sag ≤ 25 mm, sway ≤ height/300.',
+ concept:'8 kN/m on the rafters, and a second case with 12 kN of wind at the eaves. Two pinned bases plus the ridge hinge make three hinges: the frame is statically determinate, so settlement or temperature cause no stress. Fixing the bases makes it stiffer but indeterminate.',
  nodes:[[0,0,1],[0,4],[4,5.5],[8,4],[8,0,1]],members:[[0,1],[1,2,8,0,[0,1]],[2,3,8],[3,4]],
  cases:[{name:'Roof load'},{name:'Roof load + wind',f:{1:[12,0]}}]},
 {id:'storey',v:1,ch:'Frames',name:'Two-storey frame',limit:20,stars:[1150,1470],
- brief:'Two floors, 6 m wide and 3.5 m high each, with wind of 10 kN per floor from either side. Dashed braces are optional and hinged at both ends. Sway ≤ 20 mm.',
- concept:'A rigid frame resists sway by bending its columns; a braced frame by axial force in diagonals, which is far stiffer. In an X brace one diagonal is in tension and the other in compression, and the compressed one must not buckle.',
+ brief:'Two floors in wind from either side, dashed braces optional: sag ≤ 20 mm, sway ≤ height/300 per floor.',
+ concept:'Each floor is 3.5 m high, with 10 kN of wind per floor. Braces are hinged at both ends. A rigid frame resists sway by bending its columns; a braced frame by axial force in diagonals, which is far stiffer. In an X brace one diagonal is in tension and the other in compression, and the compressed one must not buckle.',
  nodes:[[0,0,1],[0,3.5],[0,7],[6,0,1],[6,3.5],[6,7]],
  members:[[0,1],[1,2],[3,4],[4,5],[1,4,10],[2,5,6],[0,4,0,1,[1,1]],[3,1,0,1,[1,1]],[1,5,0,1,[1,1]],[4,2,0,1,[1,1]]],
  cases:[{name:'Wind from left',f:{1:[10,0],2:[10,0]}},{name:'Wind from right',f:{4:[-10,0],5:[-10,0]}}]},
 {id:'rooftruss',v:1,ch:'Trusses and arches',name:'Roof truss',limit:12,stars:[400,510],
- brief:'An 8 m roof truss with 20 kN at each top node. Every member is hinged at both ends. Each four-sided panel needs at least one of its two dashed diagonals. Deflection ≤ 12 mm.',
- concept:'A truss is made of triangles: a four-sided panel without a diagonal folds up. The diagonal you choose decides which members are pulled and which are pushed, the diagonal itself and the vertical beside it. Compare both options with the N diagram: pushed members must resist buckling.',
+ brief:'Each four-sided panel needs one of its two dashed diagonals: sag ≤ 12 mm.',
+ concept:'Every member is hinged at both ends. A truss is made of triangles: a four-sided panel without a diagonal folds up. The diagonal you choose decides which members are pulled and which are pushed, the diagonal itself and the vertical beside it. Compare both options with the N diagram (Engineer view): pushed members must resist buckling.',
  nodes:[[0,0,1],[2,0],[4,0],[6,0],[8,0,1],[2,1],[4,2],[6,1]],
  members:[[0,1,0,0,[1,1]],[1,2,0,0,[1,1]],[2,3,0,0,[1,1]],[3,4,0,0,[1,1]],[0,5,0,0,[1,1]],[5,6,0,0,[1,1]],[6,7,0,0,[1,1]],[7,4,0,0,[1,1]],
   [1,5,0,0,[1,1]],[2,6,0,0,[1,1]],[3,7,0,0,[1,1]],[5,2,0,1,[1,1]],[1,6,0,1,[1,1]],[7,2,0,1,[1,1]],[3,6,0,1,[1,1]]],
  cases:[{name:'Roof load',f:{5:[0,-20],6:[0,-20],7:[0,-20]}}]},
 {id:'warren',v:1,ch:'Trusses and arches',name:'Warren truss',limit:10,stars:[550,700],
- brief:'An 8 m Warren truss, hinged at every joint, carrying 80 kN at each inner bottom node. Deflection ≤ 10 mm.',
- concept:'Diagonals alternate between tension and compression. Turn on the N diagram: the end diagonals carry the same force, but the compressed one must resist buckling while the tensioned one only needs enough area.',
+ brief:'A truss hinged at every joint: sag ≤ 10 mm.',
+ concept:'Diagonals alternate between tension and compression. In Engineer view, turn on the N diagram: the end diagonals carry the same force, but the compressed one must resist buckling while the tensioned one only needs enough area.',
  nodes:[[0,0,1],[2,0,0,0,-80],[4,0,0,0,-80],[6,0,0,0,-80],[8,0,1],[1,1.5],[3,1.5],[5,1.5],[7,1.5]],
  members:[[0,1,0,0,[1,1]],[1,2,0,0,[1,1]],[2,3,0,0,[1,1]],[3,4,0,0,[1,1]],[5,6,0,0,[1,1]],[6,7,0,0,[1,1]],[7,8,0,0,[1,1]],
   [0,5,0,0,[1,1]],[5,1,0,0,[1,1]],[1,6,0,0,[1,1]],[6,2,0,0,[1,1]],[2,7,0,0,[1,1]],[7,3,0,0,[1,1]],[3,8,0,0,[1,1]],[8,4,0,0,[1,1]]]},
 {id:'bridge',v:1,ch:'Trusses and arches',name:'Bridge',limit:8,sw:1,stars:[500,640],
- brief:'An 8 m deck with three 60 kN loads plus its own weight. Deflection ≤ 8 mm (L/1000, it carries trains). Dashed diagonals are optional: give them a section to build them.',
- concept:'Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer. The top chord is squeezed, so it must not buckle; a diagonal in tension can be much lighter than one in compression.',
+ brief:'A rail bridge, dashed diagonals optional: sag ≤ 8 mm (L/1000).',
+ concept:'Give a dashed diagonal a section to build it. Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer. The top chord is squeezed, so it must not buckle; a diagonal in tension can be much lighter than one in compression.',
  nodes:[[0,0,1],[2,0,0,0,-60],[4,0,0,0,-60],[6,0,0,0,-60],[8,0,1],[2,1.5],[4,1.5],[6,1.5]],
  members:[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[0,5],[7,4],[1,5],[2,6],[3,7],[1,6,0,1],[6,3,0,1],[5,2,0,1],[2,7,0,1]]},
 {id:'arch',v:1,ch:'Trusses and arches',name:'Three-hinged arch',limit:15,stars:[560,710],
- brief:'A 12 m arch rising 3 m along a parabola, with a hinge at the crown and 20 kN at each joint. A second case loads only the right half. Deflection ≤ 15 mm.',
- concept:'A parabolic arch under uniform load is in pure compression: check the M diagram, it is zero. It pushes outwards on its supports, so both need pins; with a roller and the crown hinge it collapses. Loading half the span brings bending.',
+ brief:'A hinged arch, loaded fully and then on its right half: sag ≤ 15 mm.',
+ concept:'A parabolic arch under uniform load is in pure compression: the M diagram (Engineer view) is zero. It pushes outwards on its supports, so both need pins; with a roller and the crown hinge it collapses. Loading half the span brings bending.',
  nodes:[[0,0,1],[2,1.6667,0,0,-20],[4,2.6667,0,0,-20],[6,3,0,0,-20],[8,2.6667,0,0,-20],[10,1.6667,0,0,-20],[12,0,1]],
  members:[[0,1],[1,2],[2,3,0,0,[0,1]],[3,4],[4,5],[5,6]],
  cases:[{name:'Full load'},{name:'Right half only',f:{1:[0,20],2:[0,20],3:[0,10]}}]},
 {id:'sandbox',v:1,ch:'Free build',name:'Sandbox',limit:20,sandbox:1,
- brief:'Build anything on the 1 m grid. Add nodes, connect members, set supports and loads, and watch it deform.',
+ brief:'Build anything on the 1 m grid: add nodes, join members, set supports and loads.',
  concept:'Point loads in kN (positive x right, y up). Distributed loads in kN/m act downward along the member.',
- nodes:[[0,0,1],[3,0,1,0,-20],[6,0,1]],members:[[0,1],[1,2]],sup:{0:'pin',2:'roller'}}
+ nodes:[[2,2,1],[5,2,1,0,-20],[8,2,1]],members:[[0,1],[1,2]],sup:{0:'pin',2:'roller'}}
 ];
+// sandbox members start as IPE 300, so the default sandbox beam passes with room to try things
+export const SANDBOX_SEC=4;
 export function build(L){
  return {sw:L.sw?1:0,nodes:L.nodes.map(([x,y,c,fx,fy],i)=>({x,y,can:L.sandbox?1:c||0,fx:fx||0,fy:fy||0,sup:(L.sup&&L.sup[i])||'free'})),
-  members:L.members.map(([a,b,q,o,rel])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?2:0),...(rel?{rel:rel.slice()}:{})})),
+  members:L.members.map(([a,b,q,o,rel])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?SANDBOX_SEC:0),...(rel?{rel:rel.slice()}:{})})),
   ...(L.cases?{cases:L.cases}:{})};
 }
 // Physical elements: runs of collinear built members through nodes with no support and no other member.
@@ -302,7 +325,7 @@ export function withCase(md,c){
   members:md.members.map((m,i)=>c.q&&c.q[i]?{...m,q:m.q+c.q[i]}:m)};
 }
 // Design analysis of one load set: deflection and drift at SLS (unfactored), member checks at ULS (1.35 G + 1.5 Q),
-// both second order. The drawn shape is the SLS one; forces, diagrams and reactions are ULS.
+// both second order. The drawn shape and the reactions are SLS; forces and diagrams are ULS.
 export const SLS={second:true},ULS={gG:1.35,gQ:1.5,second:true};
 function design(md){
  const s=solve(md,SLS);if(s.empty||s.mech||s.unstable)return s;

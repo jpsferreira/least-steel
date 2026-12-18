@@ -30,7 +30,7 @@ button:hover{border-color:var(--mut)}:focus-visible{outline:2px solid var(--blue
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-mode="casual">
 <a class="skip" id="skip" href="#stage">Skip to the structure</a>
 <style>
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 0 8px}
@@ -44,7 +44,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 
 #chaps button span{font-size:12.5px;color:var(--mut)}
 #chaps button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 #chaps button[aria-selected=true] span{color:inherit;opacity:.75}
-@media(max-width:900px){#chaps{margin-left:0;width:100%}}
+#mode{flex:none}
+@media(max-width:900px){#chaps{margin-left:0;width:100%;order:3}#mode{margin-left:auto}}
+body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #levels{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
 #levels button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;padding:6px 14px;min-width:112px;text-align:left;line-height:1.3;font-size:14px}
 #levels small{font-size:12.5px;color:var(--acc);letter-spacing:.12em}
@@ -60,6 +62,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 
 <p>Place supports and pick steel sections so the structure holds, using as little steel as you can.</p>
 </div>
 <div id="chaps" role="tablist" aria-label="Chapters"></div>
+<div class="seg2" id="mode" role="group" aria-label="View"><button data-mode="casual" aria-pressed="true" title="Just the result">Casual</button><button data-mode="eng" aria-pressed="false" title="Forces, diagrams, reactions and the Eurocode working">Engineer</button></div>
 </header>
 <nav id="levels" aria-label="Levels"></nav>
 </div>
@@ -82,6 +85,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 /* the drawing sheet */
 .stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .bar{display:flex;gap:8px;padding:8px;align-items:center;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;border-radius:12px 12px 0 0}
+@media(min-width:641px){.bar{flex-wrap:wrap}}
 .bar::-webkit-scrollbar{display:none}
 .bar>*{flex:none}
 .bar .sp{flex:1 1 0}
@@ -140,7 +144,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
  background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);
  background-size:60px 60px,60px 60px,12px 12px,12px 12px;background-position:-1px -1px}
 #svg{display:block;width:100%;height:clamp(360px,58vh,600px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
-@media(max-width:640px){#svg{height:clamp(300px,50vh,460px)}}
+@media(max-width:640px){#svg{height:clamp(300px,50vh,460px);max-height:62svh}}
 #svg text{font-family:var(--cond)}
 #svg .hit{cursor:pointer;outline:none}
 #svg polyline.hit:hover,#svg line.hit:hover{stroke:var(--blue);stroke-opacity:.12}
@@ -163,7 +167,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* editor: floats beside the selection; a bottom sheet on phones */
-#pop{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px;width:min(560px,calc(100% - 20px));display:none}
+#pop{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px;width:min(560px,calc(100% - 20px));max-height:min(75vh,680px);overflow:auto;display:none}
 #pop.on{display:block;animation:pin .14s ease-out}
 @keyframes pin{from{opacity:0;transform:translateY(4px)}}
 @media(max-width:640px){
@@ -204,6 +208,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 .ckd[open] summary::before{transform:rotate(45deg)}
 .ckd summary b{font-weight:600}
 .cks{display:grid;gap:4px;margin:6px 0 0;font-size:13px}
+.wk{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px;font-size:12.5px;line-height:1.45}
+.ckd .wk>summary::before{transform:rotate(-45deg)}.ckd .wk[open]>summary::before{transform:rotate(45deg)}
+.wk .wh{color:var(--mut);margin:4px 0}
+.ws h4,.wsn{font:600 13px var(--cond);margin:10px 0 2px;display:flex;justify-content:space-between;gap:8px}
+.ws h4 span{color:var(--mut);font-weight:400}
+.ws p{margin:1px 0;font-variant-numeric:tabular-nums}
+.wk ul{margin:2px 0 4px;padding-left:18px;color:var(--mut)}
 .ck{display:grid;grid-template-columns:7.5em minmax(40px,1fr) 3.4em;align-items:center;gap:2px 8px}
 .ck .cb{height:6px;border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
 .ck .cb i{display:block;height:100%}
@@ -214,13 +225,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 </style>
 <main class="wrap">
 <div class="lcol">
-<div class="lvc" id="lvCard"><h2 id="lvName"></h2><p class="brief" id="lvBrief"></p><details id="idea" open><summary>The idea</summary><p id="lvConcept"></p></details></div>
+<div class="lvc" id="lvCard"><h2 id="lvName"></h2><p class="brief" id="lvBrief"></p><details id="idea"><summary>The idea</summary><p id="lvConcept"></p></details></div>
 <section class="stage" id="stage" aria-label="Structure">
 <div class="bar">
 <span id="tools"></span><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Select several</button><span id="hint"></span>
 <span class="sp"></span>
-<span class="dseg" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
-<span class="dseg" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span>
+<span class="dseg" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
+<span class="dseg eng" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span>
 </div>
 <div id="hud" aria-live="polite">
 <div class="hs"><span class="lab">Result</span><span class="val"><span class="dot" id="hDot"></span><span id="status"></span></span></div>
@@ -230,10 +241,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 <div class="hst"><span class="lab">Rating</span><span class="val" id="stars"></span></div>
 <button id="hNext" hidden>Next level</button>
 </div>
-<div id="cases" role="group" aria-label="Load case" hidden></div>
+<div id="cases" class="eng" role="group" aria-label="Load case" hidden></div>
 <div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg>
 <div id="note"></div>
-<div id="key"><div class="r"><span id="keyU">Utilisation</span> <span>0</span><span class="g"></span><span class="ov"></span><span>100% +</span></div><div id="keyM"></div></div>
+<div id="key"><div class="r"><span id="keyU">Utilisation</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div>
 <div id="toast" role="status"></div></div>
 <div id="pop" role="dialog" aria-label="Edit"></div>
 </section>
@@ -295,7 +306,7 @@ aside{display:flex;flex-direction:column;gap:16px}
 <h3 class="rt">What’s happening</h3>
 <div id="why"></div>
 <button id="showMe" hidden>Show me</button>
-<div id="notes"></div>
+<div id="notes" class="eng"></div>
 <div id="costSplit"></div>
 <div id="starnote"></div>
 <div id="cmp" hidden></div>
@@ -313,7 +324,7 @@ aside{display:flex;flex-direction:column;gap:16px}
 <button id="makeBtn" class="wide" hidden>Make a level from this</button><button id="delLvl" class="wide" hidden>Delete this level</button>
 </div>
 <div class="card" id="io" hidden aria-live="polite"></div>
-<details class="foot"><summary>How it’s calculated</summary><p>Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Linear elastic frame analysis with rigid joints unless hinged. Members checked to Eurocode 3 (γ<sub>M</sub> = 1.0): bending with axial force, shear, and flexural buckling about both axes with L<sub>cr</sub> = member length. Lateral-torsional buckling and P-Δ effects are not included. Self-weight only where a level says so. Cost = steel mass in kg plus support cost.</p></details>
+<details class="foot"><summary>How it’s calculated</summary><p>Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Second-order (P-Δ) frame analysis with rigid joints unless hinged. Sag and column sway (height/300) at working loads. Members checked to Eurocode 3 (EN 1993-1-1, γ<sub>M</sub> = 1.0) at 1.35 × self-weight + 1.5 × other loads: bending with axial force, shear, and flexural and lateral-torsional buckling between restraints. Self-weight only where a level says so. Cost = steel mass in kg plus support cost. In Engineer view, tap a member and open its checks to see the working.</p></details>
 </aside>
 </main>
 
@@ -331,7 +342,7 @@ aside{display:flex;flex-direction:column;gap:16px}
 //  shear          |V| / (Av fy/√3) ≤ 1
 //  buckling       Nc/(χ Npl) + Mmax/(χLT Mel) ≤ 1    (flexural χ = min of y-y curve a and z-z curve b; LTB χLT; k = 1)
 // Buckling and LTB lengths run over chains of collinear members between restraints (see chainsOf).
-// Not included: shear–moment interaction, ψ0 combinations, load height and warping fixity in Mcr.
+// Not included: global sway imperfections (5.3.2), shear–moment interaction, ψ0 combinations, load height and warping fixity in Mcr.
 const E=210e6, GS=81e6, FY=235, G=9.81, GM0=1.0, GM1=1.0;   // GS: shear modulus, EN 1993-1-1 3.2.6
 const LAM1=Math.PI*Math.sqrt(E/(FY*1000));
 // name, A cm², Iy cm⁴, Wel,y cm³, mass kg/m, Av,z cm², Iz cm⁴, h mm, b mm, It cm⁴, Iw cm⁶
@@ -358,10 +369,31 @@ function chi(S,L){
 // symmetric section loaded at the shear centre over the unrestrained length L, C1 from the moment shape.
 function ltb(S,L,C1=1){
  const Mcr=C1*Math.PI**2*E*S.Iz/L**2*Math.sqrt(S.Iw/S.Iz+L*L*GS*S.It/(Math.PI**2*E*S.Iz));
- const lam=Math.sqrt(S.W*FY*1000/Mcr);
- if(lam<=0.4)return {chi:1,lam,Mcr};
- const a=S.h/S.b>2?0.49:0.34,phi=0.5*(1+a*(lam-0.4)+0.75*lam*lam);
- return {chi:Math.min(1,1/(lam*lam),1/(phi+Math.sqrt(phi*phi-0.75*lam*lam))),lam,Mcr};
+ const lam=Math.sqrt(S.W*FY*1000/Mcr),a=S.h/S.b>2?0.49:0.34;
+ if(lam<=0.4)return {chi:1,lam,Mcr,a,phi:null};
+ const phi=0.5*(1+a*(lam-0.4)+0.75*lam*lam);
+ return {chi:Math.min(1,1/(lam*lam),1/(phi+Math.sqrt(phi*phi-0.75*lam*lam))),lam,Mcr,a,phi};
+}
+// What the member checks leave out, listed with the engineer view's working
+const SIMPLIFICATIONS=[
+ 'Elastic section resistance with a linear N + M sum, 6.2.1(7): conservative for Class 1 and 2 sections.',
+ 'No shear–moment interaction (6.2.8) and no shear buckling.',
+ 'Buckling interaction (6.3.3) with k = 1 in place of the Annex A or B factors.',
+ 'Members buckle over their length between restraints, a cantilever over twice its length. The forces come from a second-order (P-Δ) analysis, but without the global sway imperfection (5.3.2) that EN 1993-1-1 pairs with that buckling length.',
+ 'Mcr with the load at the shear centre and no warping restraint. C1 comes from the moment shape; a cantilever takes C1 = 1.',
+ 'Out-of-plane restraint only at supports and at joints where members meet at an angle or three or more meet: a straight run of members through a node buckles as one length.',
+ 'Each load case is one leading action: no ψ0 combination factors.'];
+// The engineer view's "Show working": every check rebuilt step by step from the same inputs and helpers as solve()
+function working(el){
+ const {S,checks:c,pts,L,Nc,Mm}=el,fy=FY*1000,Npl=S.A*fy/GM0,Mel=S.W*fy/GM0,Vpl=S.Av*fy/Math.sqrt(3)/GM0,x=j=>j/20*L;
+ const p=pts[c.cs.j],q=pts[c.v.j];
+ const w={fy:FY,cs:{x:x(c.cs.j),N:p.N,M:p.M,Npl,Mel,u:Math.abs(p.N)/Npl+Math.abs(p.M)/Mel},v:{x:x(c.v.j),V:q.V,Vpl,u:Math.abs(q.V)/Vpl},b:null,notes:SIMPLIFICATIONS};
+ if(c.b.u>0){const {Lcr,LcrLT,C1}=c.b;
+  const ax=(I,a)=>{const lam=Lcr/(Math.sqrt(I/S.A)*LAM1);return {i:Math.sqrt(I/S.A),lam,a,phi:0.5*(1+a*(lam-0.2)+lam*lam),chi:chiOf(lam,a)}};
+  const y=ax(S.I,0.21),z=ax(S.Iz,0.34),axis=z.chi<y.chi?'z':'y',chi=Math.min(y.chi,z.chi),lt={L:LcrLT,C1,...ltb(S,LcrLT,C1)};
+  const Nb=chi*S.A*fy/GM1,Mb=lt.chi*S.W*fy/GM1;
+  w.b={x:x(c.b.j),Nc,Mm,Lcr,y,z,axis,chi,Nb,lt,Mb,u:Nc/Nb+Mm/Mb}}
+ return w;
 }
 // C1 from |M| at the quarter points of an unrestrained length (Kirby & Nethercot 1979, as AISC 360 Eq. F1-1), capped at 3
 const c1Of=(Mmax,MA,MB,MC)=>Mmax<1e-9?1:Math.min(3,12.5*Mmax/(2.5*Mmax+3*MA+4*MB+3*MC));
@@ -374,88 +406,90 @@ const supsAt=p=>!p.can?['free']:Array.isArray(p.can)?['free',...SUPS.filter(s=>p
 const canOf=v=>{if(!Array.isArray(v))return v?1:0;const o=SUPS.slice(1).filter(s=>v.includes(s));return o.length===3?1:o.length?o:0};
 const LV=[
 {id:'tutorial',v:1,ch:'Beams',name:'Tutorial',tut:1,limit:20,stars:[300,380],
- brief:'A 5 m beam carries 10 kN/m. Hold it up, keep the deflection under 20 mm (L/250), and don’t overload the steel.',
+ brief:'Hold up the beam: sag ≤ 20 mm, and don’t overload the steel.',
  concept:'Follow the hints on the drawing. A pin stops movement in both directions; a roller only vertically, so the beam can expand freely.',
  nodes:[[0,0,1],[5,0,1]],members:[[0,1,10]]},
 {id:'span',v:1,ch:'Beams',name:'Simple span',limit:24,stars:[500,640],
- brief:'A 6 m beam carries 40 kN at midspan. Support it at the ends so it deflects no more than 24 mm (L/250).',
+ brief:'Support the beam at its ends: sag ≤ 24 mm.',
  concept:'A rigid body in a plane has three degrees of freedom; supports must remove all three. Two rollers let the beam slide away.',
  nodes:[[0,0,['roller','pin']],[3,0,0,0,-40],[6,0,['roller','pin']]],members:[[0,1],[1,2]]},
 {id:'balcony',v:1,ch:'Beams',name:'Balcony',limit:20,stars:[310,400],
- brief:'A 4 m overhang carries 4 kN/m plus 6 kN at the tip. Supports only along the 2 m back span. Deflection ≤ 20 mm.',
+ brief:'Hold the 4 m overhang from its 2 m back span: sag ≤ 20 mm.',
  concept:'Cantilever tip deflection grows with L⁴ for distributed load. The root carries the largest moment, the tip almost none.',
  nodes:[[-2,0,1],[0,0,1],[2,0,0],[4,0,0,0,-6]],members:[[0,1],[1,2,4],[2,3,4]]},
 {id:'continuous',v:1,ch:'Beams',name:'Continuous beam',limit:12,sw:1,stars:[520,660],
- brief:'Twelve metres under 12 kN/m plus the beam’s own weight. Deflection ≤ 12 mm. Supports anywhere on the grid points.',
+ brief:'Support the 12 m beam on any grid points: sag ≤ 12 mm.',
  concept:'Intermediate supports turn one long span into short ones. Midspan moment falls from qL²/8 for a 12 m span to about qL²/12 per 3 m span.',
  nodes:[[0,0,1],[3,0,1],[6,0,1],[9,0,1],[12,0,1]],members:[[0,1,12],[1,2,12],[2,3,12],[3,4,12]]},
 {id:'crane',v:1,ch:'Beams',name:'Moving crane',limit:8,stars:[540,690],
- brief:'A crane runway: a 60 kN crane wheel can stand at x = 2, 4 or 6 m, or two cranes at 2 and 6 m. Supports only at x = 0, 4 and 8 m. Deflection ≤ 8 mm (L/500) for every position.',
- concept:'A moving load is checked in every position it can take. Each point of the beam is governed by a different position: that is the idea behind influence lines.',
+ brief:'A crane wheel stands at x = 2, 4 or 6 m, or two at 2 and 6 m: sag ≤ 8 mm in every position.',
+ concept:'Supports go only at x = 0, 4 and 8 m. A moving load is checked in every position it can take. Each point of the beam is governed by a different position: that is the idea behind influence lines.',
  nodes:[[0,0,1],[2,0],[4,0,1],[6,0],[8,0,1]],members:[[0,1],[1,2],[2,3],[3,4]],
  cases:[{name:'Crane at 2 m',f:{1:[0,-60]}},{name:'Crane at 4 m',f:{2:[0,-60]}},{name:'Crane at 6 m',f:{3:[0,-60]}},{name:'Two cranes',f:{1:[0,-60],3:[0,-60]}}]},
 {id:'gerber',v:1,ch:'Beams',name:'Gerber beam',limit:14,stars:[460,590],
- brief:'A 10 m beam with two hinges (open circles) carries 10 kN/m. Supports only at x = 0, 3, 7 and 10 m. Deflection ≤ 14 mm.',
+ brief:'A beam with two hinges (open circles): make it stand, sag ≤ 14 mm.',
  concept:'Each hinge releases one restraint, so the beam needs 3 + 2 = 5 support restraints to stand. Placed where a continuous beam has zero moment, hinges keep its efficiency but make it statically determinate.',
  nodes:[[0,0,1],[3,0,1],[4,0],[6,0],[7,0,1],[10,0,1]],
  members:[[0,1,10],[1,2,10,0,[0,1]],[2,3,10,0,[0,1]],[3,4,10],[4,5,10]]},
 {id:'settle',v:1,ch:'Beams',name:'Settling support',limit:16,stars:[380,480],
- brief:'Two 4 m spans under 8 kN/m. Deflection ≤ 16 mm. In a second load case the middle support settles 40 mm; that case is checked for strength only.',
- concept:'A statically indeterminate beam resists settlement by bending, and the stiffer the beam, the larger the forces it attracts: here a deeper section can fail where a lighter one survives. A statically determinate beam simply follows the support down.',
+ brief:'Two spans: sag ≤ 16 mm, and the steel must survive the middle support settling 40 mm.',
+ concept:'The settlement case is checked for strength only: the settlement itself would count as sag. A statically indeterminate beam resists settlement by bending, and the stiffer the beam, the larger the forces it attracts: here a deeper section can fail where a lighter one survives. A statically determinate beam simply follows the support down.',
  nodes:[[0,0,1],[4,0,1],[8,0,1]],members:[[0,1,8],[1,2,8]],
  cases:[{name:'Loads'},{name:'Middle support settles 40 mm',s:{1:[0,-40]},def:0}]},
 {id:'portal',v:1,ch:'Frames',name:'Portal frame',limit:20,stars:[700,890],
- brief:'A 6 m by 4 m frame: 10 kN/m on the roof beam and 15 kN of wind at the eaves. Sway ≤ 20 mm. Supports only at the bases.',
+ brief:'Hold the roof and the wind from the bases: sag ≤ 20 mm, sway ≤ height/300.',
  concept:'With pinned bases the columns resist sway only through the rigid knees. Fixing the bases puts a point of contraflexure halfway up each column. Columns carry compression, so check buckling about the weak axis.',
  nodes:[[0,0,1],[0,4,0,15,0],[6,4,0],[6,0,1]],members:[[0,1],[1,2,10],[2,3]]},
 {id:'wind',v:1,ch:'Frames',name:'Wind and snow',limit:20,stars:[820,1050],
- brief:'The 6 m by 4 m frame carries 6 kN/m of roof weight, plus snow or wind from either side in turn. Sway and sag ≤ 20 mm in every case.',
+ brief:'Roof weight plus snow, or wind from either side: sag ≤ 20 mm, sway ≤ height/300.',
  concept:'Real structures must survive several load cases. Each is checked separately and the worst one governs. A design tuned to wind from the left may fail with wind from the right.',
  nodes:[[0,0,1],[0,4],[6,4],[6,0,1]],members:[[0,1],[1,2,6],[2,3]],
  cases:[{name:'Snow',q:{1:8}},{name:'Wind from left',f:{1:[20,0]}},{name:'Wind from right',f:{2:[-20,0]}}]},
 {id:'threehinge',v:1,ch:'Frames',name:'Three-hinged frame',limit:25,stars:[980,1250],
- brief:'A pitched portal, 8 m wide, with a hinge at the ridge. 8 kN/m on the rafters, and a case with 12 kN of wind at the eaves. Deflection ≤ 25 mm. Supports at the bases.',
- concept:'Two pinned bases plus the ridge hinge make three hinges: the frame is statically determinate, so settlement or temperature cause no stress. Fixing the bases makes it stiffer but indeterminate.',
+ brief:'A pitched frame hinged at the ridge: sag ≤ 25 mm, sway ≤ height/300.',
+ concept:'8 kN/m on the rafters, and a second case with 12 kN of wind at the eaves. Two pinned bases plus the ridge hinge make three hinges: the frame is statically determinate, so settlement or temperature cause no stress. Fixing the bases makes it stiffer but indeterminate.',
  nodes:[[0,0,1],[0,4],[4,5.5],[8,4],[8,0,1]],members:[[0,1],[1,2,8,0,[0,1]],[2,3,8],[3,4]],
  cases:[{name:'Roof load'},{name:'Roof load + wind',f:{1:[12,0]}}]},
 {id:'storey',v:1,ch:'Frames',name:'Two-storey frame',limit:20,stars:[1150,1470],
- brief:'Two floors, 6 m wide and 3.5 m high each, with wind of 10 kN per floor from either side. Dashed braces are optional and hinged at both ends. Sway ≤ 20 mm.',
- concept:'A rigid frame resists sway by bending its columns; a braced frame by axial force in diagonals, which is far stiffer. In an X brace one diagonal is in tension and the other in compression, and the compressed one must not buckle.',
+ brief:'Two floors in wind from either side, dashed braces optional: sag ≤ 20 mm, sway ≤ height/300 per floor.',
+ concept:'Each floor is 3.5 m high, with 10 kN of wind per floor. Braces are hinged at both ends. A rigid frame resists sway by bending its columns; a braced frame by axial force in diagonals, which is far stiffer. In an X brace one diagonal is in tension and the other in compression, and the compressed one must not buckle.',
  nodes:[[0,0,1],[0,3.5],[0,7],[6,0,1],[6,3.5],[6,7]],
  members:[[0,1],[1,2],[3,4],[4,5],[1,4,10],[2,5,6],[0,4,0,1,[1,1]],[3,1,0,1,[1,1]],[1,5,0,1,[1,1]],[4,2,0,1,[1,1]]],
  cases:[{name:'Wind from left',f:{1:[10,0],2:[10,0]}},{name:'Wind from right',f:{4:[-10,0],5:[-10,0]}}]},
 {id:'rooftruss',v:1,ch:'Trusses and arches',name:'Roof truss',limit:12,stars:[400,510],
- brief:'An 8 m roof truss with 20 kN at each top node. Every member is hinged at both ends. Each four-sided panel needs at least one of its two dashed diagonals. Deflection ≤ 12 mm.',
- concept:'A truss is made of triangles: a four-sided panel without a diagonal folds up. The diagonal you choose decides which members are pulled and which are pushed, the diagonal itself and the vertical beside it. Compare both options with the N diagram: pushed members must resist buckling.',
+ brief:'Each four-sided panel needs one of its two dashed diagonals: sag ≤ 12 mm.',
+ concept:'Every member is hinged at both ends. A truss is made of triangles: a four-sided panel without a diagonal folds up. The diagonal you choose decides which members are pulled and which are pushed, the diagonal itself and the vertical beside it. Compare both options with the N diagram (Engineer view): pushed members must resist buckling.',
  nodes:[[0,0,1],[2,0],[4,0],[6,0],[8,0,1],[2,1],[4,2],[6,1]],
  members:[[0,1,0,0,[1,1]],[1,2,0,0,[1,1]],[2,3,0,0,[1,1]],[3,4,0,0,[1,1]],[0,5,0,0,[1,1]],[5,6,0,0,[1,1]],[6,7,0,0,[1,1]],[7,4,0,0,[1,1]],
   [1,5,0,0,[1,1]],[2,6,0,0,[1,1]],[3,7,0,0,[1,1]],[5,2,0,1,[1,1]],[1,6,0,1,[1,1]],[7,2,0,1,[1,1]],[3,6,0,1,[1,1]]],
  cases:[{name:'Roof load',f:{5:[0,-20],6:[0,-20],7:[0,-20]}}]},
 {id:'warren',v:1,ch:'Trusses and arches',name:'Warren truss',limit:10,stars:[550,700],
- brief:'An 8 m Warren truss, hinged at every joint, carrying 80 kN at each inner bottom node. Deflection ≤ 10 mm.',
- concept:'Diagonals alternate between tension and compression. Turn on the N diagram: the end diagonals carry the same force, but the compressed one must resist buckling while the tensioned one only needs enough area.',
+ brief:'A truss hinged at every joint: sag ≤ 10 mm.',
+ concept:'Diagonals alternate between tension and compression. In Engineer view, turn on the N diagram: the end diagonals carry the same force, but the compressed one must resist buckling while the tensioned one only needs enough area.',
  nodes:[[0,0,1],[2,0,0,0,-80],[4,0,0,0,-80],[6,0,0,0,-80],[8,0,1],[1,1.5],[3,1.5],[5,1.5],[7,1.5]],
  members:[[0,1,0,0,[1,1]],[1,2,0,0,[1,1]],[2,3,0,0,[1,1]],[3,4,0,0,[1,1]],[5,6,0,0,[1,1]],[6,7,0,0,[1,1]],[7,8,0,0,[1,1]],
   [0,5,0,0,[1,1]],[5,1,0,0,[1,1]],[1,6,0,0,[1,1]],[6,2,0,0,[1,1]],[2,7,0,0,[1,1]],[7,3,0,0,[1,1]],[3,8,0,0,[1,1]],[8,4,0,0,[1,1]]]},
 {id:'bridge',v:1,ch:'Trusses and arches',name:'Bridge',limit:8,sw:1,stars:[500,640],
- brief:'An 8 m deck with three 60 kN loads plus its own weight. Deflection ≤ 8 mm (L/1000, it carries trains). Dashed diagonals are optional: give them a section to build them.',
- concept:'Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer. The top chord is squeezed, so it must not buckle; a diagonal in tension can be much lighter than one in compression.',
+ brief:'A rail bridge, dashed diagonals optional: sag ≤ 8 mm (L/1000).',
+ concept:'Give a dashed diagonal a section to build it. Without diagonals the panels resist shear by bending (a Vierendeel girder). Diagonals carry it by axial force, which is far stiffer. The top chord is squeezed, so it must not buckle; a diagonal in tension can be much lighter than one in compression.',
  nodes:[[0,0,1],[2,0,0,0,-60],[4,0,0,0,-60],[6,0,0,0,-60],[8,0,1],[2,1.5],[4,1.5],[6,1.5]],
  members:[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[0,5],[7,4],[1,5],[2,6],[3,7],[1,6,0,1],[6,3,0,1],[5,2,0,1],[2,7,0,1]]},
 {id:'arch',v:1,ch:'Trusses and arches',name:'Three-hinged arch',limit:15,stars:[560,710],
- brief:'A 12 m arch rising 3 m along a parabola, with a hinge at the crown and 20 kN at each joint. A second case loads only the right half. Deflection ≤ 15 mm.',
- concept:'A parabolic arch under uniform load is in pure compression: check the M diagram, it is zero. It pushes outwards on its supports, so both need pins; with a roller and the crown hinge it collapses. Loading half the span brings bending.',
+ brief:'A hinged arch, loaded fully and then on its right half: sag ≤ 15 mm.',
+ concept:'A parabolic arch under uniform load is in pure compression: the M diagram (Engineer view) is zero. It pushes outwards on its supports, so both need pins; with a roller and the crown hinge it collapses. Loading half the span brings bending.',
  nodes:[[0,0,1],[2,1.6667,0,0,-20],[4,2.6667,0,0,-20],[6,3,0,0,-20],[8,2.6667,0,0,-20],[10,1.6667,0,0,-20],[12,0,1]],
  members:[[0,1],[1,2],[2,3,0,0,[0,1]],[3,4],[4,5],[5,6]],
  cases:[{name:'Full load'},{name:'Right half only',f:{1:[0,20],2:[0,20],3:[0,10]}}]},
 {id:'sandbox',v:1,ch:'Free build',name:'Sandbox',limit:20,sandbox:1,
- brief:'Build anything on the 1 m grid. Add nodes, connect members, set supports and loads, and watch it deform.',
+ brief:'Build anything on the 1 m grid: add nodes, join members, set supports and loads.',
  concept:'Point loads in kN (positive x right, y up). Distributed loads in kN/m act downward along the member.',
- nodes:[[0,0,1],[3,0,1,0,-20],[6,0,1]],members:[[0,1],[1,2]],sup:{0:'pin',2:'roller'}}
+ nodes:[[2,2,1],[5,2,1,0,-20],[8,2,1]],members:[[0,1],[1,2]],sup:{0:'pin',2:'roller'}}
 ];
+// sandbox members start as IPE 300, so the default sandbox beam passes with room to try things
+const SANDBOX_SEC=4;
 function build(L){
  return {sw:L.sw?1:0,nodes:L.nodes.map(([x,y,c,fx,fy],i)=>({x,y,can:L.sandbox?1:c||0,fx:fx||0,fy:fy||0,sup:(L.sup&&L.sup[i])||'free'})),
-  members:L.members.map(([a,b,q,o,rel])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?2:0),...(rel?{rel:rel.slice()}:{})})),
+  members:L.members.map(([a,b,q,o,rel])=>({a,b,q:q||0,opt:o||0,sec:o?-1:(L.sandbox?SANDBOX_SEC:0),...(rel?{rel:rel.slice()}:{})})),
   ...(L.cases?{cases:L.cases}:{})};
 }
 // Physical elements: runs of collinear built members through nodes with no support and no other member.
@@ -623,7 +657,7 @@ function withCase(md,c){
   members:md.members.map((m,i)=>c.q&&c.q[i]?{...m,q:m.q+c.q[i]}:m)};
 }
 // Design analysis of one load set: deflection and drift at SLS (unfactored), member checks at ULS (1.35 G + 1.5 Q),
-// both second order. The drawn shape is the SLS one; forces, diagrams and reactions are ULS.
+// both second order. The drawn shape and the reactions are SLS; forces and diagrams are ULS.
 const SLS={second:true},ULS={gG:1.35,gQ:1.5,second:true};
 function design(md){
  const s=solve(md,SLS);if(s.empty||s.mech||s.unstable)return s;
@@ -788,6 +822,8 @@ const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k]
 let li=0;
 let models=LV.map(build),hist=LV.map(()=>[]),fut=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
 const vw={def:true,dia:'',rxn:false,cmp:false};
+// casual and engineer: same rules, different view (CSS hides .eng in casual and .cas in engineer)
+let mode=store.get('mode')==='eng'?'eng':'casual';const eng=()=>mode==='eng';
 const SBX=LV.findIndex(l=>l.sandbox);
 const refOf=L=>L.ref||BEST[L.id];
 // selection: sel={t:'n'|'m', i: last picked, p: probe position, many: all picked when more than one}
@@ -815,6 +851,7 @@ const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 function push(i=li){hist[i].push(JSON.stringify(models[i]));if(hist[i].length>80)hist[i].shift();fut[i]=[]}
 function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
 function changed(animate=true){
+ if(!eng())ci=null;   // casual has no case row: a case picked by Show me lasts until the next edit
  env=analyse(md());res=env.cases[caseIdx()];
  const g=grade(env,lv());
  const id=lv().id;if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`);if(g.st===3&&refOf(lv())&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
@@ -833,7 +870,7 @@ let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on'
 function goLevel(i){if(!making)closeIO();multi=false;li=i;shownCh=LV[i].ch;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();changed();
  const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
 
-let shownCh=null,showTarget=null,ckOpen=false;
+let shownCh=null,showTarget=null,ckOpen=false,wkOpen=false;
 function renderNav(){
  const chs=[...new Set(LV.map(l=>l.ch))];if(!chs.includes(shownCh))shownCh=lv().ch;
  const stars=L=>L.sandbox?'<small class="off">Free build</small>':best[L.id]?`<small aria-label="${best[L.id]} of 3 stars">${'★'.repeat(best[L.id])}<i>${'★'.repeat(3-best[L.id])}</i></small>`:'<small class="off">Not solved</small>';
@@ -843,7 +880,7 @@ function renderNav(){
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
  const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
- const v=unit==='%'?`<b>${val.toFixed(dp)}%</b>`:`<b>${val.toFixed(dp)}</b><span>of ${+lim.toFixed(dp)} ${unit}</span>`;
+ const v=unit==='%'?`<b>${eng()?val.toFixed(dp)+'%':Use(val/100)}</b>`:`<b>${val.toFixed(dp)}</b><span>of ${+lim.toFixed(dp)} ${unit}</span>`;
  el.innerHTML=`<span class="lab">${label}</span><div class="t">${v}</div><div class="tr" role="img" aria-label="${label} ${Math.round(r*100)}% of the limit"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>`;
 }
 // plain-language names for members and checks
@@ -857,6 +894,7 @@ function mname(b){
 const axialShare=el=>el.checks.b.ua/el.checks.b.u;
 function cname(el,k){return k==='b'?(axialShare(el)<0.25?'lateral-torsional buckling (twisting sideways)':`buckling ${el.checks.b.axis==='z'?'out of plane (weak axis)':'in plane (strong axis)'}`):k==='v'?'shear':'bending and axial stress'}
 const pct=u=>Math.round(u*100)+'%';
+const use=u=>eng()?pct(u):u>1?'overloaded':u>0.85?'near its limit':u>0.5?'well used':'lightly used',Use=u=>{const w=use(u);return w[0].toUpperCase()+w.slice(1)};
 function verdict(){
  const r=env,L=lv();
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
@@ -864,7 +902,7 @@ function verdict(){
  if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints, plus one more for each hinge.','var(--acc-t)'];
  const inC=i=>r.cases.length>1?` in case “${r.names[i]}”`:'';
  if(r.unstable)return ['Unstable',`The compression is past the buckling load${inC(r.icase)}, so it would collapse sideways. Use stiffer columns, fix their bases, or brace it.`,'var(--acc-t)'];
- if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)} at ${pct(el.umax)}${inC(r.ucase)}. ${g.kind==='b'?(axialShare(el)>=0.25?'A stockier section, or less compression, keeps it from buckling.':'A heavier section, or a support part-way along its length, stops it twisting sideways.'):'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc-t)']}
+ if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)}${eng()?` at ${pct(el.umax)}`:''}${inC(r.ucase)}. ${g.kind==='b'?(axialShare(el)>=0.25?'A stockier section, or less compression, keeps it from buckling.':'A heavier section, or a support part-way along its length, stops it twisting sideways.'):'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc-t)']}
  if(r.dmax>L.limit)return ['Too flexible',`It sags ${r.dmax.toFixed(1)} mm${inC(r.dcase)}. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc-t)'];
  if(r.sway&&r.sway.u>1)return ['Sways too much',`A column top moves ${r.sway.d.toFixed(1)} mm sideways, more than h/300 = ${r.sway.lim.toFixed(1)} mm${inC(r.scase)}. Stiffen the columns, fix their bases, or brace the frame.`,'var(--acc-t)'];
  const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are blue (lightly used) for more stars.','var(--ok)'];
@@ -880,11 +918,11 @@ function renderPanel(g){
  if(!r.mech&&!r.empty&&!r.unstable&&hasSup()){if(r.umax>1||(r.umax>=r.dmax/L.limit&&g.pass))showTarget={i:r.gov.el.i,c:r.ucase,p:r.gov.j/20};else if(r.sway&&r.sway.u>1){const sm=md().members[r.sway.m];showTarget={i:r.sway.m,c:r.scase,p:sm.b===r.sway.hi?1:0}}
   else if(r.dloc||r.cases[r.dcase].dloc){const dl=r.cases[r.dcase].dloc;showTarget={i:dl.el.i,c:r.dcase,p:dl.j/20}}}
  sm.hidden=!showTarget;sm.textContent=g.pass?'Show the most loaded member':'Show me where';
- if(r.mech||r.empty||r.unstable){$('mDef').innerHTML='<span class="lab">Deflection</span><div class="t"><b>–</b></div>';$('mStr').innerHTML='<span class="lab">Utilisation</span><div class="t"><b>–</b></div>';$('notes').innerHTML=''}
- else{const sw=r.sway&&r.sway.u>r.dmax/L.limit;sw?meter($('mDef'),'Sway',r.sway.d,r.sway.lim,'mm'):meter($('mDef'),'Deflection',r.dmax,L.limit,'mm');meter($('mStr'),'Utilisation',r.umax*100,100,'%','',0);
+ if(r.mech||r.empty||r.unstable){$('mDef').innerHTML=`<span class="lab">${eng()?'Deflection':'Sag'}</span><div class="t"><b>–</b></div>`;$('mStr').innerHTML=`<span class="lab">${eng()?'Utilisation':'Strength'}</span><div class="t"><b>–</b></div>`;$('notes').innerHTML=''}
+ else{const sw=r.sway&&r.sway.u>r.dmax/L.limit;sw?meter($('mDef'),'Sway',r.sway.d,r.sway.lim,'mm'):meter($('mDef'),eng()?'Deflection':'Sag',r.dmax,L.limit,'mm');meter($('mStr'),eng()?'Utilisation':'Strength',r.umax*100,100,'%','',0);
   // only add what the verdict sentence didn't already say
   const over=r.umax>1,flex=r.dmax>L.limit;
-  $('notes').innerHTML=(r.sway&&!sw?`<div>Column drift ${r.sway.d.toFixed(1)} of ${r.sway.lim.toFixed(1)} mm (h/300).</div>`:'')+(r.cases.length>1&&!flex?`<div>Largest deflection ${r.dmax.toFixed(1)} mm, in case “${esc(r.names[r.dcase])}”.</div>`:'')+(r.gov&&!over?`<div>Most loaded: the ${mname(r.gov.el.m)}, ${pct(r.umax)} in ${cname(r.gov.el,r.gov.kind)}${r.cases.length>1?`, case “${esc(r.names[r.ucase])}”`:''}.</div>`:'')}
+  $('notes').innerHTML=(r.sway&&!sw?`<div>Column drift ${r.sway.d.toFixed(1)} of ${r.sway.lim.toFixed(1)} mm (h/300).</div>`:'')+(r.cases.length>1&&!flex?`<div>Largest deflection ${r.dmax.toFixed(1)} mm, in case “${esc(r.names[r.dcase])}”.</div>`:'')+(r.gov&&!over?`<div>Most loaded: the ${mname(r.gov.el.m)}, ${eng()?pct(r.umax)+' in':'governed by'} ${cname(r.gov.el,r.gov.kind)}${r.cases.length>1?`, case “${esc(r.names[r.ucase])}”`:''}.</div>`:'')}
  $('cost').textContent=r.cost;
  $('costSplit').textContent=`Cost ${r.cost}: steel ${Math.round(r.mass)} kg plus supports ${r.supc}`;
  if(L.sandbox){$('stars').innerHTML='<span style="font-size:13px;color:var(--mut)">Free build</span>';$('starnote').textContent=''}
@@ -910,7 +948,7 @@ function govCase(){if(!env||env.mech||env.empty)return 0;if(env.unstable)return 
  env.cases.forEach((r,i)=>{const sv=cs[i]&&cs[i].def===0,v=Math.max(r.umax,sv?0:r.dmax/L.limit,sv||!r.sway?0:r.sway.u);if(v>bv){bv=v;bi=i}});return bi}
 function caseIdx(){const n=env?env.cases.length:1;return ci!=null&&ci<n?ci:govCase()}
 function renderCases(){
- const e=$('cases'),n=env.cases.length;$('keyU').textContent=n>1?'Utilisation, worst case':'Utilisation';
+ const e=$('cases'),n=env.cases.length;$('keyU').textContent=!eng()?'Steel use':n>1?'Utilisation, worst case':'Utilisation';
  if(n<2){e.hidden=true;return}
  const cur=caseIdx(),gv=govCase();
  e.innerHTML=`<span class="cl">Load case</span>${env.names.map((nm,i)=>`<button data-c="${i}" aria-pressed="${i===cur}">${nm}${i===gv&&!env.mech?'<small>governs</small>':''}</button>`).join('')}${ci==null?'':'<button data-c="auto" class="auto">Show governing</button>'}`;
@@ -930,7 +968,7 @@ function renderCoach(g){
  if(m.nodes[0].sup==='free'){step=1;t='Tap the left end of the beam (the dashed ring) and choose <b>Pin</b>.';coach={n:0}}
  else if(m.nodes[1].sup==='free'){step=2;t='Now tap the right end and choose <b>Roller</b>. A pin plus a roller holds the beam without locking it.';coach={n:1}}
  else if(r.mech){step=2;t='Two rollers let the beam slide sideways. Make one end a <b>Pin</b>.'}
- else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded (${pct(r.umax)}).`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>green dot</b>.`;coach={m:0}}
+ else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>green dot</b>.`;coach={m:0}}
  else if(g.st<3){step=4;t='It holds! Lighter steel earns more stars: try the lightest section with a green dot, and cheaper supports.'}
  else{step=4;t='Three stars. Press <b>Next</b> to start the real levels.'}
  e.innerHTML=`<small>Step ${step} of 4</small> ${t}`;e.hidden=false;
@@ -959,15 +997,17 @@ function secIcon(i){
  return `<svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M${x} ${y}h${B}v${tf}h${-(B-tw)/2}v${H-2*tf}h${(B-tw)/2}v${tf}h${-B}v${-tf}h${(B-tw)/2}v${-(H-2*tf)}h${-(B-tw)/2}Z" fill="currentColor"/></svg>`;
 }
 
+function bounds(){
+ const m=md();if(lv().sandbox)return {x0:-1.5,x1:12.5,y0:-2,y1:7};
+ const xs=m.nodes.map(n=>n.x),ys=m.nodes.map(n=>n.y);return {x0:Math.min(...xs)-1.2,x1:Math.max(...xs)+1.2,y0:Math.min(...ys)-1.9,y1:Math.max(...ys)+2.2};
+}
 function view(W,H){
- const m=md(),L=lv();let b;
- if(L.sandbox)b={x0:-1.5,x1:12.5,y0:-2,y1:7};
- else{const xs=m.nodes.map(n=>n.x),ys=m.nodes.map(n=>n.y);b={x0:Math.min(...xs)-1.2,x1:Math.max(...xs)+1.2,y0:Math.min(...ys)-1.9,y1:Math.max(...ys)+2.2}}
+ const b=bounds();
  const s=Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(H+(b.y1-b.y0)*s)/2+b.y0*s+14;
  return {s,b,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
 }
 function nodeLabel(p){const md0=md();return `Node at ${+p.x.toFixed(2)}, ${+p.y.toFixed(2)} m, ${p.sup==='free'?'no support':p.sup+' support'}${!p.can&&!lv().sandbox?', supports not allowed':''}${p.fx||p.fy?', loaded':''}`}
-function memberLabel(b,i){const el=res&&res.els&&res.els.find(e=>e.i===i);return `${mname(b)[0].toUpperCase()+mname(b).slice(1)}, ${b.sec<0?'not built':SECS[b.sec].n}${el?`, ${pct(env.um?env.um[i]:el.umax)} utilised`:''}`}
+function memberLabel(b,i){const el=res&&res.els&&res.els.find(e=>e.i===i);return `${mname(b)[0].toUpperCase()+mname(b).slice(1)}, ${b.sec<0?'not built':SECS[b.sec].n}${el?`, ${use(env.um?env.um[i]:el.umax)}${eng()?' utilised':''}`:''}`}
 function ucol(u){if(u>1)return 'var(--acc)';return `hsl(${220-190*u} 80% ${u>.6?48:52}%)`}
 function arrow(x1,y1,x2,y2,col,w=2){
  const a=Math.atan2(y2-y1,x2-x1),h=8;
@@ -991,7 +1031,11 @@ function supportSvg(p,i,x,y){
 }
 let V=null;
 function draw(){
- const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const W=svg.clientWidth;if(!W)return;
+ // phones: fit the drawing's height to the structure, so it isn't pushed below the fold by empty grid
+ const bx=bounds(),fit=innerWidth<=640?Math.round(Math.max(260,W*(bx.y1-bx.y0)/(bx.x1-bx.x0)+30))+'px':'';   // capped by CSS max-height
+ if(svg.style.height!==fit)svg.style.height=fit;
+ const H=svg.clientHeight;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const m=md(),L=lv(),v=view(W,H),r=res;V=v;let o='';
  // loads are drawn for the load case on show
@@ -1070,8 +1114,8 @@ function draw(){
  if(ok&&amp>.98&&r.dloc){   // no vertical movement (a column that only sways): no sag marker
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
   o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc-t)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)<0.25?'Bending':'Buckling'):{cs:'Stress',v:'Shear'}[r.gov.kind];
-  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,`${gl} ${pct(r.umax)}`,sc,'end'));
+  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc-t)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)>=0.25?'Buckling':r.gov.el.checks.b.chiLT<1?'Twisting':'Bending'):{cs:'Stress',v:'Shear'}[r.gov.kind];
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,eng()?`${gl} ${pct(r.umax)}`:gl,sc,'end'));
  }
  if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
@@ -1087,7 +1131,8 @@ function draw(){
  if(cs&&cs.s)Object.entries(cs.s).forEach(([i,d])=>{const p=m.nodes[i];if(!p||p.sup==='free'||!(r&&r.used&&r.used[i]))return;const [x,y]=np(+i);
   o+=arrow(x-26,y+6,x-26,y+30,'var(--acc)',2)+label(x-32,y+46,`settles ${Math.hypot(d[0],d[1])} mm`,'var(--acc-t)','end')});
  // probe marker
- if(sel&&sel.t==='m'&&sel.p!=null&&r&&r.els){const b=m.members[sel.i],el=b&&r.els.find(e=>e.i===sel.i);
+ // the probe marker goes with the engineer-only readout
+ if(eng()&&sel&&sel.t==='m'&&sel.p!=null&&r&&r.els){const b=m.members[sel.i],el=b&&r.els.find(e=>e.i===sel.i);
   if(el){const A=m.nodes[b.a],B=m.nodes[b.b],q=at(el,sel.p),x=v.X(A.x+(B.x-A.x)*sel.p+q.gx*a),y=v.Y(A.y+(B.y-A.y)*sel.p+q.gy*a);
    o+=`<line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--blue)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`}}
  // tutorial hint
@@ -1103,6 +1148,34 @@ function draw(){
 }
 
 // popover editor
+// engineer view: each check as formula → numbers → result, with its EN 1993-1-1 clause
+function workHtml(el){
+ const w=working(el),S=el.S,b=w.b,f=(v,d=1)=>(+v).toFixed(d),A=x=>f(Math.abs(x)),ol='<span class="ol">λ</span>',fy=`f<sub>y</sub>`;
+ const sec=(t,cl,ls)=>`<div class="ws"><h4>${t}<span>${cl}</span></h4>${ls.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}</div>`;
+ let h=`<p class="wh">${S.n}, S235: ${fy} = ${w.fy} MPa, γ<sub>M0</sub> = ${GM0.toFixed(1)}, γ<sub>M1</sub> = ${GM1.toFixed(1)}. Forces at ULS (1.35 × self-weight + 1.5 × other loads), from a second-order analysis.</p>`;
+ h+=sec('Bending + axial','6.2.1(7)',[`At x = ${f(w.cs.x,2)} m: N = ${A(w.cs.N)} kN, M = ${A(w.cs.M)} kNm`,
+  `N<sub>pl</sub> = A ${fy}/γ<sub>M0</sub> = ${f(S.A*1e4)} cm² × ${w.fy} MPa = ${f(w.cs.Npl,0)} kN`,
+  `M<sub>el</sub> = W<sub>el,y</sub> ${fy}/γ<sub>M0</sub> = ${f(S.W*1e6)} cm³ × ${w.fy} MPa = ${f(w.cs.Mel)} kNm`,
+  `|N|/N<sub>pl</sub> + |M|/M<sub>el</sub> = ${A(w.cs.N)}/${f(w.cs.Npl,0)} + ${A(w.cs.M)}/${f(w.cs.Mel)} = <b>${f(w.cs.u,3)}</b>`]);
+ h+=sec('Shear','6.2.6',[`At x = ${f(w.v.x,2)} m: V = ${A(w.v.V)} kN`,
+  `V<sub>pl</sub> = A<sub>v,z</sub> ${fy}/(√3 γ<sub>M0</sub>) = ${f(S.Av*1e4,2)} cm² × ${w.fy} MPa/√3 = ${f(w.v.Vpl,0)} kN`,
+  `|V|/V<sub>pl</sub> = ${A(w.v.V)}/${f(w.v.Vpl,0)} = <b>${f(w.v.u,3)}</b>`]);
+ if(b){
+  if(b.Nc>1e-6){const ax=k=>{const a=b[k];return `${k}-${k}, curve ${k==='y'?'a':'b'} (α = ${a.a}): ${ol} = ${f(b.Lcr*100,0)}/(${f(a.i*100,2)} × ${f(LAM1,1)}) = ${f(a.lam,3)}, `+(a.lam<=0.2?`χ = 1 (${ol} ≤ 0.2)`:`Φ = ${f(a.phi,3)}, χ = ${f(a.chi,3)}`)+(k===b.axis?' ← governs':'')};
+   h+=sec('Flexural buckling','6.3.1',[`N<sub>c</sub> = ${f(b.Nc)} kN, L<sub>cr</sub> = ${f(b.Lcr,2)} m; ${ol} = L<sub>cr</sub>/(i λ<sub>1</sub>), Φ = 0.5[1 + α(${ol} − 0.2) + ${ol}²], χ = 1/(Φ + √(Φ² − ${ol}²))`,
+    ax('y'),ax('z'),`N<sub>b,Rd</sub> = χ A ${fy}/γ<sub>M1</sub> = ${f(b.chi,3)} × ${f(w.cs.Npl,0)} = ${f(b.Nb,0)} kN`])}
+  if(b.Mm>1e-6){const t=b.lt,lL=`${ol}<sub>LT</sub>`;
+   h+=sec('Lateral-torsional buckling','6.3.2.3',[`M<sub>max</sub> = ${f(b.Mm)} kNm, unrestrained length L = ${f(t.L,2)} m, C<sub>1</sub> = ${f(t.C1,3)}`,
+    `M<sub>cr</sub> = C<sub>1</sub> π²EI<sub>z</sub>/L² · √(I<sub>w</sub>/I<sub>z</sub> + L²GI<sub>t</sub>/(π²EI<sub>z</sub>)) = ${f(t.Mcr)} kNm`,
+    `${lL} = √(W<sub>el,y</sub> ${fy}/M<sub>cr</sub>) = √(${f(w.cs.Mel)}/${f(t.Mcr)}) = ${f(t.lam,3)}`,
+    t.phi==null?`χ<sub>LT</sub> = 1 (${lL} ≤ 0.4)`:`Curve ${t.a===0.34?'b':'c'} (h/b ${S.h/S.b>2?'>':'≤'} 2, α<sub>LT</sub> = ${t.a}): Φ<sub>LT</sub> = 0.5[1 + α<sub>LT</sub>(${lL} − 0.4) + 0.75 ${lL}²] = ${f(t.phi,3)}`,
+    t.phi==null?'':`χ<sub>LT</sub> = min(1/(Φ<sub>LT</sub> + √(Φ<sub>LT</sub>² − 0.75 ${lL}²)), 1, 1/${lL}²) = ${f(t.chi,3)}`,
+    `M<sub>b,Rd</sub> = χ<sub>LT</sub> W<sub>el,y</sub> ${fy}/γ<sub>M1</sub> = ${f(t.chi,3)} × ${f(w.cs.Mel)} = ${f(b.Mb)} kNm`])}
+  h+=sec('Buckling interaction','6.3.3, k = 1',[`N<sub>c</sub>/N<sub>b,Rd</sub> + M<sub>max</sub>/M<sub>b,Rd</sub> = ${f(b.Nc)}/${f(b.Nb,0)} + ${f(b.Mm)}/${f(b.Mb)} = <b>${f(b.u,3)}</b>`]);
+ }
+ h+=`<h4 class="wsn">Simplifications</h4><ul>${w.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
+ return `<details class="wk"${wkOpen?' open':''}><summary>Show working</summary>${h}</details>`;
+}
 function renderPop(){
  const m=md(),L=lv();let h='';
  const ids=selIds();
@@ -1133,7 +1206,7 @@ function renderPop(){
   const el=res.els&&res.els.find(x=>x.i===sel.i);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(analyse(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${eng()?pct(el.umax)+' utilised':Use(el.umax)}${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
   const fp=v=>+v.toFixed(2),endTxt=k=>{const p=m.nodes[k?b.b:b.a];return `(${fp(p.x)}, ${fp(p.y)})`};
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
@@ -1142,10 +1215,10 @@ function renderPop(){
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small></button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}Arrow keys step lighter or heavier. Shift-click or <b>Select several</b> to edit several members at once. <button class="lk" data-all="m">Select all members</button></p>`;
-  if(el)h+=`<div id="probe" class="probe"></div>`;
+  if(el)h+=`<div id="probe" class="probe eng"></div>`;
   if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
    const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
-   h+=`<details class="ckd"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div></details>`}
+   h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details>`}
   if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
  }
  pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();placePop();requestAnimationFrame(placePop);
@@ -1197,7 +1270,7 @@ svg.addEventListener('click',ev=>{
   if(tool==='member'&&n!==null){
    if(pend===null||pend===n){pend=n;draw();return}
    if(m.members.length>=MMAX)toast(`Up to ${MMAX} members`);
-   else if(!m.members.some(b=>(b.a===pend&&b.b===n)||(b.a===n&&b.b===pend))){push();m.members.push({a:pend,b:n,q:0,opt:0,sec:2})}
+   else if(!m.members.some(b=>(b.a===pend&&b.b===n)||(b.a===n&&b.b===pend))){push();m.members.push({a:pend,b:n,q:0,opt:0,sec:SANDBOX_SEC})}
    pend=n;changed();return}
   if(tool==='member'){pend=null;draw();return}
   if(tool==='delete'){
@@ -1209,7 +1282,12 @@ svg.addEventListener('click',ev=>{
  if(n!==null)pick('n',n,ev);else if(mi!==null)pick('m',mi,ev);else if(!multi)sel=null;
  renderPop();draw();
 });
-pop.addEventListener('toggle',ev=>{if(ev.target.classList&&ev.target.classList.contains('ckd'))ckOpen=ev.target.open},true);
+pop.addEventListener('toggle',ev=>{const c=ev.target.classList;if(!c)return;if(c.contains('ckd'))ckOpen=ev.target.open;if(c.contains('wk'))wkOpen=ev.target.open},true);
+function setMode(m){mode=m;store.set('mode',m);document.body.dataset.mode=m;
+ $('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+ if(!eng()){vw.dia='';vw.rxn=false;ci=null;$('vRxn').setAttribute('aria-pressed',false);$('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',false))}
+ changed(false)}
+$('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
 pop.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const m=md();
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
@@ -1229,12 +1307,13 @@ pop.addEventListener('change',ev=>{
  push();if(t.id==='fx')m.nodes[sel.i].fx=cl(-FMAX,FMAX);if(t.id==='fy')m.nodes[sel.i].fy=cl(-FMAX,FMAX);if(t.id==='q')m.members[sel.i].q=cl(0,QMAX);changed();
 });
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
-$('chaps').addEventListener('click',ev=>{const b=ev.target.closest('[data-ch]');if(!b)return;shownCh=b.dataset.ch;renderNav();const f=$('levels').querySelector('button');if(f)f.focus({preventScroll:true})});
+$('chaps').addEventListener('click',ev=>{const b=ev.target.closest('[data-ch]');if(!b)return;shownCh=b.dataset.ch;
+ const sb=LV.findIndex(l=>l.ch===shownCh&&l.sandbox);if(sb>=0&&sb!==li)goLevel(sb);else renderNav();const f=$('levels').querySelector('button');if(f)f.focus({preventScroll:true})});
 $('next').addEventListener('click',()=>goLevel(li+1));
 $('vMulti').addEventListener('click',()=>{multi=!multi;renderTools();toast(multi?'Tap members or nodes to add them to the selection':'Single selection')});
 $('hNext').addEventListener('click',()=>goLevel(li+1));
 $('skip').addEventListener('click',ev=>{ev.preventDefault();const f=svg.querySelector('line.hit,circle.hit');if(f)f.focus()});
-$('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
+$('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;if(eng())ckOpen=true;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
  $('stage').scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
 $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
 ['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
@@ -1358,9 +1437,10 @@ async function openHash(){const h=location.hash;if(!h.startsWith('#share='))retu
  try{openShared(await unpack(h.slice(7)))}catch(e){toast(`Couldn't open the shared link: ${e.message||'it is damaged'}`)}
  history.replaceState(null,'',location.href.split('#')[0])}
 addEventListener('hashchange',openHash);
-const ro=new ResizeObserver(draw);ro.observe(svg);
+const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(svg);   // a frame later: draw() may resize the svg it observes
 wasPass=grade(analyse(md()),lv()).pass;
 
+document.body.dataset.mode=mode;$('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
 renderTools();changed();openHash();
 
 }

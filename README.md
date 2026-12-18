@@ -4,6 +4,8 @@
 
 A puzzle game about 2D structures. Place supports and choose steel I-sections so beams and frames carry their loads within deflection and stress limits, using as little steel as possible. A live frame solver (stiffness method, Euler–Bernoulli elements) draws the deformed shape, bending moments and reactions. The analysis is second order (P-Δ). Members are checked to Eurocode 3 at factored loads (1.35G + 1.5Q): bending with axial force, shear, flexural buckling about both axes and lateral-torsional buckling. Deflection and column drift are checked at unfactored loads. Levels can have hinges, several load cases (the worst governs) and support settlement.
 
+Two views share the same rules. **Casual** shows the result in words. **Engineer** adds force diagrams, reactions, utilisation and, for each member, the Eurocode 3 working step by step.
+
 The site is plain HTML and JavaScript modules: no build step. The optional scoreboard is a Cloudflare Worker with a D1 database.
 
 ```

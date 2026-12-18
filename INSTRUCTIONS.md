@@ -58,12 +58,12 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 | Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. |
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **green dot** on a section means the whole structure would pass with it. |
 | Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A green dot means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
-| Read values at any point | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
+| Read values at any point (Engineer view) | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
 | Build an optional member (Bridge level) | Tap a dashed member and give it a section. Choose None to remove it. |
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
 | Undo / start over | **Undo** (Ctrl/Cmd+Z), **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y) and **Reset level**. Reset can be undone. |
-| Show more | Toggle **Deformed** and **Reactions** above the drawing. Under **Diagram**, choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
-| Switch load case | Levels with several load cases show a **Load case** row above the drawing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
+| Show more | Toggle **Shape** above the drawing. In Engineer view, also **Reactions**, and under **Diagram** choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
+| Switch load case (Engineer view) | Levels with several load cases show a **Load case** row above the drawing. Casual view always draws the case closest to failing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
 | Compare with the best | After you earn 3 stars on a level, **Compare** unlocks. It draws the cheapest known design in green behind yours and lists every difference in the results card. |
 
 **Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
@@ -92,17 +92,29 @@ The new level appears under **Custom** and is saved in your browser. Send it wit
 
 To turn a custom level into a permanent built-in one, export it, copy its fields into `LV` in `src/core.js` (give it an `id`, `v: 1` and a `ch`), then run `npm run tune -- --write` and `npm test`.
 
+### Casual and Engineer view
+
+The toggle at the top right switches between two views of the same game. Both apply the same rules and give the same result, and the game remembers your choice.
+
+- **Casual** (the default) shows the drawing, the result and the cost. Strength is shown in words: lightly used, well used, near its limit, overloaded.
+- **Engineer** adds:
+  - utilisation percentages;
+  - force diagrams and reactions;
+  - the load-case row;
+  - values at any point along a member;
+  - each member's checks, with **Show working** for the Eurocode 3 calculation.
+
 ### Reading the drawing
 
 - The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor. While a force diagram is on, members are drawn straight so the diagram stays readable.
 - **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it has yielded.
 - **Thickness** shows section size.
-- The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check and its utilisation, for example "Buckling 96%".
-- Tap a member to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, λ̄ and which axis governs.
+- The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Engineer view adds the utilisation, for example "Buckling 96%".
+- In Engineer view, tap a member and open **Checks** to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, χ<sub>LT</sub>, the buckling length and C<sub>1</sub>. **Show working** sets out each check step by step: formula, numbers and result, with its EN 1993-1-1 clause, followed by the simplifications the game makes.
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **title block** at the top of the drawing shows the result, deflection and utilisation, cost and rating. A **Next** button appears when you pass. The **What’s happening** panel beside it explains what governs and in which load case. **Show me where** selects the member that decides the result and opens its checks.
+- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating. A **Next** button appears when you pass. The **What’s happening** panel beside it explains what governs and in which load case. **Show me where** selects the member that decides the result, and in Engineer view opens its checks.
 - Levels are grouped in chapter tabs at the top. Each tab shows how many of its levels you've solved.
 - Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 
@@ -137,7 +149,7 @@ Levels are grouped in chapters. Each chapter shows how many levels you've solved
 | | Warren truss | Diagonals alternate between tension and compression. Equal forces, but only the compressed ones need to resist buckling. |
 | | Bridge | Frame action versus truss action: diagonals carry shear by axial force. The compressed top chord governs by buckling. Includes self-weight. |
 | | Three-hinged arch | A parabolic arch under uniform load is in pure compression (zero moment); half-span load brings bending. It needs pins at both supports. |
-| Free build | Sandbox | Build anything. |
+| Free build | Sandbox | Build anything. The tab opens the sandbox directly. |
 
 **Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the member edit box, **Hinge at …** puts a hinge at either end of the member. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
 
@@ -199,6 +211,7 @@ Lateral-torsional buckling (6.3.2.3, rolled sections):
 
 **Not included:**
 
+- global sway imperfections (5.3.2), which EN 1993-1-1 pairs with checking members over their length between restraints;
 - shear–moment interaction;
 - ψ₀ combination factors;
 - load-height effects on M<sub>cr</sub>;

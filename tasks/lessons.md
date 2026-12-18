@@ -1,5 +1,13 @@
 # Lessons (newest first)
 
+## 2026-12-18: in this repo's long lines, a `//` comment swallows the rest of the line
+- **What happened:** I appended `// the probe marker goes with …` after an `if(…){` in `draw()`, but the same line went on with `const b=…,el=…;`. Those declarations became comment text, so `draw()` threw `el is not defined` whenever a member was selected in Engineer view. The build's parse check passed, because a comment is valid. The unit tests passed, because they never run the drawing. I had made the edit after my last browser run. The review caught it.
+- **Rule:** in `src/app.js` and `src/core.js`, give every comment its own line, never one in the middle of an existing line. After the **last** edit to `src/app.js` or `index.html`, re-run the browser checks, not only `node --test`. Each check must tap a member and edit it in both views.
+
+## 2026-12-17: a rule change must reach every sentence that states the rule
+- **What happened:** phase 3 changed the deflection limit to vertical sag and added drift ≤ h/300. Its tests, docs section and verdicts were all updated. But three level briefs still said "Sway ≤ 20 mm", and the "How it's calculated" footer still said "Linear elastic … LTB and P-Δ are not included". I only found them from a phase 4 screenshot.
+- **Rule:** when a rule changes, grep for every place that states it, not only the code: the level `brief` and `concept` in `LV`, the footer in `index.html`, the verdict strings in `app.js`, INSTRUCTIONS and README. Before you call it done, read one screenshot of each chapter.
+
 ## 2026-12-17: a result field that changes meaning must be checked against every reader
 - **What happened:** phase 3 changed `dmax` from total movement to vertical sag and added `unstable` as a new way to fail. The app still scaled the drawing by `dmax`: a column that only sways was not drawn, and one with 1 kN of vertical load was drawn 2 km wide. It still assumed every failure is a mechanism, so it drew another load case and labelled it "governs". It still put the "Show me" marker on the sag point, so it marked the beam when a column swayed too much. My own fix then crashed on a `null` `dloc`.
 - **Rule:** before you change what a result field means, or add a new failure state, `grep -n` every reader of it in `src/app.js` and `worker/`. Give each reader a test, or a browser check, on a case where the old and new meanings differ: sway only, one unstable case among several, zero vertical movement.
