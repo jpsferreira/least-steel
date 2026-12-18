@@ -46,6 +46,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 
 #chaps button[aria-selected=true] span{color:inherit;opacity:.75}
 #mode{flex:none}
 @media(max-width:900px){#chaps{margin-left:0;width:100%;order:3}#mode{margin-left:auto}}
+@media(max-width:640px){#chaps{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#chaps button{justify-content:center}}
 body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #levels{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
 #levels button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;padding:6px 14px;min-width:112px;text-align:left;line-height:1.3;font-size:14px}
@@ -300,6 +301,17 @@ aside{display:flex;flex-direction:column;gap:16px}
 #io .warn{color:var(--acc-t)}#io .hint{color:var(--mut);font-size:13px}#io .sum{background:var(--soft);border-radius:8px;padding:6px 10px}
 #io .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 #io .pri:disabled{opacity:.6;cursor:wait}
+/* touch screens: 44 px targets, and no keyboard or mouse hints */
+.tch{display:none}
+@media (pointer:coarse){
+ button:not(.lk),summary,#chaps button,.seg2 button,#idea summary,.ckd summary,#showMe,#hNext,#cases button,.hg button{min-height:44px}
+ .foot summary{min-height:44px}
+ .dseg .dl{line-height:44px}
+ #chaps button{align-items:center}
+ .x,.bar .dseg button,#dia button{min-width:44px}.x{width:44px}
+ .lk{padding:13px 0;margin:-13px 0}   /* a taller hit area, same layout */
+ .kb{display:none}.tch{display:inline}
+}
 </style>
 <aside>
 <div id="res" aria-live="polite">

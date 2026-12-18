@@ -12,6 +12,7 @@ const vw={def:true,dia:'',rxn:false,cmp:false};
 // casual and engineer: same rules, different view (CSS hides .eng in casual and .cas in engineer)
 let mode=store.get('mode')==='eng'?'eng':'casual';const eng=()=>mode==='eng';
 const SBX=LV.findIndex(l=>l.sandbox);
+const coarse=matchMedia('(pointer:coarse)');
 const refOf=L=>L.ref||BEST[L.id];
 // selection: sel={t:'n'|'m', i: last picked, p: probe position, many: all picked when more than one}
 let multi=false;
@@ -188,9 +189,10 @@ function bounds(){
  const m=md();if(lv().sandbox)return {x0:-1.5,x1:12.5,y0:-2,y1:7};
  const xs=m.nodes.map(n=>n.x),ys=m.nodes.map(n=>n.y);return {x0:Math.min(...xs)-1.2,x1:Math.max(...xs)+1.2,y0:Math.min(...ys)-1.9,y1:Math.max(...ys)+2.2};
 }
+const BAND=()=>innerWidth<=640?44:0;   // phones: the note and colour key stack in a band at the bottom of the drawing
 function view(W,H){
- const b=bounds();
- const s=Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(H+(b.y1-b.y0)*s)/2+b.y0*s+14;
+ const b=bounds(),h=H-BAND();
+ const s=Math.min(W/(b.x1-b.x0),h/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(h+(b.y1-b.y0)*s)/2+b.y0*s+14;
  return {s,b,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
 }
 function nodeLabel(p){const md0=md();return `Node at ${+p.x.toFixed(2)}, ${+p.y.toFixed(2)} m, ${p.sup==='free'?'no support':p.sup+' support'}${!p.can&&!lv().sandbox?', supports not allowed':''}${p.fx||p.fy?', loaded':''}`}
@@ -220,7 +222,7 @@ let V=null;
 function draw(){
  const W=svg.clientWidth;if(!W)return;
  // phones: fit the drawing's height to the structure, so it isn't pushed below the fold by empty grid
- const bx=bounds(),fit=innerWidth<=640?Math.round(Math.max(260,W*(bx.y1-bx.y0)/(bx.x1-bx.x0)+30))+'px':'';   // capped by CSS max-height
+ const bx=bounds(),fit=innerWidth<=640?Math.round(Math.max(260,W*(bx.y1-bx.y0)/(bx.x1-bx.x0)+30+BAND()))+'px':'';   // capped by CSS max-height
  if(svg.style.height!==fit)svg.style.height=fit;
  const H=svg.clientHeight;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -283,8 +285,10 @@ function draw(){
   if(el)o+=`<polyline class="hit" data-m="${i}" points="${el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`});
  // sandbox: members marked optional for players get a dashed stripe
  if(L.sandbox)m.members.forEach((b,i)=>{if(!b.opt||b.sec<0)return;const P=lastPts[i]||[[v.X(m.nodes[b.a].x),v.Y(m.nodes[b.a].y)],[v.X(m.nodes[b.b].x),v.Y(m.nodes[b.b].y)]];o+=`<polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-dasharray="6 6" pointer-events="none"/>`});
- if(m.members.length<=6&&!vw.dia)m.members.forEach(b=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,mx=v.X(A.x+(B.x-A.x)*.3),my=v.Y(A.y+(B.y-A.y)*.3);
-  o+=`<text x="${mx+(vert?12:0)}" y="${my+(vert?4:22)}" ${vert?'':'text-anchor="middle"'} font-size="12" fill="var(--mut)" pointer-events="none">${SECS[b.sec].n}</text>`});
+ if(m.members.length<=6&&!vw.dia){const bc=bounds(),cx=v.X((bc.x0+bc.x1)/2);
+  m.members.forEach((b,i)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,P=lastPts[i],q=P?P[Math.round(.3*(P.length-1))]:[v.X(A.x+(B.x-A.x)*.3),v.Y(A.y+(B.y-A.y)*.3)];
+   const left=vert&&v.X(A.x)>cx+1;   // a column right of centre is labelled on its inner (left) side, clear of the edge
+   o+=`<text x="${q[0]+(vert?(left?-12:12):0)}" y="${q[1]+(vert?4:22)}" text-anchor="${vert?(left?'end':'start'):'middle'}" font-size="12" fill="var(--mut)" stroke="var(--paper)" stroke-width="3" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${SECS[b.sec].n}</text>`})}
  m.nodes.forEach((p,i)=>{const [x,y]=np(i);
   if(r&&r.used[i]||L.sandbox)o+=supportSvg(p,i,x,y);
   if((L.sandbox?p.allow===true:p.can)&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
@@ -326,7 +330,7 @@ function draw(){
  if(coach&&coach.n!=null&&m.nodes[coach.n]){const [x,y]=np(coach.n);o+=`<circle class="pulse" cx="${x}" cy="${y}" r="15"/>`}
  if(coach&&coach.m!=null&&m.members[coach.m]){const b=m.members[coach.m],A=m.nodes[b.a],B=m.nodes[b.b];o+=`<line class="pulseL" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}"/>`}
  // node hits last
- m.nodes.forEach((p,i)=>{const [x,y]=np(i);o+=`<circle class="hit" data-n="${i}" tabindex="0" role="button" aria-label="${esc(nodeLabel(p))}" cx="${x}" cy="${y}" r="17" fill="transparent"/>`});
+ m.nodes.forEach((p,i)=>{const [x,y]=np(i);o+=`<circle class="hit" data-n="${i}" tabindex="0" role="button" aria-label="${esc(nodeLabel(p))}" cx="${x}" cy="${y}" r="${coarse.matches?Math.min(22,Math.max(17,0.45*v.s)).toFixed(1):17}" fill="transparent"/>`});
  const ae=document.activeElement,fk=ae&&svg.contains(ae)&&ae.dataset?(ae.dataset.n!=null?`circle.hit[data-n="${ae.dataset.n}"]`:ae.dataset.m!=null?`line.hit[data-m="${ae.dataset.m}"]`:null):null;
  svg.innerHTML=o;
  svg.setAttribute('aria-label',`${L.name}: ${m.nodes.length} nodes and ${m.members.length} members. Tab to a node or member and press Enter to edit it.`);
@@ -371,7 +375,7 @@ function renderPop(){
   h=`<div class="hd"><div><b>${ns.length} nodes selected</b><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
   if(cn.length)h+=`<div class="opts">${SUPS.filter(s=>cn.every(p=>supsAt(p).includes(s))).map(s=>`<button data-sup="${s}" aria-pressed="${same(s)}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]*cn.length:'free'}</small></button>`).join('')}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${ns.every(p=>p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
-  h+=`<p class="ky">Shift-click or <b>Select several</b> adds or removes nodes. Keys 1–4.</p>`;
+  h+=`<p class="ky"><span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove nodes.<span class="kb"> Keys 1–4.</span></p>`;
  }else if(sel&&sel.many&&sel.t==='m'){
   const bs=ids.map(i=>m.members[i]).filter(Boolean),len=b=>Math.hypot(m.nodes[b.b].x-m.nodes[b.a].x,m.nodes[b.b].y-m.nodes[b.a].y),Lt=bs.reduce((t,b)=>t+len(b),0),allOpt=bs.every(b=>b.opt);
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=bs.map(b=>b.sec);for(let i=allOpt?-1:0;i<SECS.length;i++){bs.forEach(b=>b.sec=i);if(grade(analyse(m),L).pass)fits.add(i)}bs.forEach((b,k)=>b.sec=o[k])}
@@ -379,14 +383,14 @@ function renderPop(){
   h=`<div class="hd"><div><b>${bs.length} members selected</b><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${allOpt}">Optional for players</button></div>`;
   h+=`<div class="opts">`+(allOpt?`<button data-sec="-1" aria-pressed="${cur===-1}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`:'')+SECS.map((x,i)=>`<button data-sec="${i}" aria-pressed="${cur===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${x.n}<small>${Math.round(x.m*Lt)} kg</small></button>`).join('')+'</div>';
-  h+=`<p class="ky">${fits.size?'Green dot: the structure passes if all of them get that section. ':''}Shift-click or <b>Select several</b> adds or removes members. Arrow keys step each one lighter or heavier.</p>`;
+  h+=`<p class="ky">${fits.size?'Green dot: the structure passes if all of them get that section. ':''}<span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove members.<span class="kb"> Arrow keys step each one lighter or heavier.</span></p>`;
  }else if(sel&&sel.t==='n'&&m.nodes[sel.i]){
   const p=m.nodes[sel.i];
   h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
-  if(p.can)h+=`<div class="opts">${supsAt(p).map(s=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation. Keys 1–4.</p>`;
+  if(p.can)h+=`<div class="opts">${supsAt(p).map(s=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation.<span class="kb"> Keys 1–4.</span></p>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${!!(p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   if(L.sandbox&&(p.allow??p.sup!=='free'))h+=`<div class="hg" role="group" aria-label="Support types players may use here">${SUPS.slice(1).map(s=>`<button data-only="${s}" aria-pressed="${!p.only||p.only.includes(s)}">${s[0].toUpperCase()+s.slice(1)} allowed</button>`).join('')}</div>`;
-  h+=`<p class="ky">Shift-click or <b>Select several</b> to edit several nodes at once. <button class="lk" data-all="n">Select all ${L.sandbox?'nodes':'support nodes'}</button></p>`;
+  h+=`<p class="ky"><span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to edit several nodes at once. <button class="lk" data-all="n">Select all ${L.sandbox?'nodes':'support nodes'}</button></p>`;
   if(L.sandbox)h+=`<div class="fld"><label>Fx (kN, + right)<input id="fx" type="number" step="5" value="${p.fx}"></label><label>Fy (kN, + up)<input id="fy" type="number" step="5" value="${p.fy}"></label></div>`;
  }else if(sel&&sel.t==='m'&&m.members[sel.i]){
   const b=m.members[sel.i],A=m.nodes[b.a],B=m.nodes[b.b],Lm=Math.hypot(B.x-A.x,B.y-A.y);
@@ -401,7 +405,7 @@ function renderPop(){
   h+=`<div class="opts">`;
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small></button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small></button>`).join('')+'</div>';
-  h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}Arrow keys step lighter or heavier. Shift-click or <b>Select several</b> to edit several members at once. <button class="lk" data-all="m">Select all members</button></p>`;
+  h+=`<p class="ky">${fits.size?'Green dot: the whole structure passes with that choice. ':''}<span class="kb">Arrow keys step lighter or heavier. Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to edit several members at once. <button class="lk" data-all="m">Select all members</button></p>`;
   if(el)h+=`<div id="probe" class="probe eng"></div>`;
   if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
    const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
