@@ -6,7 +6,7 @@ A puzzle game about 2D structures. Place supports and choose steel I-sections so
 
 Two views share the same rules. **Casual** shows the result in words. **Engineer** adds force diagrams, reactions, utilisation and, for each member, the Eurocode 3 working step by step.
 
-The site is plain HTML and JavaScript modules: no build step. The optional scoreboard is a Cloudflare Worker with a D1 database.
+The site is plain HTML and JavaScript modules, served as they are. Only `play.html` is generated: after changing `index.html` or `src/`, run `npm run build:single` and commit it. The optional scoreboard is a Cloudflare Worker with a D1 database.
 
 ```
 index.html            page and styles (needs a web server)
@@ -28,6 +28,7 @@ tools/tune.mjs        searches for the cheapest design per level and sets star t
 npm install          # only needed for the Worker (installs wrangler)
 npm test             # solver and level tests
 npm run dev:site     # game at http://localhost:8080
+npm run build:single # rebuild play.html
 ```
 
 To try the scoreboard locally as well:
@@ -54,8 +55,10 @@ You need a free Cloudflare account.
 ```sh
 npx wrangler login
 npx wrangler d1 create beamlab            # copy the database_id it prints into worker/wrangler.toml
-npx wrangler d1 execute beamlab --remote --file worker/schema.sql
+cd worker
+npx wrangler d1 execute beamlab --remote --file schema.sql
 npx wrangler secret put SALT              # any long random string (used to hash IP addresses)
+cd ..
 ```
 
 In `worker/wrangler.toml`, set `ALLOWED_ORIGINS` to your site, for example `"https://YOUR-USER.github.io"`. Then:
@@ -81,7 +84,7 @@ What it can't stop: people copying each other's designs. That's normal for puzzl
 
 ## Changing levels
 
-Levels live in `LV` in `src/core.js`. If you change a level's geometry, loads, limit or star thresholds, **increase its `v`**: the scoreboard then starts a fresh table for it and rejects designs from the old version. Then run `npm run tune -- --write`: it resets the star targets and writes the cheapest design per level to `src/best-designs.js`, which the tests use to prove every level can reach 3 stars.
+Levels live in `LV` in `src/core.js`. If you change a level's geometry, loads, limit or star thresholds **after it has gone online**, **increase its `v`**: the scoreboard then starts a fresh table for it and rejects designs from the old version. Then run `npm run tune -- --write`: it resets the star targets and writes the cheapest design per level to `src/best-designs.js`, which the tests use to prove every level can reach 3 stars.
 
 ## API
 

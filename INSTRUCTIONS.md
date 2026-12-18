@@ -59,12 +59,12 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **green dot** on a section means the whole structure would pass with it. |
 | Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A green dot means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
 | Read values at any point (Engineer view) | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
-| Build an optional member (Bridge level) | Tap a dashed member and give it a section. Choose None to remove it. |
+| Build an optional member (Two-storey frame, Roof truss, Bridge) | Tap a dashed member and give it a section. Choose None to remove it. |
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
 | Undo / start over | **Undo** (Ctrl/Cmd+Z), **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y) and **Reset level**. Reset can be undone. |
 | Show more | Toggle **Shape** above the drawing. In Engineer view, also **Reactions**, and under **Diagram** choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
 | Switch load case (Engineer view) | Levels with several load cases show a **Load case** row above the drawing. Casual view always draws the case closest to failing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
-| Compare with the best | After you earn 3 stars on a level, **Compare** unlocks. It draws the cheapest known design in green behind yours and lists every difference in the results card. |
+| Compare with the best | After you earn 3 stars on a level, **Compare** unlocks. It draws the cheapest known design in green behind yours and lists the differences (up to eight) in the results card. |
 
 **Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
 
@@ -73,7 +73,7 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 | To do this | Do this |
 |---|---|
 | Share what you're working on | **Share link** makes a link that opens it for someone else. What it opens depends on where you are: in a level, your design for it; in the sandbox, your build; in a custom level, the level itself plus your design. The link holds everything itself, compressed, so no server is involved. Copy it with **Copy**. |
-| Save to a file or move between computers | **Export / import** shows the same data as JSON. Copy it or download a `.json` file. To load one, paste JSON or choose a file and press **Import**. |
+| Save to a file or move between computers | **Export or import** shows the same data as JSON. Copy it or download a `.json` file. To load one, paste JSON or choose a file and press **Import**. |
 | Open a link someone sent | Just open it. A shared design replaces your current design for that level (**Undo** brings yours back). A shared level is added under **Custom**. |
 
 Links only work for others once the game is online. When you play `play.html` from a file, a link points to a file on your own computer.
@@ -88,7 +88,7 @@ Everything that comes in from a link or a file is checked before it's used. Numb
 4. Press **Make a level from this**. Give it a name, a brief for players, optionally the idea it teaches, and the deflection limit.
 5. Press **Create level**. The game searches for the cheapest passing design (a few seconds) and sets the star targets from it: 3 stars within about 6% of that cost, 2 stars within 35%. If no design passes, it tells you what to change.
 
-The new level appears under **Custom** and is saved in your browser. Send it with **Share link** or **Export / import**. Players get the cheapest design under **Compare** once they earn 3 stars. **Delete this level** removes it (tap twice). Custom levels have no online scoreboard.
+The new level appears under **Custom** and is saved in your browser. Send it with **Share link** or **Export or import**. Players get the cheapest design under **Compare** once they earn 3 stars. **Delete this level** removes it (tap twice). Custom levels have no online scoreboard.
 
 To turn a custom level into a permanent built-in one, export it, copy its fields into `LV` in `src/core.js` (give it an `id`, `v: 1` and a `ch`), then run `npm run tune -- --write` and `npm test`.
 
@@ -107,14 +107,14 @@ The toggle at the top right switches between two views of the same game. Both ap
 ### Reading the drawing
 
 - The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor. While a force diagram is on, members are drawn straight so the diagram stays readable.
-- **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it has yielded.
+- **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it is overloaded (over 100% in a check).
 - **Thickness** shows section size.
 - The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Engineer view adds the utilisation, for example "Buckling 96%".
 - In Engineer view, tap a member and open **Checks** to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, χ<sub>LT</sub>, the buckling length and C<sub>1</sub>. **Show working** sets out each check step by step: formula, numbers and result, with its EN 1993-1-1 clause, followed by the simplifications the game makes.
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating. A **Next** button appears when you pass. The **What’s happening** panel beside it explains what governs and in which load case. **Show me where** selects the member that decides the result, and in Engineer view opens its checks.
+- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating. A **Next: *level name*** button appears when you pass. The **What’s happening** panel beside it explains what governs and in which load case. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
 - Levels are grouped in chapter tabs at the top. Each tab shows how many of its levels you've solved.
 - Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 
@@ -130,7 +130,7 @@ A structure needs at least three independent restraints that stop it sliding and
 
 ### Levels
 
-Levels are grouped in chapters. Each chapter shows how many levels you've solved and your stars.
+Levels are grouped in chapters. Each chapter tab shows how many of its levels you've solved, and each level button shows its stars.
 
 | Chapter | Level | Idea it teaches |
 |---|---|---|
@@ -151,7 +151,7 @@ Levels are grouped in chapters. Each chapter shows how many levels you've solved
 | | Three-hinged arch | A parabolic arch under uniform load is in pure compression (zero moment); half-span load brings bending. It needs pins at both supports. |
 | Free build | Sandbox | Build anything. The tab opens the sandbox directly. |
 
-**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the member edit box, **Hinge at …** puts a hinge at either end of the member. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. Your sandbox design is saved in your browser.
+**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the member edit box, **Hinge at …** puts a hinge at either end of the member. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. New members start as IPE 300. A build holds up to 60 nodes and 120 members, with x and y between −100 and 100 m, with point loads up to 10 000 kN and distributed loads up to 1000 kN/m. Your sandbox design is saved in your browser.
 
 Your stars are saved in your browser too. Clearing browser data resets them.
 
@@ -165,10 +165,10 @@ Your stars are saved in your browser too. Clearing browser data resets them.
   - Each load case is analysed twice:
     - **Serviceability (SLS), unfactored:** for deflection and drift.
     - **Ultimate (ULS):** 1.35 × self-weight + 1.5 × every other load, for the member checks.
-  - The drawn shape and the support reactions are SLS, so the reactions balance the load arrows. Force diagrams and the values you read along a member are ULS.
+  - The drawn shape and the support reactions are SLS, so the reactions balance the load arrows. Force diagrams and the N, V and M you read along a member are ULS. The δ you read there is SLS and counts movement in any direction.
   - Each load case is one leading variable action; there are no ψ₀ combination factors.
 - **Load cases.** A level can define several load cases, each adding loads to the level's own loads. The worst deflection, drift and utilisation over all cases decide pass or fail; this is the envelope.
-- **Settlement** is a prescribed displacement at a support. It is not factored. A case can be marked *strength only*, which skips its deflection check: the settlement itself would count as deflection otherwise.
+- **Settlement** is a prescribed displacement at a support. It is not factored. A case can be marked *strength only*, which skips its sag and sway checks: the settlement itself would count as deflection otherwise.
 - **Self-weight**, where a level includes it (marked *Self-weight included*), is the section's mass × 9.81 m/s², applied as a vertical distributed load.
 - **Material:** steel S235, E = 210 GPa, G = 81 GPa, f<sub>y</sub> = 235 MPa. Partial factors γ<sub>M0</sub> = γ<sub>M1</sub> = 1.0.
 
@@ -183,6 +183,7 @@ Your stars are saved in your browser too. Clearing browser data resets them.
 
 - supports;
 - joints where members meet at an angle;
+- joints where three or more members meet;
 - free ends.
 
 **Member checks (EN 1993-1-1, at ULS).** Utilisation = design effect ÷ resistance; the member passes at 100% or less.
@@ -212,7 +213,7 @@ Lateral-torsional buckling (6.3.2.3, rolled sections):
 **Not included:**
 
 - global sway imperfections (5.3.2), which EN 1993-1-1 pairs with checking members over their length between restraints;
-- shear–moment interaction;
+- shear–moment interaction (6.2.8) and shear buckling;
 - ψ₀ combination factors;
 - load-height effects on M<sub>cr</sub>;
 - warping restraint at supports.
@@ -332,13 +333,16 @@ After that, the server redeploys whenever `src/core.js` or `worker/` changes. Un
 
 Levels are in the `LV` list in `src/core.js`. Each level has:
 
+- `id`: a short unique name, used by the tuner, links and the scoreboard.
+- `v`: its version, `1` for a new level (see step 2 below).
+- `name`: the title on its level button.
 - `nodes`: `[x, y, canHaveSupport, Fx, Fy]` in m and kN. `canHaveSupport` is `1` (any support), `0` (none) or a list of the types players may use there, for example `['pin','roller']`.
 - `members`: `[nodeA, nodeB, distributedLoad, optional, hinges]`:
   - `distributedLoad` in kN/m, acting downward;
   - `hinges` (optional), for example `[0,1]` for a hinge at node B.
 - `limit`: deflection limit in mm.
 - `stars`: `[cost for 3 stars, cost for 2 stars]`.
-- `brief` and `concept`: the text shown in the side panel.
+- `brief` and `concept`: the text in the level card above the drawing. The brief is always shown; the concept opens under **The idea**.
 
 - `sw: 1` (optional): include self-weight.
 - `ch`: the chapter name. Levels with the same `ch` are grouped together in the menu, in list order.

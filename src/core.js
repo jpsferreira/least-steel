@@ -2,7 +2,7 @@
 // Shared by the browser game (src/app.js) and the scoreboard Worker (worker/src/index.js),
 // so the server re-checks every submitted design with exactly the same code.
 // Units: m, kN, kN/m, kNm; E in kN/m²; stresses reported in MPa.
-// If you change a level's geometry, loads, limit or stars, bump its v so old scores stay separate.
+// Once a level is online, a change to its geometry, loads, limit or stars must bump its v so old scores stay separate.
 //
 // Analysis (analyse): second order (geometric stiffness, iterated); deflection and column drift at SLS (unfactored),
 // member checks at ULS (1.35 self-weight + 1.5 other loads). Member checks follow EN 1993-1-1 with γM0 = γM1 = 1.0:
@@ -47,7 +47,7 @@ export const SIMPLIFICATIONS=[
  'Elastic section resistance with a linear N + M sum, 6.2.1(7): conservative for Class 1 and 2 sections.',
  'No shear–moment interaction (6.2.8) and no shear buckling.',
  'Buckling interaction (6.3.3) with k = 1 in place of the Annex A or B factors.',
- 'Members buckle over their length between restraints, a cantilever over twice its length. The forces come from a second-order (P-Δ) analysis, but without the global sway imperfection (5.3.2) that EN 1993-1-1 pairs with that buckling length.',
+ 'Members buckle over their length between restraints; a cantilever buckles as a strut over twice its length, and twists sideways over 1.0 or 0.8 times it. The forces come from a second-order (P-Δ) analysis, but without the global sway imperfection (5.3.2) that EN 1993-1-1 pairs with that buckling length.',
  'Mcr with the load at the shear centre and no warping restraint. C1 comes from the moment shape; a cantilever takes C1 = 1.',
  'Out-of-plane restraint only at supports and at joints where members meet at an angle or three or more meet: a straight run of members through a node buckles as one length.',
  'Each load case is one leading action: no ψ0 combination factors.'];
@@ -87,7 +87,7 @@ export const LV=[
  nodes:[[-2,0,1],[0,0,1],[2,0,0],[4,0,0,0,-6]],members:[[0,1],[1,2,4],[2,3,4]]},
 {id:'continuous',v:1,ch:'Beams',name:'Continuous beam',limit:12,sw:1,stars:[520,660],
  brief:'Support the 12 m beam on any grid points: sag ≤ 12 mm.',
- concept:'Intermediate supports turn one long span into short ones. Midspan moment falls from qL²/8 for a 12 m span to about qL²/12 per 3 m span.',
+ concept:'Intermediate supports turn one long span into short ones. The largest moment falls from qL²/8 on one 12 m span to about qL²/9, over the first inner support, on four 3 m spans: nearly 19 times smaller.',
  nodes:[[0,0,1],[3,0,1],[6,0,1],[9,0,1],[12,0,1]],members:[[0,1,12],[1,2,12],[2,3,12],[3,4,12]]},
 {id:'crane',v:1,ch:'Beams',name:'Moving crane',limit:8,stars:[540,690],
  brief:'A crane wheel stands at x = 2, 4 or 6 m, or two at 2 and 6 m: sag ≤ 8 mm in every position.',
