@@ -43,7 +43,7 @@ Don't double-click `index.html`: browsers block its scripts when opened from a f
 
 Each level shows a structure with loads (orange arrows). Make it **pass** both checks:
 
-- **Deflection**: the largest vertical sag must stay under the level's limit (for example 24 mm). In frames, each column's top may move sideways at most its height ÷ 300.
+- **Sag**: the largest vertical deflection must stay under the level's limit (for example 24 mm). In frames, each column's top may move sideways at most its height ÷ 300.
 - **Strength (Eurocode 3)**: every member's utilisation must stay at or below 100%. Three checks are made on each member, and the worst one counts:
   - bending with axial force;
   - shear;
@@ -63,8 +63,8 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
 | Undo / start over | **Undo** (Ctrl/Cmd+Z), **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y) and **Reset level**. Reset can be undone. |
 | Show more | Toggle **Shape** above the drawing. In Engineer view, also **Reactions**, and under **Diagram** choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
-| Switch load case (Engineer view) | Levels with several load cases show a **Load case** row above the drawing. Casual view always draws the case closest to failing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
-| Compare with the best | After you earn 3 stars on a level, **Compare** unlocks. It draws the cheapest known design in green behind yours and lists the differences (up to eight) in the results card. |
+| Switch load case (Engineer view) | Levels with several load cases show a **Load case** row above the drawing. Casual view always draws the case closest to failing and names it on the drawing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
+| Compare with the best | After you earn 3 stars on a level, a **Compare** button appears. It draws the cheapest known design in green behind yours and lists the differences (up to eight) in the results card. |
 
 **Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
 
@@ -109,12 +109,12 @@ The toggle at the top right switches between two views of the same game. Both ap
 - The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor. While a force diagram is on, members are drawn straight so the diagram stays readable.
 - **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it is overloaded (over 100% in a check).
 - **Thickness** shows section size.
-- The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Engineer view adds the utilisation, for example "Buckling 96%".
+- The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Casual view shows it only once a member is near its limit; Engineer view always shows it, with the utilisation, for example "Buckling 96%".
 - In Engineer view, tap a member and open **Checks** to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, χ<sub>LT</sub>, the buckling length and C<sub>1</sub>. **Show working** sets out each check step by step: formula, numbers and result, with its EN 1993-1-1 clause, followed by the simplifications the game makes.
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating. A **Next: *level name*** button appears when you pass. The **What’s happening** panel beside it explains what governs and in which load case. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
+- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating. A **Next: *level name*** button appears when you pass. The **What’s happening** panel beside it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
 - Levels are grouped in chapter tabs at the top. Each tab shows how many of its levels you've solved.
 - Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 
@@ -126,7 +126,7 @@ The toggle at the top right switches between two views of the same game. Both ap
 | Pin | vertical and horizontal movement | 80 |
 | Fixed | movement in both directions and rotation | 150 |
 
-A structure needs at least three independent restraints that stop it sliding and rotating. If it can still move freely, the game says **Mechanism**. If its compression is past the buckling load, it says **Unstable**.
+A structure needs at least three independent restraints that stop it sliding and rotating. If it can still move freely, the game says **Can still move**. If its compression is past the buckling load, it says **Unstable**.
 
 ### Levels
 

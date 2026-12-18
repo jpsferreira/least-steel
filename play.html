@@ -245,7 +245,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 <div id="cases" class="eng" role="group" aria-label="Load case" hidden></div>
 <div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg>
 <div id="note"></div>
-<div id="key"><div class="r"><span id="keyU">Utilisation</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div>
+<div id="key"><div class="r"><span id="keyU">Strength used</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div>
 <div id="toast" role="status"></div></div>
 <div id="pop" role="dialog" aria-label="Edit"></div>
 </section>
@@ -906,18 +906,46 @@ function mname(b){
 // the buckling check includes the bending term; call it buckling only when compression is a real share of it
 const axialShare=el=>el.checks.b.ua/el.checks.b.u;
 function cname(el,k){return k==='b'?(axialShare(el)<0.25?'lateral-torsional buckling (twisting sideways)':`buckling ${el.checks.b.axis==='z'?'out of plane (weak axis)':'in plane (strong axis)'}`):k==='v'?'shear':'bending and axial stress'}
+// Casual names a member by its role and, among several, its place: "the left column", "the right part of the beam"
+function cmName(b){
+ const N=md().nodes,mid=x=>[(N[x.a].x+N[x.b].x)/2,(N[x.a].y+N[x.b].y)/2],near=(u,v)=>Math.abs(u-v)<1e-9;
+ const kind=x=>{const A=N[x.a],B=N[x.b];return near(A.y,B.y)?'beam':near(A.x,B.x)?'column':'sloping member'};
+ const k=kind(b),same=md().members.filter(x=>x.sec>=0&&kind(x)===k);
+ if(k==='sloping member')return (same.length>1?'a ':'the ')+k;
+ const pos=(v,vs,lo,hi)=>Math.min(...vs)===Math.max(...vs)?'':near(v,Math.min(...vs))?lo:near(v,Math.max(...vs))?hi:'middle';
+ const col=k==='column',across=col?0:1,along=col?1:0;   // columns: left/right, then lower/upper in a stack; beams: bottom/top level, then parts along it
+ const desc=x=>{const c=mid(x),lv=pos(c[across],same.map(y=>mid(y)[across]),col?'left':'bottom',col?'right':'top'),grp=same.filter(y=>near(mid(y)[across],c[across])),pt=pos(c[along],grp.map(y=>mid(y)[along]),col?'lower':'left',col?'upper':'right');
+  return col?[pt,lv,k].filter(Boolean).join(' '):pt?`${pt} part of the ${lv?lv+' ':''}beam`:[lv,k].filter(Boolean).join(' ')};
+ const d=desc(b);return (same.filter(x=>desc(x)===d).length>1?'a ':'the ')+d;
+}
+const cfail=(el,k)=>k==='b'?(axialShare(el)<0.25?'twists sideways':'buckles'):k==='v'?'fails in shear':'is overstressed';
+const climit=(el,k)=>k==='b'?(axialShare(el)<0.25?'twisting sideways':'buckling'):k==='v'?'shear':'stress';
+const advice=(el,k)=>k==='b'?(axialShare(el)>=0.25?'A stockier section, or less compression, keeps it from buckling.':'A heavier section, or a support part-way along its length, stops it twisting sideways.'):'Use a heavier section there, or add support to reduce the force.';
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+// every failing limit, worst ratio first; govCase ranks cases the same way, so the drawing shows the lead failure
+function ranked(){const r=env,L=lv(),f=[];if(r.umax>1)f.push({k:'u',x:r.umax});if(r.dmax>L.limit)f.push({k:'d',x:r.dmax/L.limit});if(r.sway&&r.sway.u>1)f.push({k:'s',x:r.sway.u});return f.sort((a,b)=>b.x-a.x)}
 const pct=u=>Math.round(u*100)+'%';
 const use=u=>eng()?pct(u):u>1?'overloaded':u>0.85?'near its limit':u>0.5?'well used':'lightly used',Use=u=>{const w=use(u);return w[0].toUpperCase()+w.slice(1)};
 function verdict(){
  const r=env,L=lv();
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
  if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
- if(r.mech)return ['Mechanism','It can still slide or swing freely. A plane structure needs at least three independent restraints, plus one more for each hinge.','var(--acc-t)'];
- const inC=i=>r.cases.length>1?` in case “${r.names[i]}”`:'';
- if(r.unstable)return ['Unstable',`The compression is past the buckling load${inC(r.icase)}, so it would collapse sideways. Use stiffer columns, fix their bases, or brace it.`,'var(--acc-t)'];
- if(r.umax>1){const g=r.gov,el=g.el;return ['Overloaded',`The ${mname(el.m)} fails in ${cname(el,g.kind)}${eng()?` at ${pct(el.umax)}`:''}${inC(r.ucase)}. ${g.kind==='b'?(axialShare(el)>=0.25?'A stockier section, or less compression, keeps it from buckling.':'A heavier section, or a support part-way along its length, stops it twisting sideways.'):'Use a heavier section there, or add support to reduce the force.'}`,'var(--acc-t)']}
- if(r.dmax>L.limit)return ['Too flexible',`It sags ${r.dmax.toFixed(1)} mm${inC(r.dcase)}. Stiffen the members near the ring marker, or shorten spans.`,'var(--acc-t)'];
- if(r.sway&&r.sway.u>1)return ['Sways too much',`A column top moves ${r.sway.d.toFixed(1)} mm sideways, more than h/300 = ${r.sway.lim.toFixed(1)} mm${inC(r.scase)}. Stiffen the columns, fix their bases, or brace the frame.`,'var(--acc-t)'];
+ const e=eng();
+ if(r.mech)return ['Can still move',`It can still slide or swing freely.${e?' A plane structure needs at least three independent restraints, plus one more for each hinge.':' Add a support, or swap one for a stronger type: pin or fixed.'}`,'var(--acc-t)'];
+ const inC=i=>r.cases.length>1?(e?` in case “${r.names[i]}”`:` under “${r.names[i]}”`):'';
+ const N=md().nodes,col=md().members.some(b=>{const A=N[b.a],B=N[b.b];return b.sec>=0&&Math.abs(A.x-B.x)<1e-9&&(A.y<B.y?A:B).sup!=='free'});   // a vertical member standing on a support
+ const fixU=col?'Use stiffer columns, fix their bases, or brace it.':'Use stiffer sections where it is compressed, or add support.';
+ if(r.unstable)return ['Unstable',e?`The compression is past the buckling load${inC(r.icase)}, so it would collapse sideways. ${fixU}`:`It would fold sideways${inC(r.icase)}: there is more compression than it can take. ${fixU}`,'var(--acc-t)'];
+ const f=ranked();
+ if(f.length){const g=r.gov,el=g.el,sw=r.sway;
+  const lead={u:()=>`${cap(e?'the '+mname(el.m):cmName(el.m))} ${e?`fails in ${cname(el,g.kind)} at ${pct(el.umax)}`:cfail(el,g.kind)}${inC(r.ucase)}. ${advice(el,g.kind)}`,
+   d:()=>`It sags ${r.dmax.toFixed(1)} mm${inC(r.dcase)}, more than the ${L.limit} mm allowed. Stiffen the members near the ring marker, or shorten spans.`,
+   s:()=>`A column top moves ${sw.d.toFixed(1)} mm sideways${inC(r.scase)}, more than ${e?'h/300 = ':'the '}${sw.lim.toFixed(1)} mm${e?'':' allowed'}. Stiffen the columns, fix their bases, or brace the frame.`};
+  const also={u:()=>e?`It is also overloaded: ${pct(r.umax)} in the ${mname(el.m)}${inC(r.ucase)}.`:'Some members are also overloaded.',
+   d:()=>e?`It also sags ${r.dmax.toFixed(1)} mm${inC(r.dcase)}.`:'It also sags too much.',
+   s:()=>e?`It also sways ${sw.d.toFixed(1)} mm${inC(r.scase)}.`:'It also sways too much.'};
+  return [{u:'Overloaded',d:'Sags too much',s:'Sways too much'}[f[0].k],[lead[f[0].k](),...f.slice(1).map(x=>also[x.k]())].join(' '),'var(--acc-t)'];
+ }
  const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are blue (lightly used) for more stars.','var(--ok)'];
 }
 function renderPanel(g){
@@ -928,11 +956,12 @@ function renderPanel(g){
  $('res').classList.toggle('pass',g.pass);$('res').classList.toggle('fail',!g.pass&&!r.empty&&hasSup());$('hud').classList.toggle('pass',g.pass);
  // "Show me" jumps to whatever decides the result
  const sm=$('showMe');showTarget=null;
- if(!r.mech&&!r.empty&&!r.unstable&&hasSup()){if(r.umax>1||(r.umax>=r.dmax/L.limit&&g.pass))showTarget={i:r.gov.el.i,c:r.ucase,p:r.gov.j/20};else if(r.sway&&r.sway.u>1){const sm=md().members[r.sway.m];showTarget={i:r.sway.m,c:r.scase,p:sm.b===r.sway.hi?1:0}}
+ if(!r.mech&&!r.empty&&!r.unstable&&hasSup()){const f=ranked(),k=f.length?f[0].k:r.umax>=r.dmax/L.limit?'u':'d';
+  if(k==='u')showTarget={i:r.gov.el.i,c:r.ucase,p:r.gov.j/20};else if(k==='s'){const sm=md().members[r.sway.m];showTarget={i:r.sway.m,c:r.scase,p:sm.b===r.sway.hi?1:0}}
   else if(r.dloc||r.cases[r.dcase].dloc){const dl=r.cases[r.dcase].dloc;showTarget={i:dl.el.i,c:r.dcase,p:dl.j/20}}}
  sm.hidden=!showTarget;sm.textContent=g.pass?'Show the most loaded member':'Show me where';
- if(r.mech||r.empty||r.unstable){$('mDef').innerHTML=`<span class="lab">${eng()?'Deflection':'Sag'}</span><div class="t"><b>–</b></div>`;$('mStr').innerHTML=`<span class="lab">${eng()?'Utilisation':'Strength'}</span><div class="t"><b>–</b></div>`;$('notes').innerHTML=''}
- else{const sw=r.sway&&r.sway.u>r.dmax/L.limit;sw?meter($('mDef'),'Sway',r.sway.d,r.sway.lim,'mm'):meter($('mDef'),eng()?'Deflection':'Sag',r.dmax,L.limit,'mm');meter($('mStr'),eng()?'Utilisation':'Strength',r.umax*100,100,'%','',0);
+ if(r.mech||r.empty||r.unstable){$('mDef').innerHTML=`<span class="lab">Sag</span><div class="t"><b>–</b></div>`;$('mStr').innerHTML=`<span class="lab">Strength</span><div class="t"><b>–</b></div>`;$('notes').innerHTML=''}
+ else{const sw=r.sway&&r.sway.u>r.dmax/L.limit;sw?meter($('mDef'),'Sway',r.sway.d,r.sway.lim,'mm'):meter($('mDef'),'Sag',r.dmax,L.limit,'mm');meter($('mStr'),'Strength',r.umax*100,100,'%','',0);
   // only add what the verdict sentence didn't already say
   const over=r.umax>1,flex=r.dmax>L.limit;
   $('notes').innerHTML=(r.sway&&!sw?`<div>Column drift ${r.sway.d.toFixed(1)} of ${r.sway.lim.toFixed(1)} mm (h/300).</div>`:'')+(r.cases.length>1&&!flex?`<div>Largest deflection ${r.dmax.toFixed(1)} mm, in case “${esc(r.names[r.dcase])}”.</div>`:'')+(r.gov&&!over?`<div>Most loaded: the ${mname(r.gov.el.m)}, ${eng()?pct(r.umax)+' in':'governed by'} ${cname(r.gov.el,r.gov.kind)}${r.cases.length>1?`, case “${esc(r.names[r.ucase])}”`:''}.</div>`:'')}
@@ -941,7 +970,8 @@ function renderPanel(g){
  if(L.sandbox){$('stars').innerHTML='<span style="font-size:13px;color:var(--mut)">Free build</span>';$('starnote').textContent=''}
  else{
   $('stars').innerHTML=[1,2,3].map(i=>`<i class="${i<=g.st?'on':''}">★</i>`).join('');$('stars').setAttribute('aria-label',`${g.st} of 3 stars`);
-  $('starnote').textContent=g.pass?(g.st<3?`Bring the cost to ${L.stars[g.st===2?0:1]} or less for the next star.`:'Three stars: as efficient as it gets.'):`Pass for one star. Cost ${L.stars[1]} or less for two, ${L.stars[0]} or less for three.`;
+  const cmp=!L.tut&&refOf(L);
+  $('starnote').textContent=g.pass?(g.st<3?`Bring the cost to ${L.stars[g.st===2?0:1]} or less for the next star.${cmp?' Three stars unlock Compare.':''}`:`Three stars: as efficient as it gets.${cmp?' Compare shows the cheapest known design.':''}`):`Pass for one star. Cost ${L.stars[1]} or less for two, ${L.stars[0]} or less for three.`;
  }
  $('next').style.display=g.pass&&li<LV.length-1?'block':'none';
  $('next').textContent=`Next: ${LV[li+1]?LV[li+1].name:''}`;$('next').style.display='none';
@@ -951,7 +981,7 @@ function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);cb.hidden=!can;
- if(can){const ok=(best[L.id]||0)>=3;cb.disabled=!ok;cb.textContent=ok?'Compare':'Compare (3★)';cb.title=ok?'Show the cheapest known design':'Earn 3 stars to compare with the cheapest known design';cb.setAttribute('aria-pressed',vw.cmp&&ok)}
+ const ok=can&&(best[L.id]||0)>=3;cb.hidden=!ok;if(!ok)vw.cmp=false;cb.setAttribute('aria-pressed',!!vw.cmp);
  $('makeBtn').hidden=!sbx;$('vMulti').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('delLvl').hidden=!L.custom;
  $('hint').textContent=sbx&&tool!=='select'?{node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'';
 }
@@ -961,7 +991,7 @@ function govCase(){if(!env||env.mech||env.empty)return 0;if(env.unstable)return 
  env.cases.forEach((r,i)=>{const sv=cs[i]&&cs[i].def===0,v=Math.max(r.umax,sv?0:r.dmax/L.limit,sv||!r.sway?0:r.sway.u);if(v>bv){bv=v;bi=i}});return bi}
 function caseIdx(){const n=env?env.cases.length:1;return ci!=null&&ci<n?ci:govCase()}
 function renderCases(){
- const e=$('cases'),n=env.cases.length;$('keyU').textContent=!eng()?'Steel use':n>1?'Utilisation, worst case':'Utilisation';
+ const e=$('cases'),n=env.cases.length;$('keyU').textContent=n>1?'Strength used, worst case':'Strength used';
  if(n<2){e.hidden=true;return}
  const cur=caseIdx(),gv=govCase();
  e.innerHTML=`<span class="cl">Load case</span>${env.names.map((nm,i)=>`<button data-c="${i}" aria-pressed="${i===cur}">${nm}${i===gv&&!env.mech?'<small>governs</small>':''}</button>`).join('')}${ci==null?'':'<button data-c="auto" class="auto">Show governing</button>'}`;
@@ -1130,9 +1160,11 @@ function draw(){
  if(ok&&amp>.98&&r.dloc){   // no vertical movement (a column that only sways): no sag marker
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
   o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc-t)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)>=0.25?'Buckling':r.gov.el.checks.b.chiLT<1?'Twisting':'Bending'):{cs:'Stress',v:'Shear'}[r.gov.kind];
-  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,eng()?`${gl} ${pct(r.umax)}`:gl,sc,'end'));
+  if(eng()||r.umax>0.85){const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc-t)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)>=0.25?'Buckling':r.gov.el.checks.b.chiLT<1?'Twisting':'Bending'):{cs:'Stress',v:'Shear'}[r.gov.kind];
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,eng()?`${gl} ${pct(r.umax)}`:gl,sc,'end'))}
  }
+ // Casual has no load-case row, so the drawing says which case it shows
+ if(ok&&!eng()&&env.cases.length>1)o+=label(14,24,`Load shown: ${esc(env.names[caseIdx()])}`,'var(--mut)');
  if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
   if(Math.abs(q.x)>.05){const d=q.x>0?1:-1;o+=arrow(x-d*48,y+30,x-d*6,y+30,col,2);lab.push(`H ${Math.abs(q.x).toFixed(1)} kN`)}
@@ -1222,7 +1254,7 @@ function renderPop(){
   const el=res.els&&res.els.find(x=>x.i===sel.i);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(analyse(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?`${eng()?pct(el.umax)+' utilised':Use(el.umax)}${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
   const fp=v=>+v.toFixed(2),endTxt=k=>{const p=m.nodes[k?b.b:b.a];return `(${fp(p.x)}, ${fp(p.y)})`};
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
@@ -1335,7 +1367,7 @@ $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
 ['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
 $('dia').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;vw.dia=vw.dia===b.dataset.d?'':b.dataset.d;
  $('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===vw.dia));draw()});
-$('vCmp').addEventListener('click',()=>{if($('vCmp').disabled)return;vw.cmp=!vw.cmp;renderTools();renderCmp();draw()});
+$('vCmp').addEventListener('click',()=>{vw.cmp=!vw.cmp;renderTools();renderCmp();draw()});
 function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}fut[li].push(JSON.stringify(md()));models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
 function redo(){const f=fut[li];if(!f.length){toast('Nothing to redo');return}hist[li].push(JSON.stringify(md()));models[li]=JSON.parse(f.pop());sel=null;pend=null;changed(false)}
 $('cases').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;
