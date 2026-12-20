@@ -197,7 +197,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 .opts button small{color:var(--mut);font-size:12px}
 .opts button[aria-pressed=true]{border-color:var(--blue);background:var(--tint);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .opts button.fit{position:relative}
-.opts button.fit::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.opts button .fitm{position:absolute;top:3px;right:3px;color:var(--ok)}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #pop .fld{display:flex;gap:8px;margin-top:10px}
 #pop .fld label{flex:1;font-size:13px;color:var(--mut)}
 #pop .fld input{display:block;width:100%;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:2px}
@@ -272,7 +273,6 @@ aside{display:flex;flex-direction:column;gap:16px}
 #starnote{font-size:13px;color:var(--mut);margin-top:3px}
 #cmp{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--okt);font-size:13.5px;line-height:1.45}
 #cmp ul{margin:6px 0 0;padding-left:18px}#cmp li{margin:2px 0}#cmp b{color:var(--ok)}#cmp span{color:var(--mut);font-size:13px}
-#next{margin-top:12px;width:100%;background:var(--ok);border-color:var(--ok);color:var(--ok-on);font-weight:600;display:none}
 .grp{display:flex;flex-wrap:wrap;gap:6px}
 .grp button{font-size:13.5px;min-height:34px;padding:4px 10px}
 .grp button[hidden]{display:none}
@@ -331,7 +331,6 @@ aside{display:flex;flex-direction:column;gap:16px}
 <div id="costSplit"></div>
 <div id="starnote"></div>
 <div id="cmp" hidden></div>
-<button id="next">Next level</button>
 </div>
 <div class="card" id="board" hidden>
 <div class="bh"><h2>Scoreboard</h2><div class="seg2" role="group" aria-label="Scoreboard"><button data-b="level" aria-pressed="true">This level</button><button data-b="overall" aria-pressed="false">Overall</button></div></div>
