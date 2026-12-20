@@ -41,7 +41,7 @@ Don't double-click `index.html`: browsers block its scripts when opened from a f
 
 ### The goal
 
-Each level shows a structure with loads (orange arrows). Make it **pass** both checks:
+Each level shows a structure with loads (arrows). Make it **pass** both checks:
 
 - **Sag**: the largest vertical deflection must stay under the level's limit (for example 24 mm). In frames, each column's top may move sideways at most its height ÷ 300.
 - **Strength (Eurocode 3)**: every member's utilisation must stay at or below 100%. Three checks are made on each member, and the worst one counts:
@@ -49,22 +49,22 @@ Each level shows a structure with loads (orange arrows). Make it **pass** both c
   - shear;
   - buckling: members in compression, and beams twisting sideways (lateral-torsional buckling).
 
-Passing earns one star. A low **cost** earns two or three stars. Cost = steel mass in kg + the price of the supports. The results card tells you the cost you need for the next star.
+Passing earns one star. A low **cost** earns two or three stars. Cost = steel mass in kg + the price of the supports. **Why?** tells you the cost you need for the next star.
 
 ### Controls
 
 | To do this | Do this |
 |---|---|
-| Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. On a wide screen the box opens at the top of the side column, so the drawing and its results stay in view. On a phone or tablet it slides up from the bottom (on a phone held sideways, in from the right, and the drawing narrows beside it) and repeats the result and cost at its top, so you can see the effect of each choice. |
+| Add or change a support | Tap a node. Dashed teal rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. The box rises from the answer boxes at the bottom and the drawing shrinks to fit above it, so the drawing and the result stay in view as you choose. On a wide but short screen, and on a phone held sideways, the box opens beside the drawing instead. |
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **check mark** on a section means the whole structure would pass with it. |
-| Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A green dot means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
-| Read values at any point (Engineer view) | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
+| Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A check mark means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
+| Read values at any point (Engineer view) | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a teal marker shows where. With a mouse, drag along the member to scrub through it. |
 | Build an optional member (Two-storey frame, Roof truss, Bridge) | Tap a dashed member and give it a section. Choose None to remove it. |
-| Close the edit box | Tap the ×, tap empty space, or press Esc. |
-| Undo / start over | The curved arrows at the left of the toolbar are **Undo** (Ctrl/Cmd+Z) and **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y). **Reset level** is in the side column; it can be undone. |
-| Show more | Toggle **Shape** above the drawing. In Engineer view, also **Reactions**, and under **Diagram** choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
+| Close the edit box | Tap the close button, tap empty space, or press Esc. |
+| Undo / start over | The curved arrows at the left of the toolbar are **Undo** (Ctrl/Cmd+Z) and **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y). **Reset level** is under **More** (the ⋯ button at the top right); it can be undone. |
+| Show more | Toggle **Shape** above the drawing. In Engineer view, also **Reactions**, and under **Diagram** choose **N** (axial force: teal for tension, black for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
 | Switch load case (Engineer view) | Levels with several load cases show a **Load case** row above the drawing. Casual view always draws the case closest to failing and names it on the drawing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
-| Compare with the best | After you earn 3 stars on a level, a **Compare** button appears. It draws the cheapest known design in green behind yours and lists the differences (up to eight) in the results card. |
+| Compare with the best | After you earn 3 stars on a level, a **Compare** button appears. It draws the cheapest known design in teal behind yours and opens **What’s happening** with the differences (up to eight). |
 
 **Keyboard:** with a node selected, keys **1–4** choose Free / Roller / Pin / Fixed. With a member selected, the **arrow keys** step to a lighter or heavier section.
 
@@ -85,10 +85,10 @@ Everything that comes in from a link or a file is checked before it's used. Numb
 1. Open the **Sandbox** and build the structure: nodes, members, loads, hinges, and self-weight if you want it.
 2. Place supports where you want players to be allowed to put them. Or tap a node and use **Players may place a support here** to allow or forbid it directly; allowed nodes without a support show a dashed ring. Below it, the **Roller / Pin / Fixed allowed** buttons limit which types players may use at that node.
 3. Tap a member and use **Optional for players** if players should decide whether to build it. It's shown with a dashed stripe.
-4. Press **Make a level from this**. Give it a name, a brief for players, optionally the idea it teaches, and the deflection limit.
+4. Open **More** and press **Make a level from this**. Give it a name, a brief for players, optionally the idea it teaches, and the deflection limit.
 5. Press **Create level**. The game searches for the cheapest passing design (a few seconds) and sets the star targets from it: 3 stars within about 6% of that cost, 2 stars within 35%. If no design passes, it tells you what to change.
 
-The new level appears under **Custom** and is saved in your browser. Send it with **Share link** or **Export or import**. Players get the cheapest design under **Compare** once they earn 3 stars. **Delete this level** removes it (tap twice). Custom levels have no online scoreboard.
+The new level appears under **Custom** and is saved in your browser. Send it with **Share link** or **Export or import**. Players get the cheapest design under **Compare** once they earn 3 stars. **Delete this level**, under **More**, removes it (tap twice). Custom levels have no online scoreboard.
 
 To turn a custom level into a permanent built-in one, export it, copy its fields into `LV` in `src/core.js` (give it an `id`, `v: 1` and a `ch`), then run `npm run tune -- --write` and `npm test`.
 
@@ -107,15 +107,15 @@ The toggle at the top right switches between two views of the same game. Both ap
 ### Reading the drawing
 
 - The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor. While a force diagram is on, members are drawn straight so the diagram stays readable.
-- **Colour** shows how hard each member works: blue is lightly used, green and amber are working harder, orange-red means it is overloaded (over 100% in a check).
+- **Colour** shows how hard each member works: pale grey is lightly used, and it darkens to full black as the member works harder; red means it is overloaded (over 100% in a check). In dark mode the scale runs from dim grey to white.
 - **Thickness** shows section size.
-- The **blue ring** marks the largest deflection (δ). The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Casual view shows it only once a member is near its limit; Engineer view always shows it, with the utilisation, for example "Buckling 96%".
+- A **ring** marks the largest deflection (δ); it turns red when the deflection is past the limit. The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Casual view shows it only once a member is near its limit; Engineer view always shows it, with the utilisation, for example "Buckling 96%".
 - In Engineer view, tap a member and open **Checks** to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, χ<sub>LT</sub>, the buckling length and C<sub>1</sub>. **Show working** sets out each check step by step: formula, numbers and result, with its EN 1993-1-1 clause, followed by the simplifications the game makes.
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
-- A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
+- A support that **settles** in the load case on show is drawn in its moved position, with an arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating (the sandbox has no rating). A **Next: *level name*** button appears when you pass. The **What’s happening** panel beside it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
-- Levels are grouped in chapter tabs at the top. Each tab shows how many of its levels you've solved.
+- The **answer boxes** along the bottom show the result, sag or sway (whichever is closer to its limit), strength, cost and stars (the sandbox has no stars). The last box, **Next puzzle**, is always there and turns teal once you pass. **Why?** in the result box opens **What’s happening** above the boxes: it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
+- **Levels** at the top right opens the list of puzzles, grouped by chapter, with how many of each chapter you've solved and each puzzle's stars and best cost. Esc closes it.
 - Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 
 ### Supports
@@ -130,7 +130,7 @@ A structure needs at least three independent restraints that stop it sliding and
 
 ### Levels
 
-Levels are grouped in chapters. Each chapter tab shows how many of its levels you've solved, and each level button shows its stars.
+Levels are grouped in chapters. The **Levels** list shows how many of each chapter's puzzles you've solved, and each puzzle's stars and best cost.
 
 | Chapter | Level | Idea it teaches |
 |---|---|---|
@@ -313,7 +313,7 @@ The scoreboard needs a small server. Cloudflare's free plan is enough. You need 
    ```js
    export const API = 'https://beam-lab-scores.YOUR-NAME.workers.dev';
    ```
-   Commit and push. Once the site updates, a **Scoreboard** panel appears under the results.
+   Commit and push. Once the site updates, a **Scoreboard** section appears at the bottom of the **Levels** list.
 
 **Optional — redeploy the server automatically.** On github.com, go to **Settings → Secrets and variables → Actions** and add two secrets:
 
@@ -324,7 +324,7 @@ After that, the server redeploys whenever `src/core.js` or `worker/` changes. Un
 
 ### How the scoreboard works for players
 
-- Players type a nickname in the Scoreboard panel. When they pass a level with a new personal best cost, their design is posted automatically about a second later.
+- Players type a nickname in the Scoreboard section of the Levels list. When they pass a level with a new personal best cost, their design is posted automatically about a second later.
 - **This level** ranks the lowest cost; ties go to whoever got there first. **Overall** gives each level 1000 × (best cost anyone posted ÷ your cost), added up.
 - The game sends the design, not the score. The server re-runs the solver and rejects anything that doesn't pass or that the level doesn't allow. Players can't type in a fake score.
 - Each player is tied to a random key saved in their browser. On a different browser or device they start a new entry.
@@ -342,7 +342,7 @@ Levels are in the `LV` list in `src/core.js`. Each level has:
   - `hinges` (optional), for example `[0,1]` for a hinge at node B.
 - `limit`: deflection limit in mm.
 - `stars`: `[cost for 3 stars, cost for 2 stars]`.
-- `brief` and `concept`: the text in the level card above the drawing. The brief is always shown; the concept opens when the player presses **The idea**, beside the level name.
+- `brief` and `concept`: the text in the heading above the drawing. The brief is always shown (on a phone held sideways it is read out to screen readers but not drawn); the concept opens when the player presses **The idea**, after the brief.
 
 - `sw: 1` (optional): include self-weight.
 - `ch`: the chapter name. Levels with the same `ch` are grouped together in the menu, in list order.
@@ -372,7 +372,7 @@ Changing the checks in `src/core.js` changes which designs pass, so re-run step 
 | Problem | Fix |
 |---|---|
 | Empty page when opening `index.html` | Open `play.html` instead, or run a local server: `npm run dev:site`, then go to http://localhost:8080 |
-| No Scoreboard panel online | `API` in `src/config.js` is empty, or the site hasn't updated yet. Check the Actions tab. |
+| No Scoreboard in the Levels list online | `API` in `src/config.js` is empty, or the site hasn't updated yet. Check the Actions tab. |
 | "Scoreboard unavailable" | The server address is wrong, or `ALLOWED_ORIGINS` doesn't match your site address exactly (no trailing slash). |
 | "Level has changed, reload the game" | The page in the browser is older than the server. Reload. |
 | "Too many submissions" | More than 30 posts in a minute from one network. Wait a minute. |

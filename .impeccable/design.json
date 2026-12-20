@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T22:39:32.191Z",
+  "title": "Design System: Beam lab",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "light-dark(#fff, #121212)",
+        "night": "#121212",
+        "tonalRamp": [
+          "#262626",
+          "#3a3a3a",
+          "#525252",
+          "#6b6b6b",
+          "#8a8a8a",
+          "#ababab",
+          "#d0d0d0",
+          "#f2f2f2"
+        ],
+        "cssVar": "--bg"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "light-dark(#151515, #ececec)",
+        "night": "#ececec",
+        "tonalRamp": [
+          "#262626",
+          "#3a3a3a",
+          "#525252",
+          "#6b6b6b",
+          "#8a8a8a",
+          "#ababab",
+          "#d0d0d0",
+          "#f2f2f2"
+        ],
+        "cssVar": "--ink"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "light-dark(#5c5c5c, #a6a6a6)",
+        "night": "#a6a6a6",
+        "tonalRamp": [
+          "#262626",
+          "#3a3a3a",
+          "#525252",
+          "#6b6b6b",
+          "#8a8a8a",
+          "#ababab",
+          "#d0d0d0",
+          "#f2f2f2"
+        ],
+        "cssVar": "--mut"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "light-dark(#d6d6d6, #383838)",
+        "night": "#383838",
+        "tonalRamp": [
+          "#262626",
+          "#3a3a3a",
+          "#525252",
+          "#6b6b6b",
+          "#8a8a8a",
+          "#ababab",
+          "#d0d0d0",
+          "#f2f2f2"
+        ],
+        "cssVar": "--line"
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft",
+        "canonical": "light-dark(#f3f3f3, #1c1c1c)",
+        "night": "#1c1c1c",
+        "tonalRamp": [
+          "#262626",
+          "#3a3a3a",
+          "#525252",
+          "#6b6b6b",
+          "#8a8a8a",
+          "#ababab",
+          "#d0d0d0",
+          "#f2f2f2"
+        ],
+        "cssVar": "--soft"
+      },
+      "grid-dot": {
+        "role": "neutral",
+        "displayName": "Grid Dot",
+        "canonical": "light-dark(#d0d0d0, #3a3a3a)",
+        "night": "#3a3a3a",
+        "tonalRamp": [
+          "#262626",
+          "#3a3a3a",
+          "#525252",
+          "#6b6b6b",
+          "#8a8a8a",
+          "#ababab",
+          "#d0d0d0",
+          "#f2f2f2"
+        ],
+        "cssVar": "--dot"
+      },
+      "pale": {
+        "role": "neutral",
+        "displayName": "Pale",
+        "canonical": "light-dark(#949494, #6b6b6b)",
+        "night": "#6b6b6b",
+        "tonalRamp": [
+          "#262626",
+          "#3a3a3a",
+          "#525252",
+          "#6b6b6b",
+          "#8a8a8a",
+          "#ababab",
+          "#d0d0d0",
+          "#f2f2f2"
+        ],
+        "cssVar": "--pale"
+      },
+      "spot": {
+        "role": "primary",
+        "displayName": "Puzzle Teal",
+        "canonical": "light-dark(#08788a, #3cc3d6)",
+        "night": "#3cc3d6",
+        "tonalRamp": [
+          "#04262b",
+          "#073e46",
+          "#08606e",
+          "#08788a",
+          "#2f9aab",
+          "#6cbcc8",
+          "#a9dbe2",
+          "#e2f2f4"
+        ],
+        "cssVar": "--spot"
+      },
+      "on-spot": {
+        "role": "primary",
+        "displayName": "On Spot",
+        "canonical": "light-dark(#fff, #06191c)",
+        "night": "#06191c",
+        "tonalRamp": [
+          "#04262b",
+          "#073e46",
+          "#08606e",
+          "#08788a",
+          "#2f9aab",
+          "#6cbcc8",
+          "#a9dbe2",
+          "#e2f2f4"
+        ],
+        "cssVar": "--on-spot"
+      },
+      "spot-tint": {
+        "role": "primary",
+        "displayName": "Teal Tint",
+        "canonical": "light-dark(#e2f2f4, #0f3238)",
+        "night": "#0f3238",
+        "tonalRamp": [
+          "#04262b",
+          "#073e46",
+          "#08606e",
+          "#08788a",
+          "#2f9aab",
+          "#6cbcc8",
+          "#a9dbe2",
+          "#e2f2f4"
+        ],
+        "cssVar": "--tint"
+      },
+      "bad": {
+        "role": "tertiary",
+        "displayName": "Failure Red",
+        "canonical": "light-dark(#d23a2e, #ff6b5e)",
+        "night": "#ff6b5e",
+        "tonalRamp": [
+          "#3a0d09",
+          "#5e1611",
+          "#8f2319",
+          "#d23a2e",
+          "#e5675d",
+          "#f09a92",
+          "#f8c8c3",
+          "#fdeceb"
+        ],
+        "cssVar": "--bad"
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Level title with the teal \"No. n\"."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Big numbers in the tray: cost and meter values."
+      },
+      "value": {
+        "displayName": "Value",
+        "purpose": "Word values in the tray, such as Result."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Deck heading; dialog titles go larger at the same weight."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Brief and explanation text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons and pills."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Labels set above the answer boxes."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Captions, units, hints and the strength key."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Only the JSON in the Export or import box, in the system monospace stack, where columns line up."
+      }
+    },
+    "strengthRamp": {
+      "source": "ucol() in src/app.js",
+      "value": "u > 1 ? var(--bad) : color-mix(in oklab, var(--ink) round(100*max(0,u))%, var(--pale))",
+      "purpose": "Member stroke colour by strength used u."
+    },
+    "shadows": [
+      {
+        "name": "coach",
+        "value": "0 8px 24px rgb(0 0 0 / .14)",
+        "purpose": "The coach callout, the only floating element."
+      },
+      {
+        "name": "backdrop",
+        "value": "rgb(0 0 0 / .42)",
+        "purpose": "Dialog backdrop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-rise",
+        "value": "cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Deck entrance and meter fill."
+      },
+      {
+        "name": "deck-rise",
+        "value": "160ms; translateY(14px) and opacity 0 to rest",
+        "purpose": "Deck rising from the tray."
+      },
+      {
+        "name": "deck-slide",
+        "value": "160ms; translateX(18px) and opacity 0 to rest",
+        "purpose": "Deck docked beside the drawing."
+      },
+      {
+        "name": "control",
+        "value": "150ms background, color, border-color",
+        "purpose": "Button state changes."
+      },
+      {
+        "name": "toast",
+        "value": "250ms opacity and 8px lift",
+        "purpose": "Toast in and out."
+      },
+      {
+        "name": "meter",
+        "value": "350ms width",
+        "purpose": "Strength and sag bars in the tray."
+      },
+      {
+        "name": "pulse",
+        "value": "1.3s infinite",
+        "purpose": "Teal pulse on the node or member to touch next."
+      },
+      {
+        "name": "edge-fade",
+        "value": "animation-timeline: scroll(self inline); 28px mask",
+        "purpose": "Edge fade on scrolling tool rows. Scroll-linked, so it stays under reduced motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "All animations and transitions off except edge-fade."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-upright",
+        "value": "(max-width: 640px)"
+      },
+      {
+        "name": "phone-sideways",
+        "value": "(orientation: landscape) and (max-height: 500px)"
+      },
+      {
+        "name": "phone-sideways-narrow",
+        "value": "(orientation: landscape) and (max-height: 500px) and (max-width: 700px)"
+      },
+      {
+        "name": "wide-short",
+        "value": "(min-width: 1000px) and (max-height: 780px)"
+      },
+      {
+        "name": "wide-tall",
+        "value": "(min-width: 1000px) and (min-height: 781px)"
+      },
+      {
+        "name": "touch",
+        "value": "(pointer: coarse)"
+      }
+    ],
+    "fonts": {
+      "family": "Libre Franklin",
+      "weights": [
+        400,
+        500,
+        700,
+        800,
+        900
+      ],
+      "source": "Google Fonts; self-host before publishing"
+    }
+  },
+  "components": [
+    {
+      "name": "Pill Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Every control at rest: ink outline on paper; pressed fills ink.",
+      "html": "<button class=\"ds-btn\">Levels</button> <button class=\"ds-btn\" aria-pressed=\"true\">Select several</button>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-btn{cursor:pointer;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;min-height:40px;padding:6px 14px;font:700 14px/1.45 inherit;transition:background .15s,color .15s} .ds-btn:hover{background:var(--soft)} .ds-btn:focus-visible{outline:2px solid var(--spot);outline-offset:2px} .ds-btn:active,.ds-btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}"
+    },
+    {
+      "name": "Segmented Switch",
+      "kind": "button",
+      "refersTo": "button-on",
+      "description": "Casual/Engineer and Show/Shape: one ink pill, the pressed half filled.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"false\">Casual</button><button aria-pressed=\"true\">Engineer</button></div>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden} .ds-seg button{border:0;background:var(--bg);color:var(--ink);min-height:37px;padding:4px 15px;font:700 14px/1.45 inherit;cursor:pointer} .ds-seg button:hover{background:var(--soft)} .ds-seg button:focus-visible{outline:2px solid var(--spot);outline-offset:-3px} .ds-seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}"
+    },
+    {
+      "name": "Answer Box",
+      "kind": "custom",
+      "refersTo": "answer-box",
+      "description": "A tray value: square 2 px ink box, label above, strength bar and limit tick along the foot.",
+      "html": "<div class=\"ds-tray\"><div class=\"ds-box\"><span class=\"ds-lab\">Strength</span><b>72%</b><span class=\"ds-u\">near its limit</span><i class=\"ds-bar\"><i style=\"width:72%;background:color-mix(in oklab,var(--ink) 72%,var(--pale))\"></i></i><i class=\"ds-lim\" style=\"left:100%\"></i></div><div class=\"ds-box\"><span class=\"ds-lab\">Cost</span><b>49</b></div></div>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tray{display:flex;gap:12px;padding:28px 16px 12px;border-top:3px solid var(--ink)} .ds-box{position:relative;flex:1;border:2px solid var(--ink);min-height:60px;padding:6px 14px;display:flex;align-items:baseline;align-content:center;flex-wrap:wrap;gap:0 6px} .ds-lab{position:absolute;left:-2px;bottom:100%;margin-bottom:5px;font-weight:800;font-size:12.5px;line-height:1} .ds-box b{font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.6} .ds-u{font-size:13px;color:var(--mut);font-weight:500} .ds-bar{position:absolute;left:0;right:0;bottom:0;height:4px} .ds-bar i{display:block;height:100%} .ds-lim{position:absolute;bottom:0;width:2px;height:9px;background:var(--ink);margin-left:-2px}"
+    },
+    {
+      "name": "Next Puzzle Box",
+      "kind": "button",
+      "refersTo": "next-box",
+      "description": "The sixth tray box: ink until the level is solved, then teal.",
+      "html": "<button class=\"ds-next\"><small>Next puzzle</small><b>3 Balcony</b></button> <button class=\"ds-next ds-solved\"><small>Next puzzle</small><b>3 Balcony</b></button>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-next{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:200px;min-height:60px;padding:5px 16px;border:2px solid var(--ink);border-radius:0;background:var(--ink);color:var(--bg);cursor:pointer;font:inherit;text-align:left} .ds-next small{font-size:12px;font-weight:700} .ds-next b{font-size:17px;font-weight:800;line-height:1.15} .ds-next:hover{opacity:.9} .ds-next:focus-visible{outline:2px solid var(--spot);outline-offset:2px} .ds-next:active{opacity:.8} .ds-solved{background:var(--spot);border-color:var(--spot);color:var(--on-spot)}"
+    },
+    {
+      "name": "Section Options",
+      "kind": "chip",
+      "refersTo": "section-option",
+      "description": "Sections in the deck, in one row like a tray of parts; the picked one fills teal, a check marks those that pass.",
+      "html": "<div class=\"ds-opts\"><button>IPE 100<small>8.1 kg/m</small></button><button aria-pressed=\"true\">IPE 140<small>12.9 kg/m</small><svg class=\"ds-fit\" viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></button><button>IPE 180<small>18.8 kg/m</small><svg class=\"ds-fit\" viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></button></div>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-opts{display:flex;gap:6px;border-top:2px solid var(--ink);padding:12px 16px} .ds-opts button{position:relative;flex:1 1 0;min-width:72px;max-width:132px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font:700 13px/1.2 inherit;cursor:pointer} .ds-opts small{color:var(--mut);font-size:12px;font-weight:500} .ds-opts button:hover{background:var(--soft)} .ds-opts button:focus-visible{outline:2px solid var(--spot);outline-offset:2px} .ds-opts button[aria-pressed=true]{background:var(--spot);border-color:var(--spot);color:var(--on-spot)} .ds-opts button[aria-pressed=true] small{color:inherit} .ds-fit{position:absolute;top:4px;right:4px;color:var(--spot)} .ds-opts button[aria-pressed=true] .ds-fit{color:var(--on-spot)}"
+    },
+    {
+      "name": "Level Tile",
+      "kind": "card",
+      "refersTo": "level-tile",
+      "description": "A contents-page entry in the Levels dialog; the current level fills Teal Tint.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-lv\"><span class=\"ds-no\">1</span><span>Simple span</span><small>3 stars</small></button><button class=\"ds-lv\" aria-current=\"true\"><span class=\"ds-no\">2</span><span>Balcony</span><small>Not solved yet</small></button></div>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px} .ds-lv{display:grid;grid-template:\"no name\" auto \"no meta\" auto/2.1em 1fr;align-items:center;column-gap:6px;text-align:left;min-height:58px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font:700 15px/1.2 inherit;cursor:pointer} .ds-no{grid-area:no;font-weight:900;font-size:22px;color:var(--spot)} .ds-lv small{grid-area:meta;font-size:12.5px;font-weight:500;color:var(--mut)} .ds-lv:hover{background:var(--soft)} .ds-lv:focus-visible{outline:2px solid var(--spot);outline-offset:2px} .ds-lv[aria-current=true]{background:var(--tint);border-color:var(--spot)}"
+    },
+    {
+      "name": "More Menu",
+      "kind": "nav",
+      "refersTo": "menu",
+      "description": "The More popover: hairline-split 44 px rows in a 2 px ink frame.",
+      "html": "<div class=\"ds-menu\"><button>Share link</button><button>Export or import</button><button>Restart level</button></div>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-menu{width:300px;border:2px solid var(--ink);border-radius:16px;background:var(--bg);padding:4px 0;display:flex;flex-direction:column;overflow:hidden} .ds-menu button{display:flex;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);min-height:44px;padding:8px 18px;font:600 14px/1.45 inherit;cursor:pointer} .ds-menu button:first-child{border-top:0} .ds-menu button:hover,.ds-menu button:focus-visible{background:var(--tint)} .ds-menu button:focus-visible{outline:2px solid var(--spot);outline-offset:-3px} .ds-menu button:active{background:var(--soft)}"
+    },
+    {
+      "name": "Strength Key",
+      "kind": "custom",
+      "refersTo": "pale",
+      "description": "The key in the drawing's bottom band: pale to ink, red past 100%.",
+      "html": "<div class=\"ds-key\"><span>Strength used</span><span>light</span><i class=\"ds-g\"></i><i class=\"ds-ov\"></i><span>over</span></div>",
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-key{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--mut);background:color-mix(in srgb,var(--bg) 88%,transparent);padding:3px 6px;border-radius:6px} .ds-g{width:110px;height:6px;border-radius:3px 0 0 3px;background:linear-gradient(90deg,var(--pale),var(--ink))} .ds-ov{width:18px;height:6px;border-radius:0 3px 3px 0;background:var(--bad);margin-left:-6px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Puzzle Book Page",
+    "overview": "Each level is one page of a puzzle book. The structure is the puzzle and fills the page. It is drawn in ink on a dotted puzzle grid. The numbers sit in ruled answer boxes in a tray beneath it, with their labels set above the boxes. Nothing stands beside the structure or over it. When the player edits, the editor deck rises from the tray and the drawing re-fits above it.\n\nThe page is white, the ink near-black, and one teal spot marks what you touch and what you solved. Red appears only when something fails. Members are shaded from pale grey to ink by how much of their strength they use. Dark mode is the night edition of the same book: light ink on near-black, with a brighter spot. Chrome stays quiet so the drawing reads first. The look rejects the dashboard default of a side column of cards.",
+    "keyCharacteristics": [
+      "One puzzle per screen; the drawing takes the full width.",
+      "Ink, paper and one teal spot; red only for failure.",
+      "Libre Franklin at black weight for titles and figures, tabular numerals everywhere.",
+      "Square 2 px ink-ruled answer boxes; pill-shaped controls outlined in ink.",
+      "Flat page: rules and fills, not shadows."
+    ],
+    "rules": [
+      {
+        "name": "The One Spot Rule",
+        "body": "Teal means \"you touched this\" or \"you solved this\". It never decorates, and no second accent hue exists.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Broken Rule",
+        "body": "Red marks failure only: overloaded, unstable, over the limit. A passing state never uses it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Ramp Rule",
+        "body": "A member's colour is `color-mix(in oklab, ink u%, pale)` for strength used u from 0 to 100%, and Failure Red above 100% (`ucol()` in `src/app.js`). The strength key at the bottom of the drawing shows the same ramp. No other hues enter the ramp.",
+        "section": "colors"
+      },
+      {
+        "name": "The Night Edition Rule",
+        "body": "Dark mode follows the system through `light-dark()`. It swaps values only; layout, weights and rules stay the same.",
+        "section": "colors"
+      },
+      {
+        "name": "The Black Figures Rule",
+        "body": "Numbers and titles are set at 800–900 with tabular figures. Supporting text drops to muted at 400–500 rather than to a second family.",
+        "section": "typography"
+      },
+      {
+        "name": "The Clear Drawing Rule",
+        "body": "Nothing covers the structure. Panels take their own grid track and the drawing re-fits; floating notes live in the bottom band only.",
+        "section": "layout"
+      },
+      {
+        "name": "The Editing-Only Dock Rule",
+        "body": "The deck may sit beside the drawing only while an edit is open, on short or sideways screens. There is no standing side column.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Page Rule",
+        "body": "Separation is a rule or a fill. Only the coach floats.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the structure on the full width of the screen and re-fit it when the deck opens.",
+      "**Do** put live numbers in square 2 px ink answer boxes in the tray, with labels above.",
+      "**Do** use teal (#08788a; night #3cc3d6) only for selection, focus and solved states.",
+      "**Do** colour members with `ucol()`: pale grey to ink by strength used, Failure Red above 100%.",
+      "**Do** set figures at 800–900 with tabular numerals, so values change in place.",
+      "**Do** keep touch targets at 44 px on coarse pointers.",
+      "**Do** check contrast in both the light page and the night edition.",
+      "**Do** turn off animations and transitions under reduced motion, except the scroll-linked edge fade on tool rows, which tracks scrolling rather than time."
+    ],
+    "donts": [
+      "**Don't** add a standing side column of cards; the deck docks beside the drawing only while an edit is open.",
+      "**Don't** place notes, keys or toasts over the structure; they go in the bottom band.",
+      "**Don't** introduce a second accent hue or use red for anything but failure.",
+      "**Don't** use shadows for separation; only the coach callout floats.",
+      "**Don't** round the answer boxes or swap the pill outline for filled buttons at rest.",
+      "**Don't** use Pale (#949494) for text."
+    ]
+  }
+}

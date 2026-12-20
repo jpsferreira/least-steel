@@ -6,6 +6,7 @@ const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop');
 const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
 // progress is keyed by level id, so adding or reordering levels never mixes up saved stars
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
+const bestCost=Object.fromEntries(Object.entries(store.get('cost')||{}).filter(([k])=>LV.some(l=>l.id===k)));
 let li=0;
 let models=LV.map(build),hist=LV.map(()=>[]),fut=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
 const vw={def:true,dia:'',rxn:false,cmp:false};
@@ -35,7 +36,6 @@ const sb=store.get('sandbox');if(sb&&SBX>=0)try{models[SBX]=cleanModel(sb)}catch
 const md=()=>models[li],lv=()=>LV[li];
 const DIMS=SECS.map(S=>[S.h,S.b]);
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
-const toStage=smooth=>{if(land.matches)$('stage').scrollIntoView({block:'start',behavior:smooth&&!reduce.matches?'smooth':'auto'})};
 
 function push(i=li){hist[i].push(JSON.stringify(models[i]));if(hist[i].length>80)hist[i].shift();fut[i]=[]}
 function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
@@ -43,7 +43,8 @@ function changed(animate=true){
  if(!eng())ci=null;   // casual has no case row: a case picked by Show me lasts until the next edit
  env=analyse(md());res=env.cases[caseIdx()];
  const g=grade(env,lv());
- const id=lv().id;if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`);if(g.st===3&&refOf(lv())&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
+ const id=lv().id;if(g.pass&&!lv().sandbox&&!(bestCost[id]<=env.cost)){bestCost[id]=env.cost;store.set('cost',bestCost)}
+ if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${g.st} ${g.st>1?'stars':'star'}: a new best on ${lv().name}`);if(g.st===3&&refOf(lv())&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
  else if(g.pass&&!wasPass&&!lv().sandbox)toast('It holds');
  wasPass=g.pass;
  if(lv().sandbox)store.set('sandbox',md());
@@ -56,20 +57,24 @@ function changed(animate=true){
  renderPop();
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
-function goLevel(i){if(!making)closeIO();multi=false;li=i;shownCh=LV[i].ch;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
- const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'});toStage(true)}   // after the tile's scroll, which would cancel it
+function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
+ if($('lvDlg').open)$('lvDlg').close()}
 
-let shownCh=null,showTarget=null,ckOpen=false,wkOpen=false;
+let showTarget=null,ckOpen=false,wkOpen=false,whyOpen=false;
+const STAR=on=>`<svg class="st${on?' on':''}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg>`;
+const ARROW='<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const XB='<button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+// puzzles are numbered in play order; the sandbox has no number
+const puzzleNo=i=>LV[i].sandbox?'':LV.slice(0,i+1).filter(l=>!l.sandbox).length;
 function renderNav(){
- const chs=[...new Set(LV.map(l=>l.ch))];if(!chs.includes(shownCh))shownCh=lv().ch;
- const stars=L=>L.sandbox?'<small class="off">Free build</small>':best[L.id]?`<small aria-label="${best[L.id]} of 3 stars">${'★'.repeat(best[L.id])}<i>${'★'.repeat(3-best[L.id])}</i></small>`:'<small class="off">Not solved</small>';
- $('chaps').innerHTML=chs.map(c=>{const sc=LV.filter(l=>l.ch===c&&!l.sandbox),done=sc.filter(l=>best[l.id]).length;
-  return `<button role="tab" data-ch="${esc(c)}" aria-selected="${c===shownCh}">${esc(c)}${sc.length?`<span>${done}/${sc.length}</span>`:''}</button>`}).join('');
- $('levels').innerHTML=LV.map((L,i)=>L.ch===shownCh?`<button data-l="${i}" aria-current="${i===li}">${esc(L.name)}${stars(L)}</button>`:'').join('');
+ const L=lv();$('lvNo').textContent=L.sandbox?'':`No. ${puzzleNo(li)}`;$('runCh').textContent=L.ch;
+ const meta=L=>L.sandbox?'Build anything':best[L.id]?`<span role="img" aria-label="${best[L.id]} of 3 stars">${[1,2,3].map(k=>STAR(k<=best[L.id])).join('')}</span>${bestCost[L.id]!=null?`Best ${bestCost[L.id]}`:''}`:'<span class="vh">Not solved</span>';
+ $('levels').innerHTML=[...new Set(LV.map(l=>l.ch))].map(c=>{const sc=LV.filter(l=>l.ch===c&&!l.sandbox),done=sc.filter(l=>best[l.id]).length;
+  return `<section><h3>${esc(c)}${sc.length?`<span>${done} of ${sc.length} solved</span>`:''}</h3><div class="row">${LV.map((l,i)=>l.ch===c?`<button data-l="${i}" aria-current="${i===li}"><span class="no">${puzzleNo(i)}</span><span class="nm">${esc(l.name)}</span><small>${meta(l)}</small></button>`:'').join('')}</div></section>`}).join('');
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
- const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
- const v=unit==='%'?`<b>${eng()?val.toFixed(dp)+'%':Use(val/100)}</b>`:`<b>${val.toFixed(dp)}</b><span>of ${+lim.toFixed(dp)} ${unit}</span>`;
+ const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--bad)':'var(--ink)';
+ const v=unit==='%'?(eng()?`<b>${val.toFixed(dp)}%</b>`:`<b class="w">${Use(val/100)}</b>`):`<b>${val.toFixed(dp)}</b><span>of ${+lim.toFixed(dp)} ${unit}</span>`;
  el.innerHTML=`<span class="lab">${label}</span><div class="t">${v}</div><div class="tr" role="img" aria-label="${label} ${Math.round(r*100)}% of the limit"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>`;
 }
 // plain-language names for members and checks
@@ -108,11 +113,11 @@ function verdict(){
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
  if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
  const e=eng();
- if(r.mech)return ['Can still move',`It can still slide or swing freely.${e?' A plane structure needs at least three independent restraints, plus one more for each hinge.':' Add a support, or swap one for a stronger type: pin or fixed.'}`,'var(--acc-t)'];
+ if(r.mech)return ['Can still move',`It can still slide or swing freely.${e?' A plane structure needs at least three independent restraints, plus one more for each hinge.':' Add a support, or swap one for a stronger type: pin or fixed.'}`,'var(--bad)'];
  const inC=i=>r.cases.length>1?(e?` in case “${r.names[i]}”`:` under “${r.names[i]}”`):'';
  const N=md().nodes,col=md().members.some(b=>{const A=N[b.a],B=N[b.b];return b.sec>=0&&Math.abs(A.x-B.x)<1e-9&&(A.y<B.y?A:B).sup!=='free'});   // a vertical member standing on a support
  const fixU=col?'Use stiffer columns, fix their bases, or brace it.':'Use stiffer sections where it is compressed, or add support.';
- if(r.unstable)return ['Unstable',e?`The compression is past the buckling load${inC(r.icase)}, so it would collapse sideways. ${fixU}`:`It would fold sideways${inC(r.icase)}: there is more compression than it can take. ${fixU}`,'var(--acc-t)'];
+ if(r.unstable)return ['Unstable',e?`The compression is past the buckling load${inC(r.icase)}, so it would collapse sideways. ${fixU}`:`It would fold sideways${inC(r.icase)}: there is more compression than it can take. ${fixU}`,'var(--bad)'];
  const f=ranked();
  if(f.length){const g=r.gov,el=g.el,sw=r.sway;
   const lead={u:()=>`${cap(e?'the '+mname(el.m):cmName(el.m))} ${e?`fails in ${cname(el,g.kind)} at ${pct(el.umax)}`:cfail(el,g.kind)}${inC(r.ucase)}. ${advice(el,g.kind)}`,
@@ -121,16 +126,16 @@ function verdict(){
   const also={u:()=>e?`It is also overloaded: ${pct(r.umax)} in the ${mname(el.m)}${inC(r.ucase)}.`:'Some members are also overloaded.',
    d:()=>e?`It also sags ${r.dmax.toFixed(1)} mm${inC(r.dcase)}.`:'It also sags too much.',
    s:()=>e?`It also sways ${sw.d.toFixed(1)} mm${inC(r.scase)}.`:'It also sways too much.'};
-  return [{u:'Overloaded',d:'Sags too much',s:'Sways too much'}[f[0].k],[lead[f[0].k](),...f.slice(1).map(x=>also[x.k]())].join(' '),'var(--acc-t)'];
+  return [{u:'Overloaded',d:'Sags too much',s:'Sways too much'}[f[0].k],[lead[f[0].k](),...f.slice(1).map(x=>also[x.k]())].join(' '),'var(--bad)'];
  }
- const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are blue (lightly used) for more stars.','var(--ok)'];
+ const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are pale (lightly used) for more stars.','var(--spot)'];
 }
 function renderPanel(g){
  const L=lv(),r=env,[st,why,col]=verdict();
  $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept||'';$('ideaB').hidden=!L.concept;$('lvConcept').hidden=!L.concept||$('ideaB').getAttribute('aria-expanded')!=='true';
  if(md().sw){const t=document.createElement('span');t.className='chip';t.textContent='Self-weight included';$('lvBrief').append(' ',t)}
  $('status').textContent=st;$('status').style.color=col;$('hDot').style.background=col;$('why').textContent=why;
- $('res').classList.toggle('pass',g.pass);$('res').classList.toggle('fail',!g.pass&&!r.empty&&hasSup());$('hud').classList.toggle('pass',g.pass);$('hud').classList.toggle('sbx',!!L.sandbox);
+ $('hud').classList.toggle('pass',g.pass);$('hud').classList.toggle('sbx',!!L.sandbox);document.body.classList.toggle('sbx',!!L.sandbox);
  // "Show me" jumps to whatever decides the result
  const sm=$('showMe');showTarget=null;
  if(!r.mech&&!r.empty&&!r.unstable&&hasSup()){const f=ranked(),k=f.length?f[0].k:r.umax>=r.dmax/L.limit?'u':'d';
@@ -146,12 +151,12 @@ function renderPanel(g){
  $('costSplit').textContent=`Cost ${r.cost}: steel ${Math.round(r.mass)} kg plus supports ${r.supc}`;
  if(L.sandbox)$('starnote').textContent='';
  else{
-  $('stars').innerHTML=[1,2,3].map(i=>`<i class="${i<=g.st?'on':''}">★</i>`).join('');$('stars').setAttribute('aria-label',`${g.st} of 3 stars`);
+  $('stars').innerHTML=[1,2,3].map(i=>STAR(i<=g.st)).join('');$('stars').setAttribute('role','img');$('stars').setAttribute('aria-label',`${g.st} of 3 stars`);
   const cmp=!L.tut&&refOf(L);
   $('starnote').textContent=g.pass?(g.st<3?`Bring the cost to ${L.stars[g.st===2?0:1]} or less for the next star.${cmp?' Three stars unlock Compare.':''}`:`Three stars: as efficient as it gets.${cmp?' Compare shows the cheapest known design.':''}`):`Pass for one star. Cost ${L.stars[1]} or less for two, ${L.stars[0]} or less for three.`;
  }
 }
-function renderHud(g){$('hNext').hidden=!(g.pass&&li<LV.length-1);if(LV[li+1])$('hNext').textContent=`Next: ${LV[li+1].name}`}
+function renderHud(g){const n=LV[li+1],b=$('hNext');b.hidden=!n;b.classList.toggle('solved',g.pass);if(n)b.innerHTML=`<small>Next puzzle${ARROW}</small><b>${n.sandbox?'':puzzleNo(li+1)+' '}${esc(n.name)}</b>`}
 function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?`<span class="dseg" role="group" aria-label="Tool"><span class="dl">Tool</span>${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span> <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
@@ -186,9 +191,9 @@ function renderCoach(g){
  if(m.nodes[0].sup==='free'){step=1;t='Tap the left end of the beam (the dashed ring) and choose <b>Pin</b>.';coach={n:0}}
  else if(m.nodes[1].sup==='free'){step=2;t='Now tap the right end and choose <b>Roller</b>. A pin plus a roller holds the beam without locking it.';coach={n:1}}
  else if(r.mech){step=2;t='Two rollers let the beam slide sideways. Make one end a <b>Pin</b>.'}
- else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>green dot</b>.`;coach={m:0}}
- else if(g.st<3){step=4;t='It holds! Lighter steel earns more stars: try the lightest section with a green dot, and cheaper supports.'}
- else{step=4;t='Three stars. Press <b>Next</b> to start the real levels.'}
+ else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>check mark</b>.`;coach={m:0}}
+ else if(g.st<3){step=4;t='It holds! Lighter steel earns more stars: try the lightest section with a check mark, and cheaper supports.'}
+ else{step=4;t='Three stars. Press <b>Next puzzle</b> to start the real levels.'}
  e.innerHTML=`<small>Step ${step} of 4</small> ${t}`;e.hidden=false;
 }
 function renderCmp(){
@@ -197,7 +202,7 @@ function renderCmp(){
  const m=md(),rc=solve(applyDesign(L,ref)).cost,d=[];
  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(rs!==p.sup)d.push(`Node (${p.x}, ${p.y}): <b>${rs[0].toUpperCase()+rs.slice(1)}</b> (yours ${p.sup})`)});
  m.members.forEach((b,i)=>{const rs=ref.sec[i];if(rs!==b.sec)d.push(`${mname(b)[0].toUpperCase()+mname(b).slice(1)}: <b>${rs<0?'none':SECS[rs].n}</b> (yours ${b.sec<0?'none':SECS[b.sec].n})`)});
- e.innerHTML=`<b>Cheapest known design: ${rc}</b> (yours ${env.cost}). ${d.length?'Shown in green on the drawing. Differences:':'Yours matches it.'}${d.length?`<ul>${d.slice(0,8).map(x=>`<li>${x}</li>`).join('')}</ul>${d.length>8?`<span>and ${d.length-8} more</span>`:''}`:''}`;
+ e.innerHTML=`<b>Cheapest known design: ${rc}</b> (yours ${env.cost}). ${d.length?'Shown in teal on the drawing. Differences:':'Yours matches it.'}${d.length?`<ul>${d.slice(0,8).map(x=>`<li>${x}</li>`).join('')}</ul>${d.length>8?`<span>and ${d.length-8} more</span>`:''}`:''}`;
  e.hidden=false;
 }
 // icons
@@ -219,21 +224,43 @@ function bounds(){
  const m=md();if(lv().sandbox)return {x0:-1.5,x1:12.5,y0:-2,y1:7};
  const xs=m.nodes.map(n=>n.x),ys=m.nodes.map(n=>n.y);return {x0:Math.min(...xs)-1.2,x1:Math.max(...xs)+1.2,y0:Math.min(...ys)-1.9,y1:Math.max(...ys)+2.2};
 }
-const BAND=()=>innerWidth<=640?44:land.matches?34:0;   // phones: the note and colour key stack in a band at the bottom of the drawing; on its side, they share one row
+// the band at the bottom of the drawing holds the note and the colour key, and the toast while it shows; the drawing fits above it
+const BAND=()=>Math.max(land.matches?34:44,$('band').offsetHeight+(land.matches?7:14));
+let refit=false;
+// the lowest node, and in any load case the lowest node with a load or a settlement drawn under it and the highest load drawn above the structure
+function loadYs(){
+ const m=md();if(lv().sandbox)return {};let yh=null,yt=null,yb=Math.min(...m.nodes.map(n=>n.y));const lo=(a,y)=>a==null?y:Math.min(a,y),hi=(a,y)=>a==null?y:Math.max(a,y);
+ for(const dm of [m,...(m.cases||[]).filter(c=>c.f||c.q).map(c=>withCase(m,c))]){
+  dm.nodes.forEach((pl,i)=>{const n=m.nodes[i];if(!(pl.fy<0))return;if(m.members.some(b=>b.sec>=0&&(b.a===i||b.b===i)&&m.nodes[b.a===i?b.b:b.a].y>n.y))yh=lo(yh,n.y);else yt=hi(yt,n.y)});
+  dm.members.forEach(b=>{if(b.q)yt=hi(yt,Math.max(m.nodes[b.a].y,m.nodes[b.b].y))});
+ }
+ for(const c of m.cases||[])for(const i in c.s||{})if(m.nodes[i])yh=lo(yh,m.nodes[i].y);
+ return {yh,yt,yb};
+}
 function view(W,H){
- const b=bounds(),h=H-BAND();
- const s=Math.min(W/(b.x1-b.x0),h/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(h+(b.y1-b.y0)*s)/2+b.y0*s+14;
- return {s,b,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
+ const band=BAND(),b=bounds(),h=H-band,{yh,yt,yb}=loadYs(),top=!eng()&&env&&env.cases.length>1;let s,ox,oy;
+ // fixed pixel sizes outgrow the bounds' margins on a small drawing: a support symbol takes 27 px under its node; load arrows and labels take 60 px beyond theirs, under a hanging load or a settling support (which also sag by up to the drawn deflection, 7% of the drawing's size) and above the top loads, below the "Load shown" line when Casual view names the case
+ for(let k=0;k<4;k++){
+  s=Math.min(W/(b.x1-b.x0),h/(b.y1-b.y0));ox=(W-(b.x1-b.x0)*s)/2-b.x0*s;oy=(h+(b.y1-b.y0)*s)/2+b.y0*s+14;
+  const below=Math.max(yb==null?0:oy-yb*s+27-h,yh==null?0:oy-yh*s+60+.07*Math.max(b.x1-b.x0,b.y1-b.y0)*s-h),above=yt==null?0:60+(top?26:0)-(oy-yt*s);
+  if(below<=.5&&above<=.5)break;if(below>.5)b.y0-=below/s;if(above>.5)b.y1+=above/s;
+ }
+ return {s,b,band,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
 }
 function nodeLabel(p){const md0=md();return `Node at ${+p.x.toFixed(2)}, ${+p.y.toFixed(2)} m, ${p.sup==='free'?'no support':p.sup+' support'}${!p.can&&!lv().sandbox?', supports not allowed':''}${p.fx||p.fy?', loaded':''}`}
 function memberLabel(b,i){const el=res&&res.els&&res.els.find(e=>e.i===i);return `${mname(b)[0].toUpperCase()+mname(b).slice(1)}, ${b.sec<0?'not built':SECS[b.sec].n}${el?`, ${use(env.um?env.um[i]:el.umax)}${eng()?' utilised':''}`:''}`}
-function ucol(u){if(u>1)return 'var(--acc)';return `hsl(${220-190*u} 80% ${u>.6?48:52}%)`}
+// strength used: pale (lightly used) to ink (fully used), red when overloaded
+function ucol(u){return u>1?'var(--bad)':`color-mix(in oklab,var(--ink) ${Math.round(100*Math.max(0,u))}%,var(--pale))`}
 function arrow(x1,y1,x2,y2,col,w=2){
  const a=Math.atan2(y2-y1,x2-x1),h=8;
  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"/><path d="M${x2},${y2}L${x2-h*Math.cos(a-.45)},${y2-h*Math.sin(a-.45)}L${x2-h*Math.cos(a+.45)},${y2-h*Math.sin(a+.45)}Z" fill="${col}"/>`;
 }
+// estimated label widths a character: Libre Franklin runs 6.9 px at 12.5 px semibold and 6.4 px at 12 px; 15% slack on top
+const CW=7.9,CWS=7.4;
+// the governing check's name at its marker, with its utilisation in Engineer view
+function govLabel(r){const gl=r.gov.kind==='b'?(axialShare(r.gov.el)>=0.25?'Buckling':r.gov.el.checks.b.chiLT<1?'Twisting':'Bending'):{cs:'Stress',v:'Shear'}[r.gov.kind];return eng()?`${gl} ${pct(r.umax)}`:gl}
 function label(x,y,t,col,anchor='start',bg=true){
- const w=t.length*6.9+10,x0=anchor==='end'?x-w+5:anchor==='middle'?x-w/2:x-5;
+ const w=t.length*CW+10,x0=anchor==='end'?x-w+5:anchor==='middle'?x-w/2:x-5;
  return (bg?`<rect x="${x0}" y="${y-13}" width="${w}" height="18" rx="4" fill="var(--bg)" opacity=".85"/>`:'')+`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12.5" fill="${col}" font-weight="600">${t}</text>`;
 }
 function supportSvg(p,i,x,y){
@@ -251,9 +278,6 @@ function supportSvg(p,i,x,y){
 let V=null;
 function draw(){
  const W=svg.clientWidth;if(!W)return;
- // upright phones: fit the drawing's height to the structure, so it isn't pushed below the fold by empty grid
- const bx=bounds(),fit=innerWidth<=640&&!land.matches?Math.round(Math.max(260,W*(bx.y1-bx.y0)/(bx.x1-bx.x0)+30+BAND()))+'px':'';   // capped by CSS max-height
- if(svg.style.height!==fit)svg.style.height=fit;
  const H=svg.clientHeight;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const m=md(),L=lv(),v=view(W,H),r=res;V=v;let o='';
@@ -273,35 +297,35 @@ function draw(){
  const np=i=>{const p=m.nodes[i];const dx=D&&a?D[3*i]*a:0,dy=D&&a?D[3*i+1]*a:0;return [v.X(p.x+dx),v.Y(p.y+dy)]};
  const epos=(el,j)=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],p=el.pts[j];return [v.X(A.x+(B.x-A.x)*p.t+p.gx*a),v.Y(A.y+(B.y-A.y)*p.t+p.gy*a)]};
  m.members.forEach(b=>{const A=m.nodes[b.a],B=m.nodes[b.b];
-  if(b.sec<0&&isSelected('m',m.members.indexOf(b)))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="14" stroke-linecap="round"/>`;
+  if(b.sec<0&&isSelected('m',m.members.indexOf(b)))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--spot)" stroke-opacity=".28" stroke-width="14" stroke-linecap="round"/>`;
   if(b.sec<0)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 6" opacity=".75"/>`;
   else if(a)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--line)" stroke-width="2"/>`});
  if(vw.cmp&&refOf(L)){const ref=refOf(L);
   m.members.forEach((b,i)=>{const rs=ref.sec[i];if(rs==null||rs<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];
-   o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--ok)" stroke-opacity=".28" stroke-width="${11+rs*1.6}" stroke-linecap="round"/>`;
-   if(rs!==b.sec){const vert=Math.abs(B.x-A.x)<1e-9;o+=label(v.X((A.x+B.x)/2)+(vert?-14:0),v.Y((A.y+B.y)/2)+(vert?4:22),SECS[rs].n,'var(--ok)',vert?'end':'middle')}});
-  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(!rs||rs==='free'||rs===p.sup)return;o+=`<g style="--ink:var(--ok)" opacity=".75">${supportSvg({...p,sup:rs},i,v.X(p.x),v.Y(p.y))}</g>`});
+   o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--spot)" stroke-opacity=".28" stroke-width="${11+rs*1.6}" stroke-linecap="round"/>`;
+   if(rs!==b.sec){const vert=Math.abs(B.x-A.x)<1e-9;o+=label(v.X((A.x+B.x)/2)+(vert?-14:0),v.Y((A.y+B.y)/2)+(vert?4:22),SECS[rs].n,'var(--spot)',vert?'end':'middle')}});
+  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(!rs||rs==='free'||rs===p.sup)return;o+=`<g style="--ink:var(--spot)" opacity=".75">${supportSvg({...p,sup:rs},i,v.X(p.x),v.Y(p.y))}</g>`});
  }
  dm.members.forEach(b=>{if(!b.q)return;const A=m.nodes[b.a],B=m.nodes[b.b];const x1=v.X(A.x),y1=v.Y(A.y),x2=v.X(B.x),y2=v.Y(B.y),len=Math.hypot(x2-x1,y2-y1),n=Math.max(2,Math.round(len/26)),hh=26;
-  o+=`<line x1="${x1}" y1="${y1-hh-8}" x2="${x2}" y2="${y2-hh-8}" stroke="var(--acc)" stroke-width="1.5"/>`;
-  for(let j=0;j<=n;j++){const t=j/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;o+=arrow(x,y-hh-8,x,y-6,'var(--acc)',1.4)}
-  o+=label((x1+x2)/2,(y1+y2)/2-hh-14,`${b.q} kN/m`,'var(--acc-t)','middle')});
+  o+=`<line x1="${x1}" y1="${y1-hh-8}" x2="${x2}" y2="${y2-hh-8}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  for(let j=0;j<=n;j++){const t=j/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;o+=arrow(x,y-hh-8,x,y-6,'var(--ink)',1.4)}
+  o+=label((x1+x2)/2,(y1+y2)/2-hh-14,`${b.q} kN/m`,'var(--ink)','middle')});
  if(r&&r.els&&r.els.length){r.els.forEach(el=>{const b=m.members[el.i],idx=el.i;
   const pts=el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ');
-  if(isSelected('m',idx))o+=`<polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
+  if(isSelected('m',idx))o+=`<polyline points="${pts}" fill="none" stroke="var(--spot)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
   o+=`<polyline points="${pts}" fill="none" stroke="${ucol(env.um?env.um[el.i]:el.umax)}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" stroke-linejoin="round"/>`;
  })}
  else m.members.forEach((b,idx)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];
-  if(isSelected('m',idx))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
-  o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="${r&&r.mech&&hasSup()?'var(--acc)':'var(--ink)'}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" ${r&&r.mech&&hasSup()?'stroke-dasharray="8 5"':''}/>`});
+  if(isSelected('m',idx))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--spot)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
+  o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="${r&&r.mech&&hasSup()?'var(--bad)':'var(--ink)'}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" ${r&&r.mech&&hasSup()?'stroke-dasharray="8 5"':''}/>`});
  $('keyM').textContent='';
  if(vw.dia&&r&&r.els&&r.els.length){
-  const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--blue)">tension</b>, <b style="color:var(--acc-t)">compression</b>'},V:{f:p=>p.V,s:1,t:'<span style="color:var(--vio)">Shear force V, kN</span>'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--blue)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
+  const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--spot)">tension</b>, <b>compression</b>'},V:{f:p=>p.V,s:1,t:'Shear force V, kN'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--spot)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
   let mx=0;r.els.forEach(el=>el.pts.forEach(p=>mx=Math.max(mx,Math.abs(D.f(p)))));
   if(mx>1e-6){const ks=(vw.dia==='N'?16:42)/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
    const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
    const off=el.pts.map((p,j)=>{const d=D.s*D.f(p)*ks;return [base[j][0]-s*d,base[j][1]-c*d]});
-   const col=vw.dia==='N'?(el.pts[10].N>=0?'var(--blue)':'var(--acc)'):vw.dia==='V'?'var(--vio)':'var(--blue)';
+   const col=vw.dia==='N'?(el.pts[10].N>=0?'var(--spot)':'var(--ink)'):vw.dia==='V'?'var(--ink)':'var(--spot)';
    o+=`<path d="M${base[0][0]},${base[0][1]}L${off.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}L${base[20][0]},${base[20][1]}Z" fill="${col}" fill-opacity=".13" stroke="${col}" stroke-width="1.2"/>`;
    let jm=0;el.pts.forEach((p,j)=>{if(Math.abs(D.f(p))>Math.abs(D.f(el.pts[jm])))jm=j});
    const val=D.f(el.pts[jm]);
@@ -317,8 +341,10 @@ function draw(){
  if(L.sandbox)m.members.forEach((b,i)=>{if(!b.opt||b.sec<0)return;const P=lastPts[i]||[[v.X(m.nodes[b.a].x),v.Y(m.nodes[b.a].y)],[v.X(m.nodes[b.b].x),v.Y(m.nodes[b.b].y)]];o+=`<polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-dasharray="6 6" pointer-events="none"/>`});
  if(m.members.length<=6&&!vw.dia){const bc=bounds(),cx=v.X((bc.x0+bc.x1)/2);
   // each section label takes the first spot clear of the δ label (shown once the shape settles) and of labels already placed; boxes are estimated from text length
-  const dq=ok&&amp>.98&&r.dloc?epos(r.dloc.el,r.dloc.j):null,placed=dq?[[dq[0]+8,dq[1]+7,dq[0]+13+`δ ${r.dmax.toFixed(1)} mm`.length*6.9,dq[1]+25]]:[];
-  m.members.forEach((b,i)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,P=lastPts[i],n=SECS[b.sec].n,w=n.length*6.6;
+  const dq=ok&&amp>.98&&r.dloc?epos(r.dloc.el,r.dloc.j):null,placed=dq?[[dq[0]+8,dq[1]+7,dq[0]+13+`δ ${r.dmax.toFixed(1)} mm`.length*CW,dq[1]+25]]:[];
+  // the governing check's label is drawn with the δ marker; its box comes first too
+  if(dq&&(eng()||r.umax>0.85)){const [sx,sy]=epos(r.gov.el,r.gov.j),w=govLabel(r).length*CW+10;placed.push([sx-8-w,sy-25,sx-8,sy-7])}
+  m.members.forEach((b,i)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,P=lastPts[i],n=SECS[b.sec].n,w=n.length*CWS;
    const left=vert&&v.X(A.x)>cx+1;   // a column right of centre is labelled on its inner (left) side, clear of the edge
    const pt=f=>P?P[Math.round(f*(P.length-1))]:[v.X(A.x+(B.x-A.x)*f),v.Y(A.y+(B.y-A.y)*f)],spots=[];
    for(const alt of [false,true])for(const f of [.3,.7,.5]){const [x,y]=pt(f),l=left!==alt;spots.push(vert?{x:x+(l?-12:12),y:y+4,a:l?'end':'start'}:{x,y:alt?y-9:y+22,a:'middle'})}
@@ -329,26 +355,26 @@ function draw(){
    o+=`<text x="${q.x}" y="${q.y}" text-anchor="${q.a}" font-size="12" fill="var(--mut)" stroke="var(--paper)" stroke-width="3" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${n}</text>`})}
  m.nodes.forEach((p,i)=>{const [x,y]=np(i);
   if(r&&r.used[i]||L.sandbox)o+=supportSvg(p,i,x,y);
-  if((L.sandbox?p.allow===true:p.can)&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  if((L.sandbox?p.allow===true:p.can)&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--spot)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
   const isSel=isSelected('n',i),isP=pend===i;
-  if(isSel||isP)o+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--blue)" fill-opacity=".2"/>`;
+  if(isSel||isP)o+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--spot)" fill-opacity=".2"/>`;
   const pl=dm.nodes[i];
-  o+=`<circle cx="${x}" cy="${y}" r="${hingeNode(i)?6.5:isSel||isP?6:4.5}" fill="${isSel||isP?'var(--blue)':'var(--bg)'}" stroke="var(--ink)" stroke-width="${hingeNode(i)?2:1.6}"/>`;
+  o+=`<circle cx="${x}" cy="${y}" r="${hingeNode(i)?6.5:isSel||isP?6:4.5}" fill="${isSel||isP?'var(--spot)':'var(--bg)'}" stroke="var(--ink)" stroke-width="${hingeNode(i)?2:1.6}"/>`;
   if(pl.fy){const d=pl.fy<0?1:-1,up=m.members.some(b=>b.sec>=0&&(b.a===i||b.b===i)&&m.nodes[b.a===i?b.b:b.a].y>p.y);
-   if(up&&d>0)o+=arrow(x,y+8,x,y+52,'var(--acc)',2.4)+label(x+8,y+46,`${Math.abs(pl.fy)} kN`,'var(--acc-t)');
-   else o+=arrow(x,y-d*56,x,y-d*8,'var(--acc)',2.4)+label(x+8,y-d*44,`${Math.abs(pl.fy)} kN`,'var(--acc-t)')}
-  if(pl.fx){const d=pl.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--acc)',2.4)+label(x-d*54,y-9,`${Math.abs(pl.fx)} kN`,'var(--acc-t)',d>0?'start':'end')}
+   if(up&&d>0)o+=arrow(x,y+8,x,y+52,'var(--ink)',2.4)+label(x+8,y+46,`${Math.abs(pl.fy)} kN`,'var(--ink)');
+   else o+=arrow(x,y-d*56,x,y-d*8,'var(--ink)',2.4)+label(x+8,y-d*44,`${Math.abs(pl.fy)} kN`,'var(--ink)')}
+  if(pl.fx){const d=pl.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--ink)',2.4)+label(x-d*54,y-9,`${Math.abs(pl.fx)} kN`,'var(--ink)',d>0?'start':'end')}
  });
  // peak markers
  if(ok&&amp>.98&&r.dloc){   // no vertical movement (a column that only sways): no sag marker
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
-  o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  if(eng()||r.umax>0.85){const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc-t)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)>=0.25?'Buckling':r.gov.el.checks.b.chiLT<1?'Twisting':'Bending'):{cs:'Stress',v:'Shear'}[r.gov.kind];
-  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,eng()?`${gl} ${pct(r.umax)}`:gl,sc,'end'))}
+  o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="${r.dmax>L.limit?'var(--bad)':'var(--ink)'}" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,r.dmax>L.limit?'var(--bad)':'var(--ink)'));
+  if(eng()||r.umax>0.85){const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--bad)':'var(--ink)';
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,govLabel(r),sc,'end'))}
  }
  // Casual has no load-case row, so the drawing says which case it shows
  if(ok&&!eng()&&env.cases.length>1)o+=`<text x="14" y="24" font-size="12.5" font-weight="600" fill="var(--mut)" stroke="var(--paper)" stroke-width="3" paint-order="stroke">Load shown: ${esc(env.names[caseIdx()])}</text>`;
- if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
+ if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--spot)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
   if(Math.abs(q.x)>.05){const d=q.x>0?1:-1;o+=arrow(x-d*48,y+30,x-d*6,y+30,col,2);lab.push(`H ${Math.abs(q.x).toFixed(1)} kN`)}
   if(Math.abs(q.m)>.05)lab.push(`M ${Math.abs(q.m).toFixed(1)} kNm`);
@@ -360,12 +386,12 @@ function draw(){
    o+=`<circle cx="${p0[0]+dx/l*10}" cy="${p0[1]+dy/l*10}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.8" pointer-events="none"/>`})});
  // support settlement in the case being shown
  if(cs&&cs.s)Object.entries(cs.s).forEach(([i,d])=>{const p=m.nodes[i];if(!p||p.sup==='free'||!(r&&r.used&&r.used[i]))return;const [x,y]=np(+i);
-  o+=arrow(x-26,y+6,x-26,y+30,'var(--acc)',2)+label(x-32,y+46,`settles ${Math.hypot(d[0],d[1])} mm`,'var(--acc-t)','end')});
+  o+=arrow(x-26,y+6,x-26,y+30,'var(--ink)',2)+label(x-32,y+46,`settles ${Math.hypot(d[0],d[1])} mm`,'var(--ink)','end')});
  // probe marker
  // the probe marker goes with the engineer-only readout
  if(eng()&&sel&&sel.t==='m'&&sel.p!=null&&r&&r.els){const b=m.members[sel.i],el=b&&r.els.find(e=>e.i===sel.i);
   if(el){const A=m.nodes[b.a],B=m.nodes[b.b],q=at(el,sel.p),x=v.X(A.x+(B.x-A.x)*sel.p+q.gx*a),y=v.Y(A.y+(B.y-A.y)*sel.p+q.gy*a);
-   o+=`<line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--blue)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`}}
+   o+=`<line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--spot)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--spot)" stroke="var(--bg)" stroke-width="2"/>`}}
  // tutorial hint
  if(coach&&coach.n!=null&&m.nodes[coach.n]){const [x,y]=np(coach.n);o+=`<circle class="pulse" cx="${x}" cy="${y}" r="15"/>`}
  if(coach&&coach.m!=null&&m.members[coach.m]){const b=m.members[coach.m],A=m.nodes[b.a],B=m.nodes[b.b];o+=`<line class="pulseL" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}"/>`}
@@ -375,6 +401,8 @@ function draw(){
  svg.innerHTML=o;
  svg.setAttribute('aria-label',`${L.name}: ${m.nodes.length} nodes and ${m.members.length} members. Tab to a node or member and press Enter to edit it.`);
  if(fk){const f=svg.querySelector(fk);if(f)f.focus({preventScroll:true})}
+ // the note and key are written during the draw, so a band that grew or shrank needs one more pass
+ if(!refit&&BAND()!==v.band){refit=true;draw();refit=false}
 }
 
 // popover editor
@@ -411,7 +439,7 @@ function renderPop(){
  const ids=selIds();
  if(sel&&sel.many&&sel.t==='n'){
   const ns=ids.map(i=>m.nodes[i]).filter(Boolean),cn=ns.filter(p=>p.can),same=s=>cn.length&&cn.every(p=>p.sup===s);
-  h=`<div class="hd"><div><b>${ns.length} nodes selected</b><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>${ns.length} nodes selected</b><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div>${XB}</div>`;
   if(cn.length)h+=`<div class="opts">${SUPS.filter(s=>cn.every(p=>supsAt(p).includes(s))).map(s=>`<button data-sup="${s}" aria-pressed="${same(s)}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]*cn.length:'free'}</small></button>`).join('')}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${ns.every(p=>p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   h+=`<p class="ky"><span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove nodes.<span class="kb"> Keys 1–4.</span></p>`;
@@ -419,13 +447,13 @@ function renderPop(){
   const bs=ids.map(i=>m.members[i]).filter(Boolean),len=b=>Math.hypot(m.nodes[b.b].x-m.nodes[b.a].x,m.nodes[b.b].y-m.nodes[b.a].y),Lt=bs.reduce((t,b)=>t+len(b),0),allOpt=bs.every(b=>b.opt);
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=bs.map(b=>b.sec);for(let i=allOpt?-1:0;i<SECS.length;i++){bs.forEach(b=>b.sec=i);if(grade(analyse(m),L).pass)fits.add(i)}bs.forEach((b,k)=>b.sec=o[k])}
   const cur=bs.every(b=>b.sec===bs[0].sec)?bs[0].sec:null;
-  h=`<div class="hd"><div><b>${bs.length} members selected</b><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>${bs.length} members selected</b><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div>${XB}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${allOpt}">Optional for players</button></div>`;
   h+=`<div class="opts">`+(allOpt?`<button data-sec="-1" aria-pressed="${cur===-1}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`:'')+SECS.map((x,i)=>`<button data-sec="${i}" aria-pressed="${cur===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${x.n}<small>${Math.round(x.m*Lt)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'A check mark means the structure passes if all of them get that section. ':''}<span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove members.<span class="kb"> Arrow keys step each one lighter or heavier.</span></p>`;
  }else if(sel&&sel.t==='n'&&m.nodes[sel.i]){
   const p=m.nodes[sel.i];
-  h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div>${XB}</div>`;
   if(p.can)h+=`<div class="opts">${supsAt(p).map(s=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation.<span class="kb"> Keys 1–4.</span></p>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${!!(p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   if(L.sandbox&&(p.allow??p.sup!=='free'))h+=`<div class="hg" role="group" aria-label="Support types players may use here">${SUPS.slice(1).map(s=>`<button data-only="${s}" aria-pressed="${!p.only||p.only.includes(s)}">${s[0].toUpperCase()+s.slice(1)} allowed</button>`).join('')}</div>`;
@@ -436,7 +464,7 @@ function renderPop(){
   const el=res.els&&res.els.find(x=>x.i===sel.i);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(analyse(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div>${XB}</div><div class="cols"><div>`;
   const fp=v=>+v.toFixed(2),endTxt=k=>{const p=m.nodes[k?b.b:b.a];return `(${fp(p.x)}, ${fp(p.y)})`};
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
@@ -445,18 +473,19 @@ function renderPop(){
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'A check mark means the whole structure passes with that choice. ':''}<span class="kb">Arrow keys step lighter or heavier. Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to edit several members at once. <button class="lk" data-all="m">Select all members</button></p>`;
-  if(el)h+=`<div id="probe" class="probe eng"></div>`;
+  if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
+  h+='</div>';
+  if(el)h+=`<div class="side eng"><div id="probe" class="probe"></div>`;
   if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
    const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
-   h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details>`}
-  if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
+   h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details></div>`}
+  h+='</div>';
  }
- if(h)h=`<div class="sres"><span class="dot" style="background:${$('hDot').style.background}"></span><b style="color:${$('status').style.color}">${esc($('status').textContent)}</b><span class="pc">Cost ${$('cost').textContent}${L.sandbox?'':` · <span role="img" aria-label="${$('stars').getAttribute('aria-label')}">${$('stars').innerHTML}</span>`}</span></div>`+h;   // copied from the results bar, which the sheet covers below 900 px and on a phone on its side
- pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();
- const sheet=!!h&&getComputedStyle(pop).position==='fixed';document.body.classList.toggle('sheet',sheet);
- if(sheet&&land.matches)toStage(true);
- else if(sheet){const r=svg.getBoundingClientRect(),room=innerHeight*0.4;if(r.top<0||r.top>room)scrollBy({top:r.top-8,behavior:reduce.matches?'auto':'smooth'})}
+ pop.innerHTML=h;if(h)whyOpen=false;renderDeck();renderProbe();
+ const on=pop.querySelector('.opts [aria-pressed=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+// the deck under the drawing holds the editor or, when asked, the explanation; the drawing re-fits above it
+function renderDeck(){const ed=!!pop.innerHTML;$('res').hidden=ed||!whyOpen;$('deck').hidden=!ed&&!whyOpen;$('whyB').setAttribute('aria-expanded',!ed&&whyOpen)}
 
 // events
 let drag=false,skipClick=false;
@@ -509,7 +538,7 @@ function setMode(m){mode=m;store.set('mode',m);document.body.dataset.mode=m;
  $('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
  if(!eng()){vw.dia='';vw.rxn=false;ci=null;$('vRxn').setAttribute('aria-pressed',false);$('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',false))}
  changed(false)}
-$('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode){setMode(b.dataset.mode);toStage(true)}});
+$('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
 pop.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const m=md();
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
@@ -529,19 +558,30 @@ pop.addEventListener('change',ev=>{
  push();if(t.id==='fx')m.nodes[sel.i].fx=cl(-FMAX,FMAX);if(t.id==='fy')m.nodes[sel.i].fy=cl(-FMAX,FMAX);if(t.id==='q')m.members[sel.i].q=cl(0,QMAX);changed();
 });
 $('ideaB').addEventListener('click',()=>{const o=$('ideaB').getAttribute('aria-expanded')!=='true';$('ideaB').setAttribute('aria-expanded',o);$('lvConcept').hidden=!o});
-$('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
-$('chaps').addEventListener('click',ev=>{const b=ev.target.closest('[data-ch]');if(!b)return;shownCh=b.dataset.ch;
- const sb=LV.findIndex(l=>l.ch===shownCh&&l.sandbox);if(sb>=0&&sb!==li)goLevel(sb);else renderNav();const f=$('levels').querySelector('button');if(f)f.focus({preventScroll:true})});
+$('levels').addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(b)goLevel(+b.dataset.l)});
+const dlg=$('lvDlg'),more=$('moreP');
+$('lvBtn').addEventListener('click',()=>{renderNav();dlg.showModal();const c=dlg.querySelector('[aria-current=true]');if(c)c.focus()});
+$('lvX').addEventListener('click',()=>dlg.close());
+// a click on the backdrop closes the list
+dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>$('lvBtn').focus());
+$('moreB').addEventListener('click',()=>more.togglePopover());
+more.addEventListener('toggle',ev=>$('moreB').setAttribute('aria-expanded',ev.newState==='open'));
+// the menu closes after a choice, except delete, which asks for a second tap
+more.addEventListener('click',ev=>{const b=ev.target.closest('.grp button');if(b&&b.id!=='delLvl')more.hidePopover()});
+$('whyB').addEventListener('click',()=>{whyOpen=!whyOpen;if(whyOpen){sel=null;pend=null}renderPop();draw()});
+$('resX').addEventListener('click',()=>{whyOpen=false;renderDeck();$('whyB').focus()});
 $('vMulti').addEventListener('click',()=>{multi=!multi;renderTools();toast(multi?'Tap members or nodes to add them to the selection':'Single selection')});
 $('hNext').addEventListener('click',()=>goLevel(li+1));
 $('skip').addEventListener('click',ev=>{ev.preventDefault();const f=svg.querySelector('line.hit,circle.hit');if(f)f.focus()});
 $('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;if(eng())ckOpen=true;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
- $('stage').scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
+ const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
 $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
 ['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
 $('dia').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;vw.dia=vw.dia===b.dataset.d?'':b.dataset.d;
  $('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===vw.dia));draw()});
-$('vCmp').addEventListener('click',()=>{vw.cmp=!vw.cmp;renderTools();renderCmp();draw()});
+// Compare lists its differences in the Why deck, so turning it on opens the deck
+$('vCmp').addEventListener('click',()=>{vw.cmp=!vw.cmp;if(vw.cmp){whyOpen=true;sel=null;pend=null}renderTools();renderCmp();renderPop();draw()});
 function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}fut[li].push(JSON.stringify(md()));models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
 function redo(){const f=fut[li];if(!f.length){toast('Nothing to redo');return}hist[li].push(JSON.stringify(md()));models[li]=JSON.parse(f.pop());sel=null;pend=null;changed(false)}
 $('cases').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;
@@ -593,28 +633,28 @@ function openShared(d){
 // set by the Claude artifact build: links and downloads don't work inside an embedded page
 const EMBED=!!window.BEAMLAB_EMBED;if(EMBED)$('share').hidden=true;
 const io=$('io');
-function closeIO(){io.hidden=true;io.innerHTML=''}
+function closeIO(){if(io.open)io.close();io.innerHTML=''}
 async function showShare(){
  const d=payload(),url=location.href.split('#')[0]+'#share='+await pack(d),local=location.protocol==='file:';
- io.innerHTML=`<div class="ioh"><h2>Share link</h2><button class="x" data-close aria-label="Close">×</button></div><p>Opens ${esc(what(d))}.</p>
+ io.innerHTML=`<div class="ioh"><h2>Share link</h2>${XB}</div><p>Opens ${esc(what(d))}.</p>
   <div class="row"><input id="ioUrl" readonly value="${esc(url)}" aria-label="Share link"><button id="ioCopy">Copy</button></div>
   ${local?'<p class="warn">This copy of the game runs from a file on your computer, so the link only works on this computer. Once the game is online, links work for anyone.</p>':''}`;
- io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+ io.showModal();
 }
 function showIO(){
  const d=payload(),txt=JSON.stringify(d,null,1);
- io.innerHTML=`<div class="ioh"><h2>Export or import</h2><button class="x" data-close aria-label="Close">×</button></div>
+ io.innerHTML=`<div class="ioh"><h2>Export or import</h2>${XB}</div>
   <h3>Export ${esc(what(d))}</h3><textarea id="ioOut" readonly rows="5" aria-label="Exported JSON">${esc(txt)}</textarea>
   <div class="row"><button id="ioCopyJ">Copy</button>${EMBED?'':'<button id="ioDown">Download .json</button>'}</div>
   <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Beam lab JSON here" aria-label="JSON to import"></textarea>
   <div class="row"><label class="file">Choose a file<input id="ioFile" type="file" accept=".json,application/json"></label><button id="ioImp">Import</button></div><p id="ioErr" class="warn" hidden></p>`;
- io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+ io.showModal();
 }
 function importText(t){try{openShared(JSON.parse(t));closeIO()}catch(e){const er=$('ioErr');er.textContent=`Couldn't import: ${e.message}.`;er.hidden=false}}
 let making=false;
 function showMaker(){
  const m=md(),allowed=m.nodes.filter(p=>p.allow??p.sup!=='free').length,opt=m.members.filter(b=>b.opt).length;
- io.innerHTML=`<div class="ioh"><h2>Make a level</h2><button class="x" data-close aria-label="Close">×</button></div>
+ io.innerHTML=`<div class="ioh"><h2>Make a level</h2>${XB}</div>
   <p>Players get your nodes, members, loads and hinges${m.sw?' and self-weight':''}. They choose supports at the allowed nodes and a section for every member.</p>
   <p class="sum"><b>${allowed}</b> ${allowed===1?'node allows':'nodes allow'} supports · <b>${opt}</b> optional ${opt===1?'member':'members'}</p>
   <p class="hint">Supports are allowed where you placed one, unless you change it: tap a node for <i>Players may place a support here</i>, and a member for <i>Optional for players</i>.</p>
@@ -623,7 +663,7 @@ function showMaker(){
   <label>Idea it teaches (optional)<textarea id="mkConcept" rows="2" maxlength="400"></textarea></label>
   <label>Deflection limit (mm)<input id="mkLimit" type="number" min="1" max="1000" step="1" value="20"></label>
   <div class="row"><button id="mkGo" class="pri">Create level</button></div><p id="mkMsg" class="hint" aria-live="polite"></p>`;
- io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+ io.showModal();
 }
 async function makeLevel(){
  if(making)return;const msg=$('mkMsg');
@@ -654,7 +694,7 @@ $('ioBtn').addEventListener('click',showIO);
 $('makeBtn').addEventListener('click',showMaker);
 $('delLvl').addEventListener('click',()=>{const L=lv();if(!L.custom)return;
  if($('delLvl').dataset.confirm!=='1'){$('delLvl').dataset.confirm='1';$('delLvl').textContent='Tap again to delete';setTimeout(()=>{$('delLvl').dataset.confirm='';$('delLvl').textContent='Delete this level'},3000);return}
- LV.splice(li,1);models.splice(li,1);hist.splice(li,1);fut.splice(li,1);store.set('custom',LV.filter(l=>l.custom));goLevel(SBX);toast(`Deleted “${L.name}”`)});
+ LV.splice(li,1);models.splice(li,1);hist.splice(li,1);fut.splice(li,1);store.set('custom',LV.filter(l=>l.custom));more.hidePopover();goLevel(SBX);toast(`Deleted “${L.name}”`)});
 async function openHash(){const h=location.hash;if(!h.startsWith('#share='))return;
  try{openShared(await unpack(h.slice(7)))}catch(e){toast(`Couldn't open the shared link: ${e.message||'it is damaged'}`)}
  history.replaceState(null,'',location.href.split('#')[0])}
@@ -663,5 +703,4 @@ const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(svg);   
 wasPass=grade(analyse(md()),lv()).pass;
 board.init({toast,recheck:()=>changed(false)});board.show(lv());
 document.body.dataset.mode=mode;$('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-renderTools();changed();openHash();toStage();
-land.addEventListener('change',e=>{if(e.matches)requestAnimationFrame(()=>toStage())});
+renderTools();changed();openHash();

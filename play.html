@@ -6,339 +6,410 @@
 <title>Beam lab (offline)</title>
 <meta name="description" content="An academic puzzle game about 2D structures: place supports and choose steel sections so beams, frames, trusses and arches carry their loads. A live stiffness-method solver draws deformed shapes, N, V and M diagrams and reactions, and checks Eurocode 3 strength, buckling and deflection across load cases.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-/* Design tokens: a drafting sheet. Paper, graphite ink, drafting blue for what you touch, load orange for what pushes. */
+/* A puzzle book: white page, ink, one teal spot for what you touch and what you solved, red only for failure. Dark is the night edition. */
 :root{color-scheme:light dark;
- --bg:light-dark(#fff,#101317);--paper:light-dark(#fff,#13171c);--ink:light-dark(#1a1f24,#e8ebee);--mut:light-dark(#5f6873,#9aa3ad);
- --line:light-dark(#dfe3e8,#2a3138);--soft:light-dark(#f4f6f8,#181d23);--grid:light-dark(#e9edf2,#1f262d);--grid2:light-dark(#f4f6f9,#171c22);
- --blue:light-dark(#1d4ed8,#7aa7ff);--tint:light-dark(#e9f0ff,#1a2640);--acc:#ff5a1f;--acc-t:light-dark(#c2410c,#ff8a5c);
- --vio:light-dark(#6d28d9,#b794f6);--ok:light-dark(#15803d,#4ade80);--ok-on:light-dark(#fff,#052e16);--okt:light-dark(#e8f6ed,#12281b);
- --star-off:light-dark(#8b949e,#5f6873);--shadow:0 12px 36px rgb(10 20 30/.16);
- --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif}
+ --bg:light-dark(#fff,#121212);--paper:var(--bg);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);
+ --line:light-dark(#d6d6d6,#383838);--soft:light-dark(#f3f3f3,#1c1c1c);--dot:light-dark(#d0d0d0,#3a3a3a);
+ --spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);
+ --bad:light-dark(#d23a2e,#ff6b5e);--pale:light-dark(#949494,#6b6b6b);
+ --font:"Libre Franklin",system-ui,sans-serif;--pad:clamp(14px,2.8vw,40px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);font-variant-numeric:tabular-nums;caret-color:var(--spot)}
+::selection{background:var(--tint)}
 h1,h2,h3,p{margin:0}button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:40px;padding:6px 12px;transition:border-color .15s,background .15s}
-button:hover{border-color:var(--mut)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
-@media(max-width:640px){.wrap{padding:0 12px}}
-
-.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
+button{cursor:pointer;border:1.5px solid var(--ink);background:var(--bg);border-radius:999px;min-height:40px;padding:6px 14px;font-weight:700;font-size:14px;transition:background .15s,color .15s,border-color .15s}
+button:hover{background:var(--soft)}
+:focus-visible{outline:2px solid var(--spot);outline-offset:2px}
+.ic svg,.ico{display:block;flex:none}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:999px;font-weight:700;text-decoration:none}
 .skip:focus{top:12px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body data-mode="casual">
-<a class="skip" id="skip" href="#stage">Skip to the structure</a>
-<style>
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 0 8px}
-.brand{display:flex;align-items:center;gap:10px}
-.brand svg{flex:none}
-.brand h1{font:700 30px/1 var(--cond);letter-spacing:-.01em}
-.brand p{color:var(--mut);font-size:13.5px;max-width:42ch;line-height:1.35}
-@media(max-width:640px){.brand p{display:none}.brand h1{font-size:26px}header{padding-top:12px}}
-#chaps{display:flex;gap:2px;margin-left:auto;border:1px solid var(--line);border-radius:10px;padding:3px;overflow-x:auto;max-width:100%}
-#chaps button{flex:none;border:0;min-height:36px;border-radius:7px;padding:4px 12px;font-size:14px;white-space:nowrap;display:flex;gap:8px;align-items:baseline}
-#chaps button span{font-size:12.5px;color:var(--mut)}
-#chaps button[aria-selected=true]{background:var(--ink);color:var(--bg)}
-#chaps button[aria-selected=true] span{color:inherit;opacity:.75}
-#mode{flex:none}
-@media(max-width:900px){#chaps{margin-left:0;width:100%;order:3}#mode{margin-left:auto}}
-@media(max-width:640px){#chaps{display:grid;grid-auto-flow:column;overflow:visible}#chaps button{display:block;white-space:normal;text-align:center;line-height:1.2;padding:4px 6px;font-size:13px}#chaps button span{margin-left:4px;white-space:nowrap;font-size:12px}}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
-#levels{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
-#levels button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;padding:6px 14px;min-width:112px;text-align:left;line-height:1.3;font-size:14px}
-#levels small{font-size:12.5px;color:var(--acc);letter-spacing:.12em}
-#levels small i{font-style:normal;color:var(--star-off)}
-#levels small.off{color:var(--mut);letter-spacing:0}
-#levels button[aria-current=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-</style>
-<div class="wrap">
-<header>
-<div class="brand">
-<svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M2 2h26v5H17.5v20H28v5H2v-5h10.5V7H2Z" fill="var(--ink)"/></svg>
-<h1>Beam lab</h1>
-<p>Place supports and pick steel sections so the structure holds, using as little steel as you can.</p>
-</div>
-<div id="chaps" role="tablist" aria-label="Chapters"></div>
-<div class="seg2" id="mode" role="group" aria-label="View"><button data-mode="casual" aria-pressed="true" title="Just the result">Casual</button><button data-mode="eng" aria-pressed="false" title="Forces, diagrams, reactions and the Eurocode working">Engineer</button></div>
-</header>
-<nav id="levels" aria-label="Levels"></nav>
-</div>
+/* the scroll-linked edge fade on the tool rows is not motion, so it stays */
+@media (prefers-reduced-motion:reduce){:not(.tbar,.bar,#cases,#tools),*::before,*::after{animation:none!important}*,*::before,*::after{transition:none!important}}
 
-<style>
-main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bottom:48px;align-items:start}
-@media(max-width:900px),(orientation:landscape) and (max-height:500px){main{grid-template-columns:minmax(0,1fr)}}
-.lvc{margin:0 0 12px;max-width:86ch}
-.lvh{display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px;margin-bottom:4px}
-.lvc h2{font:700 24px/1.15 var(--cond)}
-.lvc .brief{font-size:15px}
-.chip{display:inline-block;font-size:12px;line-height:1.4;padding:1px 8px;border-radius:999px;background:var(--tint);color:var(--blue);font-weight:600;vertical-align:1px}
-#lvConcept{margin-top:6px;font-size:13.5px;color:var(--mut);border-left:2px solid var(--blue);padding-left:10px}
-#ideaB{border:0;background:none;padding:0;font-weight:600;color:var(--ink);font-size:13.5px;display:flex;gap:6px;align-items:center;min-height:28px}
+/* the screen: heading, drawing, the deck that rises from the tray, the tray */
+.app{height:100vh;height:100svh;display:grid;grid-template:"head" auto "stage" minmax(0,1fr) "deck" auto "tray" auto/minmax(0,1fr)}
+
+/* heading */
+.head{grid-area:head;display:grid;grid-template:"run ctl" auto "ttl ttl" auto "brief brief" auto "idea idea" auto/minmax(0,1fr) auto;column-gap:16px;padding:16px var(--pad) 6px}
+.run{grid-area:run;align-self:center;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;color:var(--mut)}
+.run b{color:var(--ink);font-weight:900;display:flex;align-items:center;gap:7px}
+.ctl{grid-area:ctl;display:flex;gap:8px;align-items:center}
+.head h1{grid-area:ttl;font-weight:900;font-size:clamp(26px,3vw,38px);line-height:1.05;letter-spacing:-.03em;margin-top:6px;text-wrap:balance}
+#lvNo{color:var(--spot);margin-right:.25em}#lvNo:empty{display:none}
+.brief{grid-area:brief;font-size:16px;margin-top:6px}
+#lvConcept{grid-area:idea;font-size:14px;color:var(--mut);max-width:80ch;margin-top:4px}
+.lk{border:0;background:none;padding:0;min-height:0;border-radius:0;color:var(--spot);font-weight:700;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.lk:hover{background:none}
+#ideaB{font-size:14px;color:var(--ink);margin-left:12px;white-space:nowrap}
 #ideaB[hidden]{display:none}
-#ideaB::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
-#ideaB[aria-expanded=true]::before{transform:rotate(45deg)}
+.chip{display:inline-block;font-size:12px;line-height:1.4;padding:1px 9px;border-radius:999px;background:var(--tint);color:var(--spot);font-weight:700}
+.seg2{display:flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg2 button{border:0;border-radius:0;min-height:37px;padding:4px 15px}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctl>button{display:inline-flex;align-items:center;gap:7px}
 
-/* the drawing sheet */
-.stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--paper);container:stage/inline-size}
-.bar{display:flex;gap:8px;padding:8px;align-items:center;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;border-radius:12px 12px 0 0}
-@media(min-width:641px){.bar{flex-wrap:wrap}}
-.bar::-webkit-scrollbar{display:none}
-.bar>*{flex:none}
-.bar .sp{flex:1 1 0}
-.bar button{min-height:36px;font-size:14px;padding:4px 11px;display:inline-flex;align-items:center;gap:6px;background:var(--bg)}
-.bar button:disabled{opacity:.5;cursor:not-allowed}
-.tog[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--tint)}
+/* the drawing: tools along its top edge, then the grid */
+.stage{grid-area:stage;display:flex;flex-direction:column;min-height:0;position:relative}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px var(--pad)}
+.tbar .bar{display:contents}
+.bar>*,.tbar>*{flex:none}
+.bar .vw{margin-left:auto;order:2}.bar #dia{order:2}
+#undo,#redo{order:-1}
+#tools:empty{display:none}
+.tbar::-webkit-scrollbar,.bar::-webkit-scrollbar,#cases::-webkit-scrollbar,#tools::-webkit-scrollbar{display:none}
+.tbar button{min-height:38px;padding:4px 13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tbar button:disabled{opacity:.45;cursor:not-allowed}
+.tbar .ic{width:38px;padding:0;justify-content:center}
+.tog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tog::before{content:"";width:12px;height:12px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:3px;flex:none}
-.tog[aria-pressed=true]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--tint)}
-.bar .ic{width:36px;padding:0;justify-content:center}
-.dseg{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
-.dseg .dl{font:500 13px/36px var(--cond);color:var(--mut);padding:0 9px}
-.bar .dseg button{border:0;border-left:1px solid var(--line);border-radius:0;min-width:38px;justify-content:center;background:transparent}
-.bar .dseg button[hidden]{display:none}
-#dia button{font-weight:600;min-width:36px}
-.dseg button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.tog[aria-pressed=true]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--ink)}
+.dseg{display:inline-flex;align-items:stretch;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.dseg .dl{font-weight:700;font-size:13px;line-height:35px;color:var(--mut);padding:0 4px 0 13px}
+.tbar .dseg button{border:0;border-radius:0;min-width:38px;min-height:35px;justify-content:center;background:transparent}
+.tbar .dseg button[hidden]{display:none}
+.dseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #hint{font-size:13px;color:var(--mut)}
-@media(max-width:640px){#hint{display:none}#levels{padding-bottom:8px}#tools .dl{display:none}#tools .dseg button{padding:4px 9px}}   /* phones: all four tools stay in view; the group keeps its name */
-
-/* title block */
-#hud{display:grid;grid-template-columns:minmax(132px,1.1fr) minmax(130px,1.3fr) minmax(130px,1.3fr) minmax(84px,.7fr) minmax(84px,.7fr) auto;border-bottom:1px solid var(--line)}
-#hud>div{padding:7px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:2px}
-#hud>div:last-of-type{border-right:0}
-#hud .lab{font:500 12px/1.2 var(--cond);color:var(--mut)}
-#hud .val{font-size:15px;font-weight:600;display:flex;align-items:center;gap:7px;line-height:1.25}
-#hud .dot{width:9px;height:9px;border-radius:50%;flex:none}
-#hud #cost{font-size:18px}
-#hud .meter .t{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-#hud .meter .t b{font-size:15px}
-#hud .meter .t span{font-size:12.5px;color:var(--mut)}
-.meter .tr{height:5px;background:var(--soft);border-radius:3px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);margin-top:2px}
-.meter .fl{height:100%;border-radius:3px;transition:width .35s}
-.meter .lim{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
-#stars{font-size:17px;letter-spacing:.08em;color:var(--acc);line-height:1}
-#stars i{font-style:normal;color:var(--star-off)}#stars i.on{color:var(--acc)}
-#hNext{align-self:center;margin:0 10px;min-height:38px;padding:4px 16px;border-radius:8px;background:var(--ok);color:var(--ok-on);border-color:var(--ok);font-weight:600;font-size:14px}
-#hNext[hidden]{display:none}
-#hud.pass .hs .val{color:var(--ok)}
-#hud.sbx .hst{display:none}
-#hud.sbx .hc{grid-column:span 2;border-right:0}
-/* the results bar follows the stage's width, not the screen's: one row needs about 600 px */
-@container stage (max-width:600px){
- #hud{grid-template-columns:1fr 1fr}
- #hud .hs{grid-row:1;grid-column:1/-1;flex-direction:row!important;align-items:center;justify-content:space-between;border-right:0!important;border-bottom:1px solid var(--line);min-height:50px}
- #hud .hs .lab{display:none}
- #hud>div:nth-child(3){border-right:0}
- #hud .hc,#hud .hst{grid-row:3;border-top:1px solid var(--line)}
- #hud .hst{border-right:0}
- #hNext{grid-row:1;grid-column:1/-1;justify-self:end;margin:3px 6px}
-}
-#cases{display:flex;align-items:center;gap:6px;padding:8px 10px 0;overflow-x:auto;scrollbar-width:none}
+#cases{order:1;display:flex;align-items:center;gap:6px}
 #cases>*{flex:none}
 #cases[hidden]{display:none}
-#cases .cl{font:500 13px var(--cond);color:var(--mut);margin-right:2px}
-#cases button{min-height:34px;padding:3px 12px;border-radius:999px;font-size:13.5px;display:inline-flex;align-items:center;gap:7px}
-#cases button[aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
-#cases small{font-size:12px;font-weight:600;color:var(--acc-t)}
+#cases .cl{font-weight:700;font-size:13px;color:var(--mut);margin-right:2px}
+#cases button{min-height:34px;padding:3px 12px;font-size:13.5px;display:inline-flex;align-items:center;gap:7px}
+#cases button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#cases small{font-size:12px;font-weight:700;color:var(--spot)}
+#cases button[aria-pressed=true] small{color:inherit}
 #cases .auto{border-style:dashed;color:var(--mut)}
-
-/* paper: fine graph grid */
-.cv{position:relative;border-radius:0 0 12px 12px;overflow:hidden;
- background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);
- background-size:60px 60px,60px 60px,12px 12px,12px 12px;background-position:-1px -1px}
-#svg{display:block;width:100%;height:clamp(360px,58vh,600px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
-@media(max-width:640px){#svg{height:clamp(300px,50vh,460px);max-height:62svh}}
-#svg text{font-family:var(--cond)}
+/* the puzzle grid the structure is drawn on */
+.cv{flex:1 1 0;min-height:0;position:relative;background:var(--paper) radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px) 0 0/24px 24px}
+.sbx .cv{background-image:none}   /* the sandbox draws its own 1 m snap grid */
+#svg{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#svg text{font-family:var(--font)}
 #svg .hit{cursor:pointer;outline:none}
-#svg polyline.hit:hover,#svg line.hit:hover{stroke:var(--blue);stroke-opacity:.12}
-#svg circle.hit:hover{fill:var(--blue);fill-opacity:.15}
-#svg line.hit:focus-visible{stroke:var(--blue);stroke-opacity:.35}
-#svg circle.hit:focus-visible{fill:var(--blue);fill-opacity:.25;stroke:var(--blue);stroke-width:2}
-#svg .pulse{fill:none;stroke:var(--blue);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:pl 1.3s ease-out infinite;pointer-events:none}
-#svg .pulseL{stroke:var(--blue);stroke-width:18;stroke-linecap:round;animation:pll 1.3s ease-in-out infinite;pointer-events:none}
+#svg polyline.hit:hover,#svg line.hit:hover{stroke:var(--spot);stroke-opacity:.14}
+#svg circle.hit:hover{fill:var(--spot);fill-opacity:.15}
+#svg line.hit:focus-visible{stroke:var(--spot);stroke-opacity:.35}
+#svg circle.hit:focus-visible{fill:var(--spot);fill-opacity:.25;stroke:var(--spot);stroke-width:2}
+#svg .pulse{fill:none;stroke:var(--spot);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:pl 1.3s ease-out infinite;pointer-events:none}
+#svg .pulseL{stroke:var(--spot);stroke-width:18;stroke-linecap:round;animation:pll 1.3s ease-in-out infinite;pointer-events:none}
 @keyframes pl{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.7)}}
 @keyframes pll{0%,100%{stroke-opacity:.08}50%{stroke-opacity:.3}}
-#coach{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--blue);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;line-height:1.4;box-shadow:var(--shadow);z-index:3}
-#coach small{display:block;font:500 12px var(--cond);opacity:.85}
-#key{position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font:500 12px var(--cond);color:var(--mut);pointer-events:none;background:color-mix(in srgb,var(--paper) 85%,transparent);padding:3px 6px;border-radius:6px}
-#key .g{width:110px;height:6px;border-radius:3px 0 0 3px;background:linear-gradient(90deg,hsl(220 80% 52%),hsl(125 80% 45%),hsl(30 80% 48%))}
-#key .ov{width:18px;height:6px;border-radius:0 3px 3px 0;background:var(--acc);margin-left:-6px}
+#coach{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--spot);color:var(--on-spot);padding:9px 16px;border-radius:14px;font-size:14.5px;line-height:1.4;box-shadow:0 8px 24px rgb(0 0 0/.14);z-index:3}
+#coach small{display:block;font-size:12px;font-weight:700;opacity:.85}
+/* the note and the colour key share a band under the drawing; the drawing fits above its measured height */
+#band{position:absolute;left:var(--pad);right:var(--pad);bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:4px 12px;pointer-events:none}
+#note:empty{display:none}
+#key,#note{font-weight:500;font-size:12px;color:var(--mut);pointer-events:none;background:color-mix(in srgb,var(--paper) 88%,transparent);padding:3px 6px;border-radius:6px}
+#key{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+#key .g{width:110px;height:6px;border-radius:3px 0 0 3px;background:linear-gradient(90deg,var(--pale),var(--ink))}
+#key .ov{width:18px;height:6px;border-radius:0 3px 3px 0;background:var(--bad);margin-left:-6px}
 #key .r{display:flex;align-items:center;gap:6px}
-#note{position:absolute;left:12px;bottom:10px;font:500 12px var(--cond);color:var(--mut);pointer-events:none;background:color-mix(in srgb,var(--paper) 85%,transparent);padding:3px 6px;border-radius:6px}
-@media(max-width:640px){#note{bottom:44px}}
-#toast{position:absolute;left:50%;bottom:52px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;z-index:4}
+/* in the key band the fit keeps free, so for its two seconds it covers only the key, never the structure */
+#toast{position:absolute;left:50%;bottom:8px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;z-index:4}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* editor: docked at the top of the side column, so it never covers the drawing; a bottom sheet below 900 px */
-.sres{display:none}
-#pop{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:min(75vh,680px);overflow:auto;display:none}
-#pop.on{display:block;animation:pin .14s ease-out}
-@keyframes pin{from{opacity:0;transform:translateY(4px)}}
-@media(max-width:900px),(orientation:landscape) and (max-height:500px){
- #pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:60vh;overflow:auto;border-radius:16px 16px 0 0;padding:6px 12px calc(12px + env(safe-area-inset-bottom));z-index:60;border-bottom:0}
- #pop::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 8px}
- @keyframes pin{from{transform:translateY(24px);opacity:0}}
- body.sheet{padding-bottom:58vh}
- .sres{display:flex;align-items:center;gap:8px;font-size:14px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}
- .sres .dot{width:9px;height:9px;border-radius:50%;flex:none}
- .sres .pc{margin-left:auto;color:var(--mut)}
- .sres i{font-style:normal;color:var(--star-off)}.sres i.on{color:var(--acc)}
-}
-/* a phone on its side: the play area is the screen; the editor slides in from the right and the drawing re-fits beside it (less the page padding the editor also covers) */
-@media (orientation:landscape) and (max-height:500px){
- .stage{display:flex;flex-direction:column;height:100vh;height:100svh}
- .cv{flex:1 1 0;min-height:0}
- #svg{height:100%;max-height:none}
- .bar{flex-wrap:nowrap}
- #hud>div{padding-block:4px}
- #pop{left:auto;top:0;width:min(300px,40vw);max-height:none;border-radius:16px 0 0 16px;border-bottom:1px solid var(--line);border-right:0;padding:12px}
- #pop::before{display:none}
- @keyframes pin{from{transform:translateX(24px);opacity:0}}
- body.sheet{padding-bottom:0}
- body.sheet .cv{margin-right:calc(min(300px,40vw) - 12px)}
-}
-#pop .hd{display:flex;align-items:start;gap:8px;margin-bottom:10px}
-#pop .hd div{flex:1;font-size:14px;line-height:1.35}
-#pop .hd b{display:block;font-size:15px}
-#pop .hd span{color:var(--mut)}
-.x{min-height:36px;width:36px;padding:0;border-radius:50%;font-size:19px;line-height:1;flex:none}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px}
-@media(max-width:640px){.opts{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.opts button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;font-size:13px;line-height:1.2;min-height:62px}
-.opts button svg{display:block}
-.opts button small{color:var(--mut);font-size:12px}
-.opts button[aria-pressed=true]{border-color:var(--blue);background:var(--tint);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
-.opts button.fit{position:relative}
-.opts button .fitm{position:absolute;top:3px;right:3px;color:var(--ok)}
-.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-#pop .fld{display:flex;gap:8px;margin-top:10px}
+/* the deck: the editor or the explanation, rising from the tray; the drawing re-fits above it */
+#deck{grid-area:deck;border-top:2px solid var(--ink);background:var(--bg);max-height:min(40svh,420px);overflow:auto;overscroll-behavior:contain;padding:12px var(--pad) 14px;animation:rise .16s cubic-bezier(.2,.8,.2,1)}
+#deck[hidden]{display:none}
+@property --fade{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes edge{from{--fade:28px}to{--fade:0px}}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+#pop:empty,#res[hidden]{display:none}
+.hd{display:flex;align-items:start;gap:10px;margin-bottom:10px}
+.hd div{flex:1;font-size:14px;line-height:1.35}
+.hd b,.hd h2{display:block;font-size:16px;font-weight:900}
+.hd span{color:var(--mut)}
+.x{min-height:38px;width:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+/* options line up in one row, like a tray of parts */
+.opts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+.opts button{flex:1 1 0;min-width:72px;max-width:132px;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;font-size:13px;line-height:1.2;min-height:64px;border-radius:12px}
+.opts button small{color:var(--mut);font-size:12px;font-weight:500}
+.opts button[aria-pressed=true]{background:var(--spot);border-color:var(--spot);color:var(--on-spot)}
+.opts button[aria-pressed=true] small{color:inherit}
+.fitm{position:absolute;top:4px;right:4px;color:var(--spot)}
+.opts button[aria-pressed=true] .fitm{color:var(--on-spot)}
+#pop .fld{display:flex;gap:8px;margin-top:10px;max-width:420px}
 #pop .fld label{flex:1;font-size:13px;color:var(--mut)}
-#pop .fld input{display:block;width:100%;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:2px}
-#pop .ky{font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.45}
-.lk{border:0;background:none;padding:0;min-height:0;color:var(--blue);font-size:inherit;text-decoration:underline;text-underline-offset:2px}
-.hg{display:flex;gap:6px;margin:-2px 0 10px}.hg button{flex:1;font-size:13px;min-height:36px;padding:4px 8px}
-.hg button[aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
-.probe{background:var(--soft);border-radius:8px;padding:6px 10px;margin:10px 0 0;font-size:13px}
-.probe .ph{color:var(--mut)}
-.probe .pt{color:var(--mut);font-size:12px}
+#pop .fld input{display:block;width:100%;font-size:16px;padding:7px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);margin-top:2px}
+.ky{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.45;max-width:90ch}
+.hg{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}.hg button{font-size:13px;min-height:36px;padding:4px 12px}
+.hg button[aria-pressed=true]{background:var(--tint);border-color:var(--spot);color:var(--spot)}
+/* the member editor: parts on the left, the engineer's readout beside them when there is room */
+.cols{display:grid;align-items:start}
+.probe{background:var(--soft);border-radius:10px;padding:7px 12px;margin:10px 0 0;font-size:13px;max-width:640px}
+.probe .ph,.probe .pt{color:var(--mut)}.probe .pt{font-size:12px}
 .probe .pv{display:flex;flex-wrap:wrap;gap:2px 14px}
-.probe b{font-weight:600;color:var(--blue)}
-.ckd{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
-.ckd summary{cursor:pointer;font-size:13px;list-style:none;display:flex;gap:8px;align-items:center;min-height:30px}
+.probe b{font-weight:700;color:var(--spot)}
+.ckd{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;max-width:760px}
+.ckd summary{cursor:pointer;font-size:13.5px;list-style:none;display:flex;gap:8px;align-items:center;min-height:32px}
 .ckd summary::-webkit-details-marker{display:none}
-.ckd summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
-.ckd[open] summary::before{transform:rotate(45deg)}
-.ckd summary b{font-weight:600}
+.ckd summary::before,.foot summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
+.ckd[open] summary::before,.foot[open] summary::before{transform:rotate(45deg)}
+.ckd summary b{font-weight:700}
 .cks{display:grid;gap:4px;margin:6px 0 0;font-size:13px}
 .wk{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px;font-size:12.5px;line-height:1.45}
 .ckd .wk>summary::before{transform:rotate(-45deg)}.ckd .wk[open]>summary::before{transform:rotate(45deg)}
 .wk .wh{color:var(--mut);margin:4px 0}
-.ws h4,.wsn{font:600 13px var(--cond);margin:10px 0 2px;display:flex;justify-content:space-between;gap:8px}
+.ws h4,.wsn{font-weight:700;font-size:13px;margin:10px 0 2px;display:flex;justify-content:space-between;gap:8px}
 .ws h4 span{color:var(--mut);font-weight:400}
-.ws p{margin:1px 0;font-variant-numeric:tabular-nums}
+.ws p{margin:1px 0}
 .wk ul{margin:2px 0 4px;padding-left:18px;color:var(--mut)}
 .ck{display:grid;grid-template-columns:7.5em minmax(40px,1fr) 3.4em;align-items:center;gap:2px 8px}
 .ck .cb{height:6px;border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
 .ck .cb i{display:block;height:100%}
-.ck b{text-align:right;font-weight:600}
+.ck b{text-align:right;font-weight:700}
 .ck small{grid-column:2/4;color:var(--mut);font-size:12px;margin-top:-3px}
 .ck .na{grid-column:2/4;color:var(--mut);font-size:12px}
 .ol{text-decoration:overline}
-</style>
-<main class="wrap">
-<div class="lcol">
-<div class="lvc" id="lvCard"><div class="lvh"><h2 id="lvName"></h2><button id="ideaB" aria-expanded="false" aria-controls="lvConcept">The idea</button></div><p class="brief" id="lvBrief"></p><p id="lvConcept" hidden></p></div>
-<section class="stage" id="stage" aria-label="Structure">
-<div class="bar">
-<button id="undo" class="ic" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ic" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-<span id="tools"></span><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Select several</button><span id="hint"></span>
-<span class="sp"></span>
-<span class="dseg" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
-<span class="dseg eng" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span>
-</div>
-<div id="hud" aria-live="polite">
-<div class="hs"><span class="lab">Result</span><span class="val"><span class="dot" id="hDot"></span><span id="status"></span></span></div>
-<div class="meter" id="mDef"></div>
-<div class="meter" id="mStr"></div>
-<div class="hc"><span class="lab">Cost</span><span class="val" id="cost">0</span></div>
-<div class="hst"><span class="lab">Rating</span><span class="val" id="stars"></span></div>
-<button id="hNext" hidden>Next level</button>
-</div>
-<div id="cases" class="eng" role="group" aria-label="Load case" hidden></div>
-<div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg>
-<div id="note"></div>
-<div id="key"><div class="r"><span id="keyU">Strength used</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div>
-<div id="toast" role="status"></div></div>
-</section>
-</div>
-
-<style>
-aside{display:flex;flex-direction:column;gap:16px}
-#res{border-left:3px solid var(--line);padding:2px 0 2px 14px;transition:border-color .3s}
-#res.pass{border-left-color:var(--ok)}#res.fail{border-left-color:var(--acc)}
-.rt{font:600 13px var(--cond);color:var(--mut);margin:0 0 4px}
-#why{font-size:14.5px;line-height:1.5}
-#showMe{margin-top:8px;min-height:36px;font-size:13.5px;padding:4px 12px;color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,var(--line))}
+#why{font-size:15px;line-height:1.5;max-width:75ch}
+#showMe{margin-top:8px;min-height:36px;font-size:13.5px;padding:4px 14px;border-color:var(--spot);color:var(--spot)}
 #showMe[hidden]{display:none}
-#notes div{margin-top:6px;color:var(--mut);font-size:13px}
-#costSplit{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}
-#starnote{font-size:13px;color:var(--mut);margin-top:3px}
-#cmp{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--okt);font-size:13.5px;line-height:1.45}
-#cmp ul{margin:6px 0 0;padding-left:18px}#cmp li{margin:2px 0}#cmp b{color:var(--ok)}#cmp span{color:var(--mut);font-size:13px}
-.grp{display:flex;flex-wrap:wrap;gap:6px}
-.grp button{font-size:13.5px;min-height:34px;padding:4px 10px}
-.grp button[hidden]{display:none}
-.grp .wide{flex-basis:100%}
-.foot{font-size:12.5px;color:var(--mut)}
-.foot summary{cursor:pointer;font:600 13px var(--cond);color:var(--ink);min-height:30px;display:flex;align-items:center}
+#notes div{margin-top:6px;color:var(--mut);font-size:13.5px}
+#costSplit{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px}
+#starnote{font-size:13.5px;color:var(--mut);margin-top:3px}
+#cmp{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--tint);font-size:14px;line-height:1.45;max-width:75ch}
+#cmp ul{margin:6px 0 0;padding-left:18px}#cmp li{margin:2px 0}#cmp b{color:var(--spot)}#cmp span{color:var(--mut);font-size:13px}
+
+/* the tray: answer boxes, labels set above them as in a puzzle book */
+#hud{grid-area:tray;display:grid;grid-template:"res def str cost star next"/1.5fr 1.2fr 1.2fr .75fr .8fr 1.3fr;gap:12px;padding:28px var(--pad) 12px;border-top:3px solid var(--ink);align-items:stretch}
+#hud .hs{grid-area:res}#mDef{grid-area:def}#mStr{grid-area:str}#hud .hc{grid-area:cost}#hud .hst{grid-area:star}#hNext{grid-area:next}
+#hud>div{position:relative;border:2px solid var(--ink);min-height:60px;padding:6px 14px;display:flex;align-items:center;gap:8px}
+#hud .lab{position:absolute;left:-2px;bottom:100%;margin-bottom:5px;font-weight:800;font-size:12.5px;line-height:1;white-space:nowrap}
+#hud .val{display:flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(16px,1.45vw,21px);line-height:1.15;letter-spacing:-.01em;flex:1}
+#hud .dot{width:10px;height:10px;border-radius:50%;flex:none}
+#whyB{flex:none;min-height:32px;padding:2px 12px;font-size:13px}
+#whyB[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+#cost{font-weight:800;font-size:clamp(20px,2vw,28px);letter-spacing:-.02em}
+#hud .meter .t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+#hud .meter .t b{font-weight:800;font-size:clamp(20px,2vw,28px);letter-spacing:-.02em}
+#hud .meter .t span{font-size:13px;color:var(--mut);font-weight:500}
+#hud .meter .t b.w{font-size:clamp(16px,1.45vw,21px);letter-spacing:-.01em;line-height:1.15}
+.meter .tr{position:absolute;left:0;right:0;bottom:0;height:4px}
+.meter .fl{height:100%;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.meter .lim{position:absolute;bottom:0;width:2px;height:9px;background:var(--ink)}
+#stars{display:flex;gap:4px;color:var(--ink)}
+.st{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.st.on{fill:currentColor}
+#hNext{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;border:2px solid var(--ink);border-radius:0;background:var(--ink);color:var(--bg);padding:5px 16px;min-height:60px}
+#hNext small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
+#hNext b{font-size:clamp(14px,1.25vw,17px);font-weight:800;line-height:1.15}
+#hNext:hover{opacity:.9}
+#hNext.solved{background:var(--spot);border-color:var(--spot);color:var(--on-spot)}
+#hNext[hidden]{display:none}
+#hud:has(#hNext[hidden]){grid-template-areas:"res def str cost star star"}
+#hud.sbx:has(#hNext[hidden]){grid-template-areas:"res def str cost cost cost"}
+#hud.pass .hs .val{color:var(--spot)}
+#hud.sbx .hst{display:none}
+#hud.sbx{grid-template-areas:"res def str cost cost next"}
+
+/* contents page, More menu and the share/export page */
+dialog{border:2px solid var(--ink);border-radius:18px;background:var(--bg);color:var(--ink);padding:0;max-height:88svh}
+dialog::backdrop{background:rgb(0 0 0/.42)}
+#lvDlg{width:min(920px,calc(100vw - 24px))}
+#lvDlg .in{padding:20px 26px 24px}
+#lvDlg h2{font-weight:900;font-size:28px;letter-spacing:-.02em}
+#levels section{margin-top:18px}
+#levels h3{font-weight:800;font-size:15px;display:flex;gap:10px;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:8px}
+#levels h3 span{font-weight:500;color:var(--mut);font-size:13px}
+#levels .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+#levels button{display:grid;grid-template:"no name" auto "no meta" auto/2.1em 1fr;align-items:center;text-align:left;border-radius:12px;padding:8px 12px;min-height:58px;column-gap:6px}
+#levels .no{grid-area:no;font-weight:900;font-size:22px;color:var(--spot)}
+#levels .nm{grid-area:name;font-size:15px;line-height:1.2}
+#levels small{grid-area:meta;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--mut)}
+#levels .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#levels small .st{width:13px;height:13px;color:var(--ink)}
+#levels button[aria-current=true]{background:var(--tint);border-color:var(--spot)}
+#moreP{position:fixed;inset:auto;top:60px;right:var(--pad);margin:0;width:min(340px,calc(100vw - 24px));border:2px solid var(--ink);border-radius:16px;background:var(--bg);color:var(--ink);padding:4px 0;overflow:auto;max-height:calc(100svh - 76px)}
+#moreP .grp{display:flex;flex-direction:column}
+#moreP .grp button{display:flex;width:100%;justify-content:flex-start;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;min-height:44px;padding:8px 18px;font-weight:600}
+#moreP .grp button:first-child{border-top:0}
+#moreP .grp button:hover,#moreP .grp button:focus-visible{background:var(--tint)}
+#moreP .grp button:focus-visible{outline-offset:-3px}
+#moreP .foot{margin-top:0;padding:6px 18px 6px}
+#moreP .grp button[hidden]{display:none}
+.foot{font-size:13px;color:var(--mut);margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.foot summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--ink);min-height:34px;display:flex;align-items:center;gap:8px;list-style:none}
+.foot summary::-webkit-details-marker{display:none}
 .foot p{margin-top:4px;line-height:1.5}
-.card{border:1px solid var(--line);border-radius:12px;padding:14px}
-.card h2{font:700 18px/1.2 var(--cond)}
+#io{width:min(560px,calc(100vw - 24px))}
+#io{padding:18px 22px 22px}
+#io .ioh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+#io h2{font-weight:900;font-size:20px}
+#io h3{font-weight:700;font-size:13.5px;margin:12px 0 4px;color:var(--mut)}
+#io p{font-size:14px;margin:6px 0}
+#io .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#io .row>*{flex:1}#io .row>input{flex:4 1 0;margin:0}
+#io input,#io textarea{display:block;width:100%;font-size:16px;padding:7px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:2px}
+#io textarea{font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+#io label{display:block;font-size:13px;color:var(--mut);margin-top:10px}
+#io .file{display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--ink);border-radius:999px;min-height:40px;margin:0;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;position:relative}
+#io .file input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+#io .warn{color:var(--bad)}#io .hint{color:var(--mut);font-size:13px}#io .sum{background:var(--soft);border-radius:10px;padding:6px 10px}
+#io .pri{background:var(--ink);color:var(--bg)}
+#io .pri:disabled{opacity:.6;cursor:wait}
+.card h2{font-weight:900;font-size:18px}
+#board{margin-top:22px;border-top:2px solid var(--ink);padding-top:12px}
 #board .bh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.seg2{display:flex;border:1px solid var(--line);border-radius:999px;padding:2px}
-.seg2 button{border:0;min-height:32px;border-radius:999px;font-size:13px;padding:2px 10px}
-.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#board .seg2 button{min-height:32px;font-size:13px;padding:2px 12px}
 #rows{list-style:none;margin:0;padding:0;font-size:14px}
 #rows li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:6px;padding:5px 6px;border-radius:6px}
 #rows li:nth-child(odd){background:var(--soft)}
-#rows li.you{background:var(--tint);color:var(--blue);font-weight:600}
+#rows li.you{background:var(--tint);color:var(--spot);font-weight:700}
 #rows li.gap{background:none;color:var(--mut);display:block;text-align:center;padding:0}
 #rows .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rows .r{color:var(--mut)}#rows li.you .r{color:inherit}
 #bmsg{font-size:13px;color:var(--mut);margin-top:8px}
-#nameF{display:flex;gap:6px;align-items:end;margin-top:10px}
+#nameF{display:flex;gap:6px;align-items:end;margin-top:10px;max-width:420px}
 #nameF label{flex:1;font-size:13px;color:var(--mut)}
-#nameF input{display:block;width:100%;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:2px}
-#io .ioh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-#io h3{font:600 13.5px var(--cond);margin:12px 0 4px;color:var(--mut)}
-#io p{font-size:14px;margin:6px 0}
-#io .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#io .row>*{flex:1}#io .row>input{flex:4 1 0;margin:0}
-#io input,#io textarea{display:block;width:100%;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:2px}
-#io textarea{font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
-#io label{display:block;font-size:13px;color:var(--mut);margin-top:10px}
-#io .file{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:8px;min-height:40px;margin:0;color:var(--ink);font-size:14px;cursor:pointer;position:relative}
-#io .file input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
-#io .warn{color:var(--acc-t)}#io .hint{color:var(--mut);font-size:13px}#io .sum{background:var(--soft);border-radius:8px;padding:6px 10px}
-#io .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
-#io .pri:disabled{opacity:.6;cursor:wait}
+#nameF input{display:block;width:100%;font-size:16px;padding:7px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);margin-top:2px}
+
+/* wide screens: the engineer's readout beside the parts, so the deck stays low */
+@media (min-width:1000px) and (min-height:781px){
+ body[data-mode=eng] .cols{grid-template:minmax(176px,auto)/minmax(0,1fr) minmax(300px,36%);column-gap:32px}
+ .side{contain:size;align-self:stretch;overflow:auto;overscroll-behavior:contain;padding:0 6px 22px 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+ .side .probe{margin-top:0}.side .ckd{max-width:none}
+}
+/* wide but short screens: the deck sits beside the drawing, as on a phone on its side */
+@media (min-width:1000px) and (max-height:780px){
+ .app{grid-template:"head head" auto "stage deck" minmax(0,1fr) "tray tray" auto/minmax(0,1fr) auto}
+ #deck{width:min(400px,32vw);max-height:none;border-top:0;border-left:2px solid var(--ink);padding:12px 16px;animation-name:slide}
+ .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.opts button{max-width:none}
+}
+@keyframes slide{from{transform:translateX(18px);opacity:0}}
+/* upright phones: the tray takes two rows, Result beside Next above the four numbers */
+@media(max-width:640px){
+ .head{padding-top:8px;padding-bottom:2px}
+ .run{font-size:13px}.run .rc{display:none}
+ .ctl .lt{display:none}
+ .ctl>button{width:40px;padding:0;justify-content:center}
+ .seg2 button{padding:4px 11px}
+ .brief{font-size:14.5px}
+ #hud{grid-template:"res res next next" auto "def str cost star" auto/1.15fr 1.15fr .8fr .9fr;gap:20px 8px;padding:20px var(--pad) 8px}
+ #hud .lab{font-size:12px;margin-bottom:4px}
+ #hud .meter .t b.w{font-size:15px;line-height:1.1}
+ #band{flex-direction:column;align-items:flex-start}
+ body:has(#deck:not([hidden])) :is(.head h1,.brief){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}   /* while editing, the heading folds to its top row; screen readers keep it */
+ body:has(#deck:not([hidden])) #lvConcept{display:none}
+ #hud.sbx{grid-template-areas:"res res next next" "def str cost cost"}
+ #hud:has(#hNext[hidden]){grid-template-areas:"res res res res" "def str cost star"}
+ #hud.sbx:has(#hNext[hidden]){grid-template-areas:"res res res res" "def str cost cost"}
+ #hud>div{min-height:48px;padding:4px 8px 8px}   /* the limit tick rises 9 px, clear of the second line */
+ #hud .hs .dot{display:none}
+ #hud .meter .t{flex-direction:column;gap:0}
+ #hud .meter .t b,#cost{font-size:20px}
+ #hud .meter .t span{font-size:12px}
+ #hNext{min-height:48px;padding:4px 12px}
+ #stars .st{width:16px;height:16px}
+ #deck{max-height:30svh}
+ /* the groups carry these captions as their names, so phones drop the visible copy to keep pressed controls in view */
+ #hint,.tbar .dl,#cases .cl{display:none}
+ .tbar{display:block;padding:0}
+ .tbar .bar,#cases,#tools{display:flex;gap:8px;align-items:center;padding:4px var(--pad);overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:edge linear both;animation-timeline:scroll(self inline)}
+ .tbar .bar{gap:6px}
+ #tools{padding-bottom:0}#tools:empty{display:none}#tools .dseg button{padding:4px 9px}
+ #cases{padding-top:0}
+ #cases[hidden]{display:none}
+ #lvDlg{width:100vw;max-width:100vw;max-height:100svh;height:100svh;border-radius:0;border:0;margin:0}
+ #lvDlg .in{padding:16px 16px 28px}
+}
+/* a phone on its side: title, tools and controls share one bar; one slim tray row; the deck sits beside the drawing */
+@media (orientation:landscape) and (max-height:500px){
+ .app{grid-template:"ttl tools ctl" auto "cv cv deck" minmax(0,1fr) "tray tray tray" auto/auto minmax(0,1fr) auto}
+ .app:has(#deck[hidden]){grid-template-areas:"ttl tools ctl" "cv cv cv" "tray tray tray"}
+ .head,.stage{display:contents}
+ .run,#lvConcept{display:none!important}
+ .brief{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+ .head h1{font-size:19px;margin:0;padding:2px 4px 2px var(--pad);align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+ .ctl{padding:2px var(--pad) 2px 4px}
+ .tbar{grid-area:tools}.cv{grid-area:cv}
+ .ctl .lt{display:none}.ctl>button{width:40px;padding:0;justify-content:center}
+ .seg2 button{padding:4px 11px}
+ .tbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:edge linear both;animation-timeline:scroll(self inline)}
+ .tbar .bar{display:contents}
+ #hint,.tbar .dl,#cases .cl{display:none}
+ /* the case on show and the Shape switch come before Select several, which rarely matters sideways */
+ .bar .vw{margin-left:0}.tbar #vMulti{order:3}
+ .tbar button,#cases button{min-height:34px}
+ #deck{min-width:min(300px,40vw);contain:inline-size;max-height:none;border-top:2px solid var(--ink);border-left:2px solid var(--ink);padding:10px 12px;animation-name:slide}
+ .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.opts button{max-width:none}
+ #hud{gap:8px;padding:4px var(--pad);border-top-width:2px;grid-template-columns:1.9fr 1.2fr 1.1fr .7fr .75fr 1.25fr}
+ #hud>div,#hNext{min-height:40px;padding:2px 10px}
+ #hud .meter{padding-bottom:5px}
+ #hud>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:0 8px}
+ #hud .meter .t{flex-wrap:nowrap;white-space:nowrap}
+ #whyB{padding:2px 10px}
+ #hud .hs{padding-block:0}
+ #hud .lab{position:static;margin:0;font-size:12px;line-height:1;color:var(--mut)}
+ #hud>div>:not(.lab,#whyB,.tr){grid-column:1}
+ #whyB{grid-column:2;grid-row:1/3}
+ #hud .val{font-size:14px;line-height:1.1}
+ #hud .meter .t b,#cost{font-size:18px}
+ #hud .meter .t span{font-size:12px}
+ #hud .meter .t b.w{font-size:14px}
+ #hNext b{font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #stars .st{width:15px;height:15px}
+ #key .g{width:64px}   /* the key and the note share one short band */
+ #band{bottom:3px}
+ #toast{bottom:3px;padding:5px 14px;font-size:13px}
+ /* the tools take a row of their own when the bar can't hold them with the case on show and the Shape switch in view */
+ body[data-mode=eng] .app:has(#cases:not([hidden])){grid-template:"ttl . ctl" auto "tools tools tools" auto "cv cv deck" minmax(0,1fr) "tray tray tray" auto/auto minmax(0,1fr) auto}
+ body[data-mode=eng] .app:has(#cases:not([hidden])):has(#deck[hidden]){grid-template-areas:"ttl . ctl" "tools tools tools" "cv cv cv" "tray tray tray"}
+ body[data-mode=eng] .app:has(#cases:not([hidden])) .tbar{padding-inline:var(--pad)}
+}
+/* the narrowest phones on their side: the title gives way so Undo, Redo and Shape stay in view */
+@media (orientation:landscape) and (max-height:500px) and (max-width:700px){
+ .head h1{max-width:27vw}
+}
 /* touch screens: 44 px targets, and no keyboard or mouse hints */
 .tch{display:none}
 @media (pointer:coarse){
- button:not(.lk),summary,#chaps button,.seg2 button,.ckd summary,#showMe,#hNext,#cases button,.hg button{min-height:44px}
- .foot summary{min-height:44px}
+ button:not(.lk),summary,.seg2 button,.ckd summary,#showMe,#cases button,.hg button,#whyB{min-height:44px}
  .dseg .dl{line-height:44px}
- #chaps button{align-items:center}
- .x,.bar .dseg button,#dia button,.bar .ic{min-width:44px}.x{width:44px}
- .lk{padding:13px 0;margin:-13px 0} #ideaB{min-height:44px;margin:-8px 0}   /* a taller hit area, same layout */
+ .x,.tbar .dseg button,.tbar .ic,.ctl>button{min-width:44px}.x{width:44px}
+ .tbar .dseg button{min-height:44px}
+ .lk{padding:13px 0;margin:-13px 0}
  .kb{display:none}.tch{display:inline}
 }
 </style>
-<aside>
+</head>
+<body data-mode="casual">
+<a class="skip" id="skip" href="#stage">Skip to the structure</a>
+<div class="app">
+<header class="head">
+<p class="run"><b><svg class="ico" width="16" height="18" viewBox="0 0 30 34" aria-hidden="true"><path d="M2 2h26v5H17.5v20H28v5H2v-5h10.5V7H2Z" fill="currentColor"/></svg>Beam lab</b><span class="rc" id="runCh"></span></p>
+<div class="ctl">
+<div class="seg2" id="mode" role="group" aria-label="View"><button data-mode="casual" aria-pressed="true" title="Just the result">Casual</button><button data-mode="eng" aria-pressed="false" title="Forces, diagrams, reactions and the Eurocode working">Engineer</button></div>
+<button id="lvBtn" aria-haspopup="dialog" aria-label="Levels"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lt">Levels</span></button>
+<button id="moreB" aria-haspopup="menu" aria-expanded="false" aria-controls="moreP" aria-label="More"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="lt">More</span></button>
+</div>
+<h1><span id="lvNo"></span><span id="lvName"></span></h1>
+<p class="brief"><span id="lvBrief"></span><button id="ideaB" class="lk" aria-expanded="false" aria-controls="lvConcept">The idea</button></p>
+<p id="lvConcept" hidden></p>
+</header>
+
+<section class="stage" id="stage" aria-label="Structure">
+<div class="tbar">
+<span id="tools"></span>
+<div class="bar">
+<button id="undo" class="ic" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ic" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+<button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Select several</button><span id="hint"></span>
+<span class="dseg vw" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
+<span class="dseg eng" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span>
+</div>
+<div id="cases" class="eng" role="group" aria-label="Load case" hidden></div>
+</div>
+<div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg>
+<div id="band"><div id="note"></div>
+<div id="key"><div class="r"><span id="keyU">Strength used</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div></div>
+<div id="toast" role="status"></div></div>
+</section>
+
+<div id="deck" hidden>
 <div id="pop" role="dialog" aria-label="Edit"></div>
-<div id="res" aria-live="polite">
-<h3 class="rt">What’s happening</h3>
+<div id="res" role="region" aria-labelledby="resT" aria-live="polite" hidden>
+<div class="hd"><div><h2 id="resT">What’s happening</h2></div><button class="x" id="resX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="why"></div>
 <button id="showMe" hidden>Show me</button>
 <div id="notes" class="eng"></div>
@@ -346,21 +417,41 @@ aside{display:flex;flex-direction:column;gap:16px}
 <div id="starnote"></div>
 <div id="cmp" hidden></div>
 </div>
+</div>
+
+<div id="hud" aria-live="polite">
+<div class="hs"><span class="lab">Result</span><span class="val"><span class="dot" id="hDot"></span><span id="status"></span></span><button id="whyB" aria-expanded="false" aria-controls="deck">Why?</button></div>
+<div class="meter" id="mDef"></div>
+<div class="meter" id="mStr"></div>
+<div class="hc"><span class="lab">Cost</span><span id="cost">0</span></div>
+<div class="hst"><span class="lab">Stars</span><span id="stars"></span></div>
+<button id="hNext"></button>
+</div>
+</div>
+
+<dialog id="lvDlg" aria-labelledby="lvDlgT">
+<div class="in">
+<div class="hd"><div><h2 id="lvDlgT">Puzzles</h2></div><button class="x" id="lvX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<nav id="levels" aria-label="Levels"></nav>
 <div class="card" id="board" hidden>
 <div class="bh"><h2>Scoreboard</h2><div class="seg2" role="group" aria-label="Scoreboard"><button data-b="level" aria-pressed="true">This level</button><button data-b="overall" aria-pressed="false">Overall</button></div></div>
 <ol id="rows"></ol>
 <p id="bmsg"></p>
 <form id="nameF"><label>Your name on the board<input id="nick" maxlength="16" autocomplete="nickname" placeholder="2–16 characters"></label><button>Save</button></form>
 </div>
+</div>
+</dialog>
+
+<div id="moreP" popover>
 <div class="grp">
 <button id="reset">Reset level</button>
 <button id="share">Share link</button><button id="ioBtn">Export or import</button>
-<button id="makeBtn" class="wide" hidden>Make a level from this</button><button id="delLvl" class="wide" hidden>Delete this level</button>
+<button id="makeBtn" hidden>Make a level from this</button><button id="delLvl" hidden>Delete this level</button>
 </div>
-<div class="card" id="io" hidden aria-live="polite"></div>
 <details class="foot"><summary>How it’s calculated</summary><p>Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Second-order (P-Δ) frame analysis with rigid joints unless hinged. Sag and column sway (height/300) at working loads. Members checked to Eurocode 3 (EN 1993-1-1, γ<sub>M</sub> = 1.0) at 1.35 × self-weight + 1.5 × other loads: bending with axial force, shear, and flexural and lateral-torsional buckling between restraints. Self-weight only where a level says so. Cost = steel mass in kg plus support cost. In Engineer view, tap a member and open its checks to see the working.</p></details>
-</aside>
-</main>
+</div>
+
+<dialog id="io" aria-live="polite"></dialog>
 
 <script>
 {
@@ -853,6 +944,7 @@ const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop');
 const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
 // progress is keyed by level id, so adding or reordering levels never mixes up saved stars
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
+const bestCost=Object.fromEntries(Object.entries(store.get('cost')||{}).filter(([k])=>LV.some(l=>l.id===k)));
 let li=0;
 let models=LV.map(build),hist=LV.map(()=>[]),fut=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
 const vw={def:true,dia:'',rxn:false,cmp:false};
@@ -882,7 +974,6 @@ const sb=store.get('sandbox');if(sb&&SBX>=0)try{models[SBX]=cleanModel(sb)}catch
 const md=()=>models[li],lv=()=>LV[li];
 const DIMS=SECS.map(S=>[S.h,S.b]);
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
-const toStage=smooth=>{if(land.matches)$('stage').scrollIntoView({block:'start',behavior:smooth&&!reduce.matches?'smooth':'auto'})};
 
 function push(i=li){hist[i].push(JSON.stringify(models[i]));if(hist[i].length>80)hist[i].shift();fut[i]=[]}
 function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
@@ -890,7 +981,8 @@ function changed(animate=true){
  if(!eng())ci=null;   // casual has no case row: a case picked by Show me lasts until the next edit
  env=analyse(md());res=env.cases[caseIdx()];
  const g=grade(env,lv());
- const id=lv().id;if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${'★'.repeat(g.st)} new best on ${lv().name}`);if(g.st===3&&refOf(lv())&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
+ const id=lv().id;if(g.pass&&!lv().sandbox&&!(bestCost[id]<=env.cost)){bestCost[id]=env.cost;store.set('cost',bestCost)}
+ if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${g.st} ${g.st>1?'stars':'star'}: a new best on ${lv().name}`);if(g.st===3&&refOf(lv())&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
  else if(g.pass&&!wasPass&&!lv().sandbox)toast('It holds');
  wasPass=g.pass;
  if(lv().sandbox)store.set('sandbox',md());
@@ -903,20 +995,24 @@ function changed(animate=true){
  renderPop();
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
-function goLevel(i){if(!making)closeIO();multi=false;li=i;shownCh=LV[i].ch;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();changed();
- const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'});toStage(true)}   // after the tile's scroll, which would cancel it
+function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();changed();
+ if($('lvDlg').open)$('lvDlg').close()}
 
-let shownCh=null,showTarget=null,ckOpen=false,wkOpen=false;
+let showTarget=null,ckOpen=false,wkOpen=false,whyOpen=false;
+const STAR=on=>`<svg class="st${on?' on':''}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg>`;
+const ARROW='<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const XB='<button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+// puzzles are numbered in play order; the sandbox has no number
+const puzzleNo=i=>LV[i].sandbox?'':LV.slice(0,i+1).filter(l=>!l.sandbox).length;
 function renderNav(){
- const chs=[...new Set(LV.map(l=>l.ch))];if(!chs.includes(shownCh))shownCh=lv().ch;
- const stars=L=>L.sandbox?'<small class="off">Free build</small>':best[L.id]?`<small aria-label="${best[L.id]} of 3 stars">${'★'.repeat(best[L.id])}<i>${'★'.repeat(3-best[L.id])}</i></small>`:'<small class="off">Not solved</small>';
- $('chaps').innerHTML=chs.map(c=>{const sc=LV.filter(l=>l.ch===c&&!l.sandbox),done=sc.filter(l=>best[l.id]).length;
-  return `<button role="tab" data-ch="${esc(c)}" aria-selected="${c===shownCh}">${esc(c)}${sc.length?`<span>${done}/${sc.length}</span>`:''}</button>`}).join('');
- $('levels').innerHTML=LV.map((L,i)=>L.ch===shownCh?`<button data-l="${i}" aria-current="${i===li}">${esc(L.name)}${stars(L)}</button>`:'').join('');
+ const L=lv();$('lvNo').textContent=L.sandbox?'':`No. ${puzzleNo(li)}`;$('runCh').textContent=L.ch;
+ const meta=L=>L.sandbox?'Build anything':best[L.id]?`<span role="img" aria-label="${best[L.id]} of 3 stars">${[1,2,3].map(k=>STAR(k<=best[L.id])).join('')}</span>${bestCost[L.id]!=null?`Best ${bestCost[L.id]}`:''}`:'<span class="vh">Not solved</span>';
+ $('levels').innerHTML=[...new Set(LV.map(l=>l.ch))].map(c=>{const sc=LV.filter(l=>l.ch===c&&!l.sandbox),done=sc.filter(l=>best[l.id]).length;
+  return `<section><h3>${esc(c)}${sc.length?`<span>${done} of ${sc.length} solved</span>`:''}</h3><div class="row">${LV.map((l,i)=>l.ch===c?`<button data-l="${i}" aria-current="${i===li}"><span class="no">${puzzleNo(i)}</span><span class="nm">${esc(l.name)}</span><small>${meta(l)}</small></button>`:'').join('')}</div></section>`}).join('');
 }
 function meter(el,label,val,lim,unit,note='',dp=1){
- const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--acc)':r>.85?'#f59e0b':'var(--blue)';
- const v=unit==='%'?`<b>${eng()?val.toFixed(dp)+'%':Use(val/100)}</b>`:`<b>${val.toFixed(dp)}</b><span>of ${+lim.toFixed(dp)} ${unit}</span>`;
+ const r=val/lim,w=Math.min(100,r*66.7),col=r>1?'var(--bad)':'var(--ink)';
+ const v=unit==='%'?(eng()?`<b>${val.toFixed(dp)}%</b>`:`<b class="w">${Use(val/100)}</b>`):`<b>${val.toFixed(dp)}</b><span>of ${+lim.toFixed(dp)} ${unit}</span>`;
  el.innerHTML=`<span class="lab">${label}</span><div class="t">${v}</div><div class="tr" role="img" aria-label="${label} ${Math.round(r*100)}% of the limit"><div class="fl" style="width:${w}%;background:${col}"></div><div class="lim" style="left:66.7%"></div></div>`;
 }
 // plain-language names for members and checks
@@ -955,11 +1051,11 @@ function verdict(){
  if(r.empty)return ['Nothing built yet','Add nodes and members with the tools above.','var(--mut)'];
  if(!hasSup())return ['Unsupported','Tap a node with a dashed ring and give it a support.','var(--mut)'];
  const e=eng();
- if(r.mech)return ['Can still move',`It can still slide or swing freely.${e?' A plane structure needs at least three independent restraints, plus one more for each hinge.':' Add a support, or swap one for a stronger type: pin or fixed.'}`,'var(--acc-t)'];
+ if(r.mech)return ['Can still move',`It can still slide or swing freely.${e?' A plane structure needs at least three independent restraints, plus one more for each hinge.':' Add a support, or swap one for a stronger type: pin or fixed.'}`,'var(--bad)'];
  const inC=i=>r.cases.length>1?(e?` in case “${r.names[i]}”`:` under “${r.names[i]}”`):'';
  const N=md().nodes,col=md().members.some(b=>{const A=N[b.a],B=N[b.b];return b.sec>=0&&Math.abs(A.x-B.x)<1e-9&&(A.y<B.y?A:B).sup!=='free'});   // a vertical member standing on a support
  const fixU=col?'Use stiffer columns, fix their bases, or brace it.':'Use stiffer sections where it is compressed, or add support.';
- if(r.unstable)return ['Unstable',e?`The compression is past the buckling load${inC(r.icase)}, so it would collapse sideways. ${fixU}`:`It would fold sideways${inC(r.icase)}: there is more compression than it can take. ${fixU}`,'var(--acc-t)'];
+ if(r.unstable)return ['Unstable',e?`The compression is past the buckling load${inC(r.icase)}, so it would collapse sideways. ${fixU}`:`It would fold sideways${inC(r.icase)}: there is more compression than it can take. ${fixU}`,'var(--bad)'];
  const f=ranked();
  if(f.length){const g=r.gov,el=g.el,sw=r.sway;
   const lead={u:()=>`${cap(e?'the '+mname(el.m):cmName(el.m))} ${e?`fails in ${cname(el,g.kind)} at ${pct(el.umax)}`:cfail(el,g.kind)}${inC(r.ucase)}. ${advice(el,g.kind)}`,
@@ -968,16 +1064,16 @@ function verdict(){
   const also={u:()=>e?`It is also overloaded: ${pct(r.umax)} in the ${mname(el.m)}${inC(r.ucase)}.`:'Some members are also overloaded.',
    d:()=>e?`It also sags ${r.dmax.toFixed(1)} mm${inC(r.dcase)}.`:'It also sags too much.',
    s:()=>e?`It also sways ${sw.d.toFixed(1)} mm${inC(r.scase)}.`:'It also sways too much.'};
-  return [{u:'Overloaded',d:'Sags too much',s:'Sways too much'}[f[0].k],[lead[f[0].k](),...f.slice(1).map(x=>also[x.k]())].join(' '),'var(--acc-t)'];
+  return [{u:'Overloaded',d:'Sags too much',s:'Sways too much'}[f[0].k],[lead[f[0].k](),...f.slice(1).map(x=>also[x.k]())].join(' '),'var(--bad)'];
  }
- const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are blue (lightly used) for more stars.','var(--ok)'];
+ const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are pale (lightly used) for more stars.','var(--spot)'];
 }
 function renderPanel(g){
  const L=lv(),r=env,[st,why,col]=verdict();
  $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept||'';$('ideaB').hidden=!L.concept;$('lvConcept').hidden=!L.concept||$('ideaB').getAttribute('aria-expanded')!=='true';
  if(md().sw){const t=document.createElement('span');t.className='chip';t.textContent='Self-weight included';$('lvBrief').append(' ',t)}
  $('status').textContent=st;$('status').style.color=col;$('hDot').style.background=col;$('why').textContent=why;
- $('res').classList.toggle('pass',g.pass);$('res').classList.toggle('fail',!g.pass&&!r.empty&&hasSup());$('hud').classList.toggle('pass',g.pass);$('hud').classList.toggle('sbx',!!L.sandbox);
+ $('hud').classList.toggle('pass',g.pass);$('hud').classList.toggle('sbx',!!L.sandbox);document.body.classList.toggle('sbx',!!L.sandbox);
  // "Show me" jumps to whatever decides the result
  const sm=$('showMe');showTarget=null;
  if(!r.mech&&!r.empty&&!r.unstable&&hasSup()){const f=ranked(),k=f.length?f[0].k:r.umax>=r.dmax/L.limit?'u':'d';
@@ -993,12 +1089,12 @@ function renderPanel(g){
  $('costSplit').textContent=`Cost ${r.cost}: steel ${Math.round(r.mass)} kg plus supports ${r.supc}`;
  if(L.sandbox)$('starnote').textContent='';
  else{
-  $('stars').innerHTML=[1,2,3].map(i=>`<i class="${i<=g.st?'on':''}">★</i>`).join('');$('stars').setAttribute('aria-label',`${g.st} of 3 stars`);
+  $('stars').innerHTML=[1,2,3].map(i=>STAR(i<=g.st)).join('');$('stars').setAttribute('role','img');$('stars').setAttribute('aria-label',`${g.st} of 3 stars`);
   const cmp=!L.tut&&refOf(L);
   $('starnote').textContent=g.pass?(g.st<3?`Bring the cost to ${L.stars[g.st===2?0:1]} or less for the next star.${cmp?' Three stars unlock Compare.':''}`:`Three stars: as efficient as it gets.${cmp?' Compare shows the cheapest known design.':''}`):`Pass for one star. Cost ${L.stars[1]} or less for two, ${L.stars[0]} or less for three.`;
  }
 }
-function renderHud(g){$('hNext').hidden=!(g.pass&&li<LV.length-1);if(LV[li+1])$('hNext').textContent=`Next: ${LV[li+1].name}`}
+function renderHud(g){const n=LV[li+1],b=$('hNext');b.hidden=!n;b.classList.toggle('solved',g.pass);if(n)b.innerHTML=`<small>Next puzzle${ARROW}</small><b>${n.sandbox?'':puzzleNo(li+1)+' '}${esc(n.name)}</b>`}
 function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?`<span class="dseg" role="group" aria-label="Tool"><span class="dl">Tool</span>${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span> <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
@@ -1033,9 +1129,9 @@ function renderCoach(g){
  if(m.nodes[0].sup==='free'){step=1;t='Tap the left end of the beam (the dashed ring) and choose <b>Pin</b>.';coach={n:0}}
  else if(m.nodes[1].sup==='free'){step=2;t='Now tap the right end and choose <b>Roller</b>. A pin plus a roller holds the beam without locking it.';coach={n:1}}
  else if(r.mech){step=2;t='Two rollers let the beam slide sideways. Make one end a <b>Pin</b>.'}
- else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>green dot</b>.`;coach={m:0}}
- else if(g.st<3){step=4;t='It holds! Lighter steel earns more stars: try the lightest section with a green dot, and cheaper supports.'}
- else{step=4;t='Three stars. Press <b>Next</b> to start the real levels.'}
+ else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>check mark</b>.`;coach={m:0}}
+ else if(g.st<3){step=4;t='It holds! Lighter steel earns more stars: try the lightest section with a check mark, and cheaper supports.'}
+ else{step=4;t='Three stars. Press <b>Next puzzle</b> to start the real levels.'}
  e.innerHTML=`<small>Step ${step} of 4</small> ${t}`;e.hidden=false;
 }
 function renderCmp(){
@@ -1044,7 +1140,7 @@ function renderCmp(){
  const m=md(),rc=solve(applyDesign(L,ref)).cost,d=[];
  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(rs!==p.sup)d.push(`Node (${p.x}, ${p.y}): <b>${rs[0].toUpperCase()+rs.slice(1)}</b> (yours ${p.sup})`)});
  m.members.forEach((b,i)=>{const rs=ref.sec[i];if(rs!==b.sec)d.push(`${mname(b)[0].toUpperCase()+mname(b).slice(1)}: <b>${rs<0?'none':SECS[rs].n}</b> (yours ${b.sec<0?'none':SECS[b.sec].n})`)});
- e.innerHTML=`<b>Cheapest known design: ${rc}</b> (yours ${env.cost}). ${d.length?'Shown in green on the drawing. Differences:':'Yours matches it.'}${d.length?`<ul>${d.slice(0,8).map(x=>`<li>${x}</li>`).join('')}</ul>${d.length>8?`<span>and ${d.length-8} more</span>`:''}`:''}`;
+ e.innerHTML=`<b>Cheapest known design: ${rc}</b> (yours ${env.cost}). ${d.length?'Shown in teal on the drawing. Differences:':'Yours matches it.'}${d.length?`<ul>${d.slice(0,8).map(x=>`<li>${x}</li>`).join('')}</ul>${d.length>8?`<span>and ${d.length-8} more</span>`:''}`:''}`;
  e.hidden=false;
 }
 // icons
@@ -1066,21 +1162,43 @@ function bounds(){
  const m=md();if(lv().sandbox)return {x0:-1.5,x1:12.5,y0:-2,y1:7};
  const xs=m.nodes.map(n=>n.x),ys=m.nodes.map(n=>n.y);return {x0:Math.min(...xs)-1.2,x1:Math.max(...xs)+1.2,y0:Math.min(...ys)-1.9,y1:Math.max(...ys)+2.2};
 }
-const BAND=()=>innerWidth<=640?44:land.matches?34:0;   // phones: the note and colour key stack in a band at the bottom of the drawing; on its side, they share one row
+// the band at the bottom of the drawing holds the note and the colour key, and the toast while it shows; the drawing fits above it
+const BAND=()=>Math.max(land.matches?34:44,$('band').offsetHeight+(land.matches?7:14));
+let refit=false;
+// the lowest node, and in any load case the lowest node with a load or a settlement drawn under it and the highest load drawn above the structure
+function loadYs(){
+ const m=md();if(lv().sandbox)return {};let yh=null,yt=null,yb=Math.min(...m.nodes.map(n=>n.y));const lo=(a,y)=>a==null?y:Math.min(a,y),hi=(a,y)=>a==null?y:Math.max(a,y);
+ for(const dm of [m,...(m.cases||[]).filter(c=>c.f||c.q).map(c=>withCase(m,c))]){
+  dm.nodes.forEach((pl,i)=>{const n=m.nodes[i];if(!(pl.fy<0))return;if(m.members.some(b=>b.sec>=0&&(b.a===i||b.b===i)&&m.nodes[b.a===i?b.b:b.a].y>n.y))yh=lo(yh,n.y);else yt=hi(yt,n.y)});
+  dm.members.forEach(b=>{if(b.q)yt=hi(yt,Math.max(m.nodes[b.a].y,m.nodes[b.b].y))});
+ }
+ for(const c of m.cases||[])for(const i in c.s||{})if(m.nodes[i])yh=lo(yh,m.nodes[i].y);
+ return {yh,yt,yb};
+}
 function view(W,H){
- const b=bounds(),h=H-BAND();
- const s=Math.min(W/(b.x1-b.x0),h/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(h+(b.y1-b.y0)*s)/2+b.y0*s+14;
- return {s,b,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
+ const band=BAND(),b=bounds(),h=H-band,{yh,yt,yb}=loadYs(),top=!eng()&&env&&env.cases.length>1;let s,ox,oy;
+ // fixed pixel sizes outgrow the bounds' margins on a small drawing: a support symbol takes 27 px under its node; load arrows and labels take 60 px beyond theirs, under a hanging load or a settling support (which also sag by up to the drawn deflection, 7% of the drawing's size) and above the top loads, below the "Load shown" line when Casual view names the case
+ for(let k=0;k<4;k++){
+  s=Math.min(W/(b.x1-b.x0),h/(b.y1-b.y0));ox=(W-(b.x1-b.x0)*s)/2-b.x0*s;oy=(h+(b.y1-b.y0)*s)/2+b.y0*s+14;
+  const below=Math.max(yb==null?0:oy-yb*s+27-h,yh==null?0:oy-yh*s+60+.07*Math.max(b.x1-b.x0,b.y1-b.y0)*s-h),above=yt==null?0:60+(top?26:0)-(oy-yt*s);
+  if(below<=.5&&above<=.5)break;if(below>.5)b.y0-=below/s;if(above>.5)b.y1+=above/s;
+ }
+ return {s,b,band,X:x=>ox+x*s,Y:y=>oy-y*s,ix:p=>(p-ox)/s,iy:p=>(oy-p)/s};
 }
 function nodeLabel(p){const md0=md();return `Node at ${+p.x.toFixed(2)}, ${+p.y.toFixed(2)} m, ${p.sup==='free'?'no support':p.sup+' support'}${!p.can&&!lv().sandbox?', supports not allowed':''}${p.fx||p.fy?', loaded':''}`}
 function memberLabel(b,i){const el=res&&res.els&&res.els.find(e=>e.i===i);return `${mname(b)[0].toUpperCase()+mname(b).slice(1)}, ${b.sec<0?'not built':SECS[b.sec].n}${el?`, ${use(env.um?env.um[i]:el.umax)}${eng()?' utilised':''}`:''}`}
-function ucol(u){if(u>1)return 'var(--acc)';return `hsl(${220-190*u} 80% ${u>.6?48:52}%)`}
+// strength used: pale (lightly used) to ink (fully used), red when overloaded
+function ucol(u){return u>1?'var(--bad)':`color-mix(in oklab,var(--ink) ${Math.round(100*Math.max(0,u))}%,var(--pale))`}
 function arrow(x1,y1,x2,y2,col,w=2){
  const a=Math.atan2(y2-y1,x2-x1),h=8;
  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"/><path d="M${x2},${y2}L${x2-h*Math.cos(a-.45)},${y2-h*Math.sin(a-.45)}L${x2-h*Math.cos(a+.45)},${y2-h*Math.sin(a+.45)}Z" fill="${col}"/>`;
 }
+// estimated label widths a character: Libre Franklin runs 6.9 px at 12.5 px semibold and 6.4 px at 12 px; 15% slack on top
+const CW=7.9,CWS=7.4;
+// the governing check's name at its marker, with its utilisation in Engineer view
+function govLabel(r){const gl=r.gov.kind==='b'?(axialShare(r.gov.el)>=0.25?'Buckling':r.gov.el.checks.b.chiLT<1?'Twisting':'Bending'):{cs:'Stress',v:'Shear'}[r.gov.kind];return eng()?`${gl} ${pct(r.umax)}`:gl}
 function label(x,y,t,col,anchor='start',bg=true){
- const w=t.length*6.9+10,x0=anchor==='end'?x-w+5:anchor==='middle'?x-w/2:x-5;
+ const w=t.length*CW+10,x0=anchor==='end'?x-w+5:anchor==='middle'?x-w/2:x-5;
  return (bg?`<rect x="${x0}" y="${y-13}" width="${w}" height="18" rx="4" fill="var(--bg)" opacity=".85"/>`:'')+`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12.5" fill="${col}" font-weight="600">${t}</text>`;
 }
 function supportSvg(p,i,x,y){
@@ -1098,9 +1216,6 @@ function supportSvg(p,i,x,y){
 let V=null;
 function draw(){
  const W=svg.clientWidth;if(!W)return;
- // upright phones: fit the drawing's height to the structure, so it isn't pushed below the fold by empty grid
- const bx=bounds(),fit=innerWidth<=640&&!land.matches?Math.round(Math.max(260,W*(bx.y1-bx.y0)/(bx.x1-bx.x0)+30+BAND()))+'px':'';   // capped by CSS max-height
- if(svg.style.height!==fit)svg.style.height=fit;
  const H=svg.clientHeight;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const m=md(),L=lv(),v=view(W,H),r=res;V=v;let o='';
@@ -1120,35 +1235,35 @@ function draw(){
  const np=i=>{const p=m.nodes[i];const dx=D&&a?D[3*i]*a:0,dy=D&&a?D[3*i+1]*a:0;return [v.X(p.x+dx),v.Y(p.y+dy)]};
  const epos=(el,j)=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],p=el.pts[j];return [v.X(A.x+(B.x-A.x)*p.t+p.gx*a),v.Y(A.y+(B.y-A.y)*p.t+p.gy*a)]};
  m.members.forEach(b=>{const A=m.nodes[b.a],B=m.nodes[b.b];
-  if(b.sec<0&&isSelected('m',m.members.indexOf(b)))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="14" stroke-linecap="round"/>`;
+  if(b.sec<0&&isSelected('m',m.members.indexOf(b)))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--spot)" stroke-opacity=".28" stroke-width="14" stroke-linecap="round"/>`;
   if(b.sec<0)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 6" opacity=".75"/>`;
   else if(a)o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--line)" stroke-width="2"/>`});
  if(vw.cmp&&refOf(L)){const ref=refOf(L);
   m.members.forEach((b,i)=>{const rs=ref.sec[i];if(rs==null||rs<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];
-   o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--ok)" stroke-opacity=".28" stroke-width="${11+rs*1.6}" stroke-linecap="round"/>`;
-   if(rs!==b.sec){const vert=Math.abs(B.x-A.x)<1e-9;o+=label(v.X((A.x+B.x)/2)+(vert?-14:0),v.Y((A.y+B.y)/2)+(vert?4:22),SECS[rs].n,'var(--ok)',vert?'end':'middle')}});
-  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(!rs||rs==='free'||rs===p.sup)return;o+=`<g style="--ink:var(--ok)" opacity=".75">${supportSvg({...p,sup:rs},i,v.X(p.x),v.Y(p.y))}</g>`});
+   o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--spot)" stroke-opacity=".28" stroke-width="${11+rs*1.6}" stroke-linecap="round"/>`;
+   if(rs!==b.sec){const vert=Math.abs(B.x-A.x)<1e-9;o+=label(v.X((A.x+B.x)/2)+(vert?-14:0),v.Y((A.y+B.y)/2)+(vert?4:22),SECS[rs].n,'var(--spot)',vert?'end':'middle')}});
+  m.nodes.forEach((p,i)=>{const rs=SUPS[ref.sup[i]];if(!rs||rs==='free'||rs===p.sup)return;o+=`<g style="--ink:var(--spot)" opacity=".75">${supportSvg({...p,sup:rs},i,v.X(p.x),v.Y(p.y))}</g>`});
  }
  dm.members.forEach(b=>{if(!b.q)return;const A=m.nodes[b.a],B=m.nodes[b.b];const x1=v.X(A.x),y1=v.Y(A.y),x2=v.X(B.x),y2=v.Y(B.y),len=Math.hypot(x2-x1,y2-y1),n=Math.max(2,Math.round(len/26)),hh=26;
-  o+=`<line x1="${x1}" y1="${y1-hh-8}" x2="${x2}" y2="${y2-hh-8}" stroke="var(--acc)" stroke-width="1.5"/>`;
-  for(let j=0;j<=n;j++){const t=j/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;o+=arrow(x,y-hh-8,x,y-6,'var(--acc)',1.4)}
-  o+=label((x1+x2)/2,(y1+y2)/2-hh-14,`${b.q} kN/m`,'var(--acc-t)','middle')});
+  o+=`<line x1="${x1}" y1="${y1-hh-8}" x2="${x2}" y2="${y2-hh-8}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  for(let j=0;j<=n;j++){const t=j/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;o+=arrow(x,y-hh-8,x,y-6,'var(--ink)',1.4)}
+  o+=label((x1+x2)/2,(y1+y2)/2-hh-14,`${b.q} kN/m`,'var(--ink)','middle')});
  if(r&&r.els&&r.els.length){r.els.forEach(el=>{const b=m.members[el.i],idx=el.i;
   const pts=el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ');
-  if(isSelected('m',idx))o+=`<polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
+  if(isSelected('m',idx))o+=`<polyline points="${pts}" fill="none" stroke="var(--spot)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
   o+=`<polyline points="${pts}" fill="none" stroke="${ucol(env.um?env.um[el.i]:el.umax)}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" stroke-linejoin="round"/>`;
  })}
  else m.members.forEach((b,idx)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b];
-  if(isSelected('m',idx))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--blue)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
-  o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="${r&&r.mech&&hasSup()?'var(--acc)':'var(--ink)'}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" ${r&&r.mech&&hasSup()?'stroke-dasharray="8 5"':''}/>`});
+  if(isSelected('m',idx))o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="var(--spot)" stroke-opacity=".28" stroke-width="${14+b.sec*1.3}" stroke-linecap="round"/>`;
+  o+=`<line x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}" stroke="${r&&r.mech&&hasSup()?'var(--bad)':'var(--ink)'}" stroke-width="${3+b.sec*1.1}" stroke-linecap="round" ${r&&r.mech&&hasSup()?'stroke-dasharray="8 5"':''}/>`});
  $('keyM').textContent='';
  if(vw.dia&&r&&r.els&&r.els.length){
-  const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--blue)">tension</b>, <b style="color:var(--acc-t)">compression</b>'},V:{f:p=>p.V,s:1,t:'<span style="color:var(--vio)">Shear force V, kN</span>'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--blue)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
+  const D={N:{f:p=>p.N,s:1,t:'Axial force N, kN: <b style="color:var(--spot)">tension</b>, <b>compression</b>'},V:{f:p=>p.V,s:1,t:'Shear force V, kN'},M:{f:p=>p.M,s:-1,t:'<span style="color:var(--spot)">Bending moment M, kNm, on the tension side</span>'}}[vw.dia];
   let mx=0;r.els.forEach(el=>el.pts.forEach(p=>mx=Math.max(mx,Math.abs(D.f(p)))));
   if(mx>1e-6){const ks=(vw.dia==='N'?16:42)/mx;r.els.forEach(el=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],c=el.c,s=el.s;
    const base=el.pts.map(p=>[v.X(A.x+(B.x-A.x)*p.t),v.Y(A.y+(B.y-A.y)*p.t)]);
    const off=el.pts.map((p,j)=>{const d=D.s*D.f(p)*ks;return [base[j][0]-s*d,base[j][1]-c*d]});
-   const col=vw.dia==='N'?(el.pts[10].N>=0?'var(--blue)':'var(--acc)'):vw.dia==='V'?'var(--vio)':'var(--blue)';
+   const col=vw.dia==='N'?(el.pts[10].N>=0?'var(--spot)':'var(--ink)'):vw.dia==='V'?'var(--ink)':'var(--spot)';
    o+=`<path d="M${base[0][0]},${base[0][1]}L${off.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}L${base[20][0]},${base[20][1]}Z" fill="${col}" fill-opacity=".13" stroke="${col}" stroke-width="1.2"/>`;
    let jm=0;el.pts.forEach((p,j)=>{if(Math.abs(D.f(p))>Math.abs(D.f(el.pts[jm])))jm=j});
    const val=D.f(el.pts[jm]);
@@ -1164,8 +1279,10 @@ function draw(){
  if(L.sandbox)m.members.forEach((b,i)=>{if(!b.opt||b.sec<0)return;const P=lastPts[i]||[[v.X(m.nodes[b.a].x),v.Y(m.nodes[b.a].y)],[v.X(m.nodes[b.b].x),v.Y(m.nodes[b.b].y)]];o+=`<polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-dasharray="6 6" pointer-events="none"/>`});
  if(m.members.length<=6&&!vw.dia){const bc=bounds(),cx=v.X((bc.x0+bc.x1)/2);
   // each section label takes the first spot clear of the δ label (shown once the shape settles) and of labels already placed; boxes are estimated from text length
-  const dq=ok&&amp>.98&&r.dloc?epos(r.dloc.el,r.dloc.j):null,placed=dq?[[dq[0]+8,dq[1]+7,dq[0]+13+`δ ${r.dmax.toFixed(1)} mm`.length*6.9,dq[1]+25]]:[];
-  m.members.forEach((b,i)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,P=lastPts[i],n=SECS[b.sec].n,w=n.length*6.6;
+  const dq=ok&&amp>.98&&r.dloc?epos(r.dloc.el,r.dloc.j):null,placed=dq?[[dq[0]+8,dq[1]+7,dq[0]+13+`δ ${r.dmax.toFixed(1)} mm`.length*CW,dq[1]+25]]:[];
+  // the governing check's label is drawn with the δ marker; its box comes first too
+  if(dq&&(eng()||r.umax>0.85)){const [sx,sy]=epos(r.gov.el,r.gov.j),w=govLabel(r).length*CW+10;placed.push([sx-8-w,sy-25,sx-8,sy-7])}
+  m.members.forEach((b,i)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,P=lastPts[i],n=SECS[b.sec].n,w=n.length*CWS;
    const left=vert&&v.X(A.x)>cx+1;   // a column right of centre is labelled on its inner (left) side, clear of the edge
    const pt=f=>P?P[Math.round(f*(P.length-1))]:[v.X(A.x+(B.x-A.x)*f),v.Y(A.y+(B.y-A.y)*f)],spots=[];
    for(const alt of [false,true])for(const f of [.3,.7,.5]){const [x,y]=pt(f),l=left!==alt;spots.push(vert?{x:x+(l?-12:12),y:y+4,a:l?'end':'start'}:{x,y:alt?y-9:y+22,a:'middle'})}
@@ -1176,26 +1293,26 @@ function draw(){
    o+=`<text x="${q.x}" y="${q.y}" text-anchor="${q.a}" font-size="12" fill="var(--mut)" stroke="var(--paper)" stroke-width="3" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${n}</text>`})}
  m.nodes.forEach((p,i)=>{const [x,y]=np(i);
   if(r&&r.used[i]||L.sandbox)o+=supportSvg(p,i,x,y);
-  if((L.sandbox?p.allow===true:p.can)&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  if((L.sandbox?p.allow===true:p.can)&&p.sup==='free')o+=`<circle cx="${x}" cy="${y}" r="12" fill="var(--tint)" fill-opacity=".6" stroke="var(--spot)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
   const isSel=isSelected('n',i),isP=pend===i;
-  if(isSel||isP)o+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--blue)" fill-opacity=".2"/>`;
+  if(isSel||isP)o+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--spot)" fill-opacity=".2"/>`;
   const pl=dm.nodes[i];
-  o+=`<circle cx="${x}" cy="${y}" r="${hingeNode(i)?6.5:isSel||isP?6:4.5}" fill="${isSel||isP?'var(--blue)':'var(--bg)'}" stroke="var(--ink)" stroke-width="${hingeNode(i)?2:1.6}"/>`;
+  o+=`<circle cx="${x}" cy="${y}" r="${hingeNode(i)?6.5:isSel||isP?6:4.5}" fill="${isSel||isP?'var(--spot)':'var(--bg)'}" stroke="var(--ink)" stroke-width="${hingeNode(i)?2:1.6}"/>`;
   if(pl.fy){const d=pl.fy<0?1:-1,up=m.members.some(b=>b.sec>=0&&(b.a===i||b.b===i)&&m.nodes[b.a===i?b.b:b.a].y>p.y);
-   if(up&&d>0)o+=arrow(x,y+8,x,y+52,'var(--acc)',2.4)+label(x+8,y+46,`${Math.abs(pl.fy)} kN`,'var(--acc-t)');
-   else o+=arrow(x,y-d*56,x,y-d*8,'var(--acc)',2.4)+label(x+8,y-d*44,`${Math.abs(pl.fy)} kN`,'var(--acc-t)')}
-  if(pl.fx){const d=pl.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--acc)',2.4)+label(x-d*54,y-9,`${Math.abs(pl.fx)} kN`,'var(--acc-t)',d>0?'start':'end')}
+   if(up&&d>0)o+=arrow(x,y+8,x,y+52,'var(--ink)',2.4)+label(x+8,y+46,`${Math.abs(pl.fy)} kN`,'var(--ink)');
+   else o+=arrow(x,y-d*56,x,y-d*8,'var(--ink)',2.4)+label(x+8,y-d*44,`${Math.abs(pl.fy)} kN`,'var(--ink)')}
+  if(pl.fx){const d=pl.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--ink)',2.4)+label(x-d*54,y-9,`${Math.abs(pl.fx)} kN`,'var(--ink)',d>0?'start':'end')}
  });
  // peak markers
  if(ok&&amp>.98&&r.dloc){   // no vertical movement (a column that only sways): no sag marker
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
-  o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,'var(--blue)'));
-  if(eng()||r.umax>0.85){const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--acc-t)':'var(--ink)',gl=r.gov.kind==='b'?(axialShare(r.gov.el)>=0.25?'Buckling':r.gov.el.checks.b.chiLT<1?'Twisting':'Bending'):{cs:'Stress',v:'Shear'}[r.gov.kind];
-  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,eng()?`${gl} ${pct(r.umax)}`:gl,sc,'end'))}
+  o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="${r.dmax>L.limit?'var(--bad)':'var(--ink)'}" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,r.dmax>L.limit?'var(--bad)':'var(--ink)'));
+  if(eng()||r.umax>0.85){const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--bad)':'var(--ink)';
+  o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,govLabel(r),sc,'end'))}
  }
  // Casual has no load-case row, so the drawing says which case it shows
  if(ok&&!eng()&&env.cases.length>1)o+=`<text x="14" y="24" font-size="12.5" font-weight="600" fill="var(--mut)" stroke="var(--paper)" stroke-width="3" paint-order="stroke">Load shown: ${esc(env.names[caseIdx()])}</text>`;
- if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
+ if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--spot)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
   if(Math.abs(q.x)>.05){const d=q.x>0?1:-1;o+=arrow(x-d*48,y+30,x-d*6,y+30,col,2);lab.push(`H ${Math.abs(q.x).toFixed(1)} kN`)}
   if(Math.abs(q.m)>.05)lab.push(`M ${Math.abs(q.m).toFixed(1)} kNm`);
@@ -1207,12 +1324,12 @@ function draw(){
    o+=`<circle cx="${p0[0]+dx/l*10}" cy="${p0[1]+dy/l*10}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.8" pointer-events="none"/>`})});
  // support settlement in the case being shown
  if(cs&&cs.s)Object.entries(cs.s).forEach(([i,d])=>{const p=m.nodes[i];if(!p||p.sup==='free'||!(r&&r.used&&r.used[i]))return;const [x,y]=np(+i);
-  o+=arrow(x-26,y+6,x-26,y+30,'var(--acc)',2)+label(x-32,y+46,`settles ${Math.hypot(d[0],d[1])} mm`,'var(--acc-t)','end')});
+  o+=arrow(x-26,y+6,x-26,y+30,'var(--ink)',2)+label(x-32,y+46,`settles ${Math.hypot(d[0],d[1])} mm`,'var(--ink)','end')});
  // probe marker
  // the probe marker goes with the engineer-only readout
  if(eng()&&sel&&sel.t==='m'&&sel.p!=null&&r&&r.els){const b=m.members[sel.i],el=b&&r.els.find(e=>e.i===sel.i);
   if(el){const A=m.nodes[b.a],B=m.nodes[b.b],q=at(el,sel.p),x=v.X(A.x+(B.x-A.x)*sel.p+q.gx*a),y=v.Y(A.y+(B.y-A.y)*sel.p+q.gy*a);
-   o+=`<line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--blue)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`}}
+   o+=`<line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--spot)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--spot)" stroke="var(--bg)" stroke-width="2"/>`}}
  // tutorial hint
  if(coach&&coach.n!=null&&m.nodes[coach.n]){const [x,y]=np(coach.n);o+=`<circle class="pulse" cx="${x}" cy="${y}" r="15"/>`}
  if(coach&&coach.m!=null&&m.members[coach.m]){const b=m.members[coach.m],A=m.nodes[b.a],B=m.nodes[b.b];o+=`<line class="pulseL" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}"/>`}
@@ -1222,6 +1339,8 @@ function draw(){
  svg.innerHTML=o;
  svg.setAttribute('aria-label',`${L.name}: ${m.nodes.length} nodes and ${m.members.length} members. Tab to a node or member and press Enter to edit it.`);
  if(fk){const f=svg.querySelector(fk);if(f)f.focus({preventScroll:true})}
+ // the note and key are written during the draw, so a band that grew or shrank needs one more pass
+ if(!refit&&BAND()!==v.band){refit=true;draw();refit=false}
 }
 
 // popover editor
@@ -1258,7 +1377,7 @@ function renderPop(){
  const ids=selIds();
  if(sel&&sel.many&&sel.t==='n'){
   const ns=ids.map(i=>m.nodes[i]).filter(Boolean),cn=ns.filter(p=>p.can),same=s=>cn.length&&cn.every(p=>p.sup===s);
-  h=`<div class="hd"><div><b>${ns.length} nodes selected</b><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>${ns.length} nodes selected</b><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div>${XB}</div>`;
   if(cn.length)h+=`<div class="opts">${SUPS.filter(s=>cn.every(p=>supsAt(p).includes(s))).map(s=>`<button data-sup="${s}" aria-pressed="${same(s)}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]*cn.length:'free'}</small></button>`).join('')}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${ns.every(p=>p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   h+=`<p class="ky"><span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove nodes.<span class="kb"> Keys 1–4.</span></p>`;
@@ -1266,13 +1385,13 @@ function renderPop(){
   const bs=ids.map(i=>m.members[i]).filter(Boolean),len=b=>Math.hypot(m.nodes[b.b].x-m.nodes[b.a].x,m.nodes[b.b].y-m.nodes[b.a].y),Lt=bs.reduce((t,b)=>t+len(b),0),allOpt=bs.every(b=>b.opt);
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=bs.map(b=>b.sec);for(let i=allOpt?-1:0;i<SECS.length;i++){bs.forEach(b=>b.sec=i);if(grade(analyse(m),L).pass)fits.add(i)}bs.forEach((b,k)=>b.sec=o[k])}
   const cur=bs.every(b=>b.sec===bs[0].sec)?bs[0].sec:null;
-  h=`<div class="hd"><div><b>${bs.length} members selected</b><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>${bs.length} members selected</b><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div>${XB}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${allOpt}">Optional for players</button></div>`;
   h+=`<div class="opts">`+(allOpt?`<button data-sec="-1" aria-pressed="${cur===-1}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`:'')+SECS.map((x,i)=>`<button data-sec="${i}" aria-pressed="${cur===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${x.n}<small>${Math.round(x.m*Lt)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'A check mark means the structure passes if all of them get that section. ':''}<span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove members.<span class="kb"> Arrow keys step each one lighter or heavier.</span></p>`;
  }else if(sel&&sel.t==='n'&&m.nodes[sel.i]){
   const p=m.nodes[sel.i];
-  h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div>${XB}</div>`;
   if(p.can)h+=`<div class="opts">${supsAt(p).map(s=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation.<span class="kb"> Keys 1–4.</span></p>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${!!(p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   if(L.sandbox&&(p.allow??p.sup!=='free'))h+=`<div class="hg" role="group" aria-label="Support types players may use here">${SUPS.slice(1).map(s=>`<button data-only="${s}" aria-pressed="${!p.only||p.only.includes(s)}">${s[0].toUpperCase()+s.slice(1)} allowed</button>`).join('')}</div>`;
@@ -1283,7 +1402,7 @@ function renderPop(){
   const el=res.els&&res.els.find(x=>x.i===sel.i);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(analyse(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div><button class="x" data-close aria-label="Close">×</button></div>`;
+  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div>${XB}</div><div class="cols"><div>`;
   const fp=v=>+v.toFixed(2),endTxt=k=>{const p=m.nodes[k?b.b:b.a];return `(${fp(p.x)}, ${fp(p.y)})`};
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
@@ -1292,18 +1411,19 @@ function renderPop(){
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'A check mark means the whole structure passes with that choice. ':''}<span class="kb">Arrow keys step lighter or heavier. Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to edit several members at once. <button class="lk" data-all="m">Select all members</button></p>`;
-  if(el)h+=`<div id="probe" class="probe eng"></div>`;
+  if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
+  h+='</div>';
+  if(el)h+=`<div class="side eng"><div id="probe" class="probe"></div>`;
   if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
    const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
-   h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details>`}
-  if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
+   h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details></div>`}
+  h+='</div>';
  }
- if(h)h=`<div class="sres"><span class="dot" style="background:${$('hDot').style.background}"></span><b style="color:${$('status').style.color}">${esc($('status').textContent)}</b><span class="pc">Cost ${$('cost').textContent}${L.sandbox?'':` · <span role="img" aria-label="${$('stars').getAttribute('aria-label')}">${$('stars').innerHTML}</span>`}</span></div>`+h;   // copied from the results bar, which the sheet covers below 900 px and on a phone on its side
- pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();
- const sheet=!!h&&getComputedStyle(pop).position==='fixed';document.body.classList.toggle('sheet',sheet);
- if(sheet&&land.matches)toStage(true);
- else if(sheet){const r=svg.getBoundingClientRect(),room=innerHeight*0.4;if(r.top<0||r.top>room)scrollBy({top:r.top-8,behavior:reduce.matches?'auto':'smooth'})}
+ pop.innerHTML=h;if(h)whyOpen=false;renderDeck();renderProbe();
+ const on=pop.querySelector('.opts [aria-pressed=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+// the deck under the drawing holds the editor or, when asked, the explanation; the drawing re-fits above it
+function renderDeck(){const ed=!!pop.innerHTML;$('res').hidden=ed||!whyOpen;$('deck').hidden=!ed&&!whyOpen;$('whyB').setAttribute('aria-expanded',!ed&&whyOpen)}
 
 // events
 let drag=false,skipClick=false;
@@ -1356,7 +1476,7 @@ function setMode(m){mode=m;store.set('mode',m);document.body.dataset.mode=m;
  $('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
  if(!eng()){vw.dia='';vw.rxn=false;ci=null;$('vRxn').setAttribute('aria-pressed',false);$('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',false))}
  changed(false)}
-$('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode){setMode(b.dataset.mode);toStage(true)}});
+$('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
 pop.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const m=md();
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
@@ -1376,19 +1496,30 @@ pop.addEventListener('change',ev=>{
  push();if(t.id==='fx')m.nodes[sel.i].fx=cl(-FMAX,FMAX);if(t.id==='fy')m.nodes[sel.i].fy=cl(-FMAX,FMAX);if(t.id==='q')m.members[sel.i].q=cl(0,QMAX);changed();
 });
 $('ideaB').addEventListener('click',()=>{const o=$('ideaB').getAttribute('aria-expanded')!=='true';$('ideaB').setAttribute('aria-expanded',o);$('lvConcept').hidden=!o});
-$('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
-$('chaps').addEventListener('click',ev=>{const b=ev.target.closest('[data-ch]');if(!b)return;shownCh=b.dataset.ch;
- const sb=LV.findIndex(l=>l.ch===shownCh&&l.sandbox);if(sb>=0&&sb!==li)goLevel(sb);else renderNav();const f=$('levels').querySelector('button');if(f)f.focus({preventScroll:true})});
+$('levels').addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(b)goLevel(+b.dataset.l)});
+const dlg=$('lvDlg'),more=$('moreP');
+$('lvBtn').addEventListener('click',()=>{renderNav();dlg.showModal();const c=dlg.querySelector('[aria-current=true]');if(c)c.focus()});
+$('lvX').addEventListener('click',()=>dlg.close());
+// a click on the backdrop closes the list
+dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>$('lvBtn').focus());
+$('moreB').addEventListener('click',()=>more.togglePopover());
+more.addEventListener('toggle',ev=>$('moreB').setAttribute('aria-expanded',ev.newState==='open'));
+// the menu closes after a choice, except delete, which asks for a second tap
+more.addEventListener('click',ev=>{const b=ev.target.closest('.grp button');if(b&&b.id!=='delLvl')more.hidePopover()});
+$('whyB').addEventListener('click',()=>{whyOpen=!whyOpen;if(whyOpen){sel=null;pend=null}renderPop();draw()});
+$('resX').addEventListener('click',()=>{whyOpen=false;renderDeck();$('whyB').focus()});
 $('vMulti').addEventListener('click',()=>{multi=!multi;renderTools();toast(multi?'Tap members or nodes to add them to the selection':'Single selection')});
 $('hNext').addEventListener('click',()=>goLevel(li+1));
 $('skip').addEventListener('click',ev=>{ev.preventDefault();const f=svg.querySelector('line.hit,circle.hit');if(f)f.focus()});
 $('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;if(eng())ckOpen=true;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
- $('stage').scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
+ const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
 $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
 ['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
 $('dia').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;vw.dia=vw.dia===b.dataset.d?'':b.dataset.d;
  $('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===vw.dia));draw()});
-$('vCmp').addEventListener('click',()=>{vw.cmp=!vw.cmp;renderTools();renderCmp();draw()});
+// Compare lists its differences in the Why deck, so turning it on opens the deck
+$('vCmp').addEventListener('click',()=>{vw.cmp=!vw.cmp;if(vw.cmp){whyOpen=true;sel=null;pend=null}renderTools();renderCmp();renderPop();draw()});
 function undo(){const h=hist[li];if(!h.length){toast('Nothing to undo');return}fut[li].push(JSON.stringify(md()));models[li]=JSON.parse(h.pop());sel=null;pend=null;changed(false)}
 function redo(){const f=fut[li];if(!f.length){toast('Nothing to redo');return}hist[li].push(JSON.stringify(md()));models[li]=JSON.parse(f.pop());sel=null;pend=null;changed(false)}
 $('cases').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;
@@ -1440,28 +1571,28 @@ function openShared(d){
 // set by the Claude artifact build: links and downloads don't work inside an embedded page
 const EMBED=!!window.BEAMLAB_EMBED;if(EMBED)$('share').hidden=true;
 const io=$('io');
-function closeIO(){io.hidden=true;io.innerHTML=''}
+function closeIO(){if(io.open)io.close();io.innerHTML=''}
 async function showShare(){
  const d=payload(),url=location.href.split('#')[0]+'#share='+await pack(d),local=location.protocol==='file:';
- io.innerHTML=`<div class="ioh"><h2>Share link</h2><button class="x" data-close aria-label="Close">×</button></div><p>Opens ${esc(what(d))}.</p>
+ io.innerHTML=`<div class="ioh"><h2>Share link</h2>${XB}</div><p>Opens ${esc(what(d))}.</p>
   <div class="row"><input id="ioUrl" readonly value="${esc(url)}" aria-label="Share link"><button id="ioCopy">Copy</button></div>
   ${local?'<p class="warn">This copy of the game runs from a file on your computer, so the link only works on this computer. Once the game is online, links work for anyone.</p>':''}`;
- io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+ io.showModal();
 }
 function showIO(){
  const d=payload(),txt=JSON.stringify(d,null,1);
- io.innerHTML=`<div class="ioh"><h2>Export or import</h2><button class="x" data-close aria-label="Close">×</button></div>
+ io.innerHTML=`<div class="ioh"><h2>Export or import</h2>${XB}</div>
   <h3>Export ${esc(what(d))}</h3><textarea id="ioOut" readonly rows="5" aria-label="Exported JSON">${esc(txt)}</textarea>
   <div class="row"><button id="ioCopyJ">Copy</button>${EMBED?'':'<button id="ioDown">Download .json</button>'}</div>
   <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Beam lab JSON here" aria-label="JSON to import"></textarea>
   <div class="row"><label class="file">Choose a file<input id="ioFile" type="file" accept=".json,application/json"></label><button id="ioImp">Import</button></div><p id="ioErr" class="warn" hidden></p>`;
- io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+ io.showModal();
 }
 function importText(t){try{openShared(JSON.parse(t));closeIO()}catch(e){const er=$('ioErr');er.textContent=`Couldn't import: ${e.message}.`;er.hidden=false}}
 let making=false;
 function showMaker(){
  const m=md(),allowed=m.nodes.filter(p=>p.allow??p.sup!=='free').length,opt=m.members.filter(b=>b.opt).length;
- io.innerHTML=`<div class="ioh"><h2>Make a level</h2><button class="x" data-close aria-label="Close">×</button></div>
+ io.innerHTML=`<div class="ioh"><h2>Make a level</h2>${XB}</div>
   <p>Players get your nodes, members, loads and hinges${m.sw?' and self-weight':''}. They choose supports at the allowed nodes and a section for every member.</p>
   <p class="sum"><b>${allowed}</b> ${allowed===1?'node allows':'nodes allow'} supports · <b>${opt}</b> optional ${opt===1?'member':'members'}</p>
   <p class="hint">Supports are allowed where you placed one, unless you change it: tap a node for <i>Players may place a support here</i>, and a member for <i>Optional for players</i>.</p>
@@ -1470,7 +1601,7 @@ function showMaker(){
   <label>Idea it teaches (optional)<textarea id="mkConcept" rows="2" maxlength="400"></textarea></label>
   <label>Deflection limit (mm)<input id="mkLimit" type="number" min="1" max="1000" step="1" value="20"></label>
   <div class="row"><button id="mkGo" class="pri">Create level</button></div><p id="mkMsg" class="hint" aria-live="polite"></p>`;
- io.hidden=false;io.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'});
+ io.showModal();
 }
 async function makeLevel(){
  if(making)return;const msg=$('mkMsg');
@@ -1501,7 +1632,7 @@ $('ioBtn').addEventListener('click',showIO);
 $('makeBtn').addEventListener('click',showMaker);
 $('delLvl').addEventListener('click',()=>{const L=lv();if(!L.custom)return;
  if($('delLvl').dataset.confirm!=='1'){$('delLvl').dataset.confirm='1';$('delLvl').textContent='Tap again to delete';setTimeout(()=>{$('delLvl').dataset.confirm='';$('delLvl').textContent='Delete this level'},3000);return}
- LV.splice(li,1);models.splice(li,1);hist.splice(li,1);fut.splice(li,1);store.set('custom',LV.filter(l=>l.custom));goLevel(SBX);toast(`Deleted “${L.name}”`)});
+ LV.splice(li,1);models.splice(li,1);hist.splice(li,1);fut.splice(li,1);store.set('custom',LV.filter(l=>l.custom));more.hidePopover();goLevel(SBX);toast(`Deleted “${L.name}”`)});
 async function openHash(){const h=location.hash;if(!h.startsWith('#share='))return;
  try{openShared(await unpack(h.slice(7)))}catch(e){toast(`Couldn't open the shared link: ${e.message||'it is damaged'}`)}
  history.replaceState(null,'',location.href.split('#')[0])}
@@ -1510,8 +1641,7 @@ const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(svg);   
 wasPass=grade(analyse(md()),lv()).pass;
 
 document.body.dataset.mode=mode;$('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-renderTools();changed();openHash();toStage();
-land.addEventListener('change',e=>{if(e.matches)requestAnimationFrame(()=>toStage())});
+renderTools();changed();openHash();
 
 }
 </script>
