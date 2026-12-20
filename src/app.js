@@ -2,7 +2,7 @@
 import {E,FY,GM0,GM1,LAM1,SECS,SUPS,RES,SUPC,LV,build,solve,analyse,grade,designOf,at,applyDesign,withCase,searchGen,starsFor,cleanLevel,cleanModel,levelFromModel,FMAX,QMAX,NMAX,MMAX,XYMAX,supsAt,working,SANDBOX_SEC} from './core.js';
 import {BEST} from './best-designs.js';
 import * as board from './board.js';
-const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop'),stage=$('stage');
+const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop');
 const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
 // progress is keyed by level id, so adding or reordering levels never mixes up saved stars
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
@@ -128,7 +128,7 @@ function renderPanel(g){
  $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept||'';$('ideaB').hidden=!L.concept;$('lvConcept').hidden=!L.concept||$('ideaB').getAttribute('aria-expanded')!=='true';
  if(md().sw){const t=document.createElement('span');t.className='chip';t.textContent='Self-weight included';$('lvBrief').append(' ',t)}
  $('status').textContent=st;$('status').style.color=col;$('hDot').style.background=col;$('why').textContent=why;
- $('res').classList.toggle('pass',g.pass);$('res').classList.toggle('fail',!g.pass&&!r.empty&&hasSup());$('hud').classList.toggle('pass',g.pass);
+ $('res').classList.toggle('pass',g.pass);$('res').classList.toggle('fail',!g.pass&&!r.empty&&hasSup());$('hud').classList.toggle('pass',g.pass);$('hud').classList.toggle('sbx',!!L.sandbox);
  // "Show me" jumps to whatever decides the result
  const sm=$('showMe');showTarget=null;
  if(!r.mech&&!r.empty&&!r.unstable&&hasSup()){const f=ranked(),k=f.length?f[0].k:r.umax>=r.dmax/L.limit?'u':'d';
@@ -142,7 +142,7 @@ function renderPanel(g){
   $('notes').innerHTML=(r.sway&&!sw?`<div>Column drift ${r.sway.d.toFixed(1)} of ${r.sway.lim.toFixed(1)} mm (h/300).</div>`:'')+(r.cases.length>1&&!flex?`<div>Largest deflection ${r.dmax.toFixed(1)} mm, in case “${esc(r.names[r.dcase])}”.</div>`:'')+(r.gov&&!over?`<div>Most loaded: the ${mname(r.gov.el.m)}, ${eng()?pct(r.umax)+' in':'governed by'} ${cname(r.gov.el,r.gov.kind)}${r.cases.length>1?`, case “${esc(r.names[r.ucase])}”`:''}.</div>`:'')}
  $('cost').textContent=r.cost;
  $('costSplit').textContent=`Cost ${r.cost}: steel ${Math.round(r.mass)} kg plus supports ${r.supc}`;
- if(L.sandbox){$('stars').innerHTML='<span style="font-size:13px;color:var(--mut)">Free build</span>';$('starnote').textContent=''}
+ if(L.sandbox)$('starnote').textContent='';
  else{
   $('stars').innerHTML=[1,2,3].map(i=>`<i class="${i<=g.st?'on':''}">★</i>`).join('');$('stars').setAttribute('aria-label',`${g.st} of 3 stars`);
   const cmp=!L.tut&&refOf(L);
@@ -154,7 +154,7 @@ function renderPanel(g){
 function renderHud(g){$('hNext').hidden=!(g.pass&&li<LV.length-1);if(LV[li+1])$('hNext').textContent=`Next: ${LV[li+1].name}`}
 function renderTools(){
  const sbx=lv().sandbox;
- $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
+ $('tools').innerHTML=sbx?`<span class="dseg" role="group" aria-label="Tool"><span class="dl">Tool</span>${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span> <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);
  const ok=can&&(best[L.id]||0)>=3;cb.hidden=!ok;if(!ok)vw.cmp=false;cb.setAttribute('aria-pressed',!!vw.cmp);
  $('makeBtn').hidden=!sbx;$('vMulti').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('delLvl').hidden=!L.custom;
@@ -367,7 +367,6 @@ function draw(){
  svg.innerHTML=o;
  svg.setAttribute('aria-label',`${L.name}: ${m.nodes.length} nodes and ${m.members.length} members. Tab to a node or member and press Enter to edit it.`);
  if(fk){const f=svg.querySelector(fk);if(f)f.focus({preventScroll:true})}
- placePop();
 }
 
 // popover editor
@@ -444,20 +443,10 @@ function renderPop(){
    h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details>`}
   if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
  }
- if(h)h=`<div class="sres"><span class="dot" style="background:${$('hDot').style.background}"></span><b style="color:${$('status').style.color}">${esc($('status').textContent)}</b><span class="pc">Cost ${$('cost').textContent}${L.sandbox?'':` · <span role="img" aria-label="${$('stars').getAttribute('aria-label')}">${$('stars').innerHTML}</span>`}</span></div>`+h;   // copied from the results bar, which the sheet covers on phones
- pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();placePop();requestAnimationFrame(placePop);
+ if(h)h=`<div class="sres"><span class="dot" style="background:${$('hDot').style.background}"></span><b style="color:${$('status').style.color}">${esc($('status').textContent)}</b><span class="pc">Cost ${$('cost').textContent}${L.sandbox?'':` · <span role="img" aria-label="${$('stars').getAttribute('aria-label')}">${$('stars').innerHTML}</span>`}</span></div>`+h;   // copied from the results bar, which the sheet covers below 900 px
+ pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();
  const sheet=!!h&&getComputedStyle(pop).position==='fixed';document.body.classList.toggle('sheet',sheet);
  if(sheet){const r=svg.getBoundingClientRect(),room=innerHeight*0.4;if(r.top<0||r.top>room)scrollBy({top:r.top-8,behavior:reduce.matches?'auto':'smooth'})}
-}
-function placePop(){
- if(!pop.classList.contains('on')||!V||!sel||getComputedStyle(pop).position==='fixed')return;
- const m=md();let x,y;
- const pts=selIds().map(i=>{if(sel.t==='n'){const p=m.nodes[i];return p&&[p.x,p.y]}const b=m.members[i];return b&&[(m.nodes[b.a].x+m.nodes[b.b].x)/2,(m.nodes[b.a].y+m.nodes[b.b].y)/2]}).filter(Boolean);
- if(!pts.length)return;x=V.X(pts.reduce((t,q)=>t+q[0],0)/pts.length);y=V.Y(pts.reduce((t,q)=>t+q[1],0)/pts.length);
- const top=svg.parentNode.offsetTop,W=stage.clientWidth,pw=pop.offsetWidth,ph=pop.offsetHeight,H=svg.clientHeight;
- let left=Math.max(10,Math.min(W-pw-10,x-pw/2));
- const above=y-ph-46,below=y+46;let t=y>H-y?above:below;t=Math.max(-top+56,t);
- pop.style.left=left+'px';pop.style.top=(top+t)+'px';
 }
 
 // events

@@ -92,7 +92,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 .bar button{min-height:36px;font-size:14px;padding:4px 11px;display:inline-flex;align-items:center;gap:6px;background:var(--bg)}
 .bar button:disabled{opacity:.5;cursor:not-allowed}
 .tog[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--tint)}
-.tool[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tog::before{content:"";width:12px;height:12px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:3px;flex:none}
+.tog[aria-pressed=true]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--tint)}
+.bar .ic{width:36px;padding:0;justify-content:center}
 .dseg{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
 .dseg .dl{font:500 13px/36px var(--cond);color:var(--mut);padding:0 9px}
 .bar .dseg button{border:0;border-left:1px solid var(--line);border-radius:0;min-width:38px;justify-content:center;background:transparent}
@@ -100,7 +102,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #dia button{font-weight:600;min-width:36px}
 .dseg button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
 #hint{font-size:13px;color:var(--mut)}
-@media(max-width:640px){#hint{display:none}#levels{padding-bottom:8px}}
+@media(max-width:640px){#hint{display:none}#levels{padding-bottom:8px}#tools .dl{display:none}#tools .dseg button{padding:4px 9px}}   /* phones: all four tools stay in view; the group keeps its name */
 
 /* title block */
 #hud{display:grid;grid-template-columns:minmax(132px,1.1fr) minmax(130px,1.3fr) minmax(130px,1.3fr) minmax(84px,.7fr) minmax(84px,.7fr) auto;border-bottom:1px solid var(--line)}
@@ -121,6 +123,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #hNext{align-self:center;margin:0 10px;min-height:38px;padding:4px 16px;border-radius:8px;background:var(--ok);color:var(--ok-on);border-color:var(--ok);font-weight:600;font-size:14px}
 #hNext[hidden]{display:none}
 #hud.pass .hs .val{color:var(--ok)}
+#hud.sbx .hst{display:none}
+#hud.sbx .hc{grid-column:span 2;border-right:0}
 @media(max-width:760px){
  #hud{grid-template-columns:1fr 1fr}
  #hud .hs{grid-row:1;grid-column:1/-1;flex-direction:row!important;align-items:center;justify-content:space-between;border-right:0!important;border-bottom:1px solid var(--line);min-height:50px}
@@ -166,12 +170,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #toast{position:absolute;left:50%;bottom:52px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;z-index:4}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* editor: floats beside the selection; a bottom sheet on phones */
+/* editor: docked at the top of the side column, so it never covers the drawing; a bottom sheet below 900 px */
 .sres{display:none}
-#pop{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px;width:min(560px,calc(100% - 20px));max-height:min(75vh,680px);overflow:auto;display:none}
+#pop{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:min(75vh,680px);overflow:auto;display:none}
 #pop.on{display:block;animation:pin .14s ease-out}
 @keyframes pin{from{opacity:0;transform:translateY(4px)}}
-@media(max-width:640px){
+@media(max-width:900px){
  #pop{position:fixed;left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-height:60vh;overflow:auto;border-radius:16px 16px 0 0;padding:6px 12px calc(12px + env(safe-area-inset-bottom));z-index:60;border-bottom:0}
  #pop::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 8px}
  @keyframes pin{from{transform:translateY(24px);opacity:0}}
@@ -233,6 +237,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 <div class="lvc" id="lvCard"><div class="lvh"><h2 id="lvName"></h2><button id="ideaB" aria-expanded="false" aria-controls="lvConcept">The idea</button></div><p class="brief" id="lvBrief"></p><p id="lvConcept" hidden></p></div>
 <section class="stage" id="stage" aria-label="Structure">
 <div class="bar">
+<button id="undo" class="ic" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ic" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
 <span id="tools"></span><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Select several</button><span id="hint"></span>
 <span class="sp"></span>
 <span class="dseg" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
@@ -251,7 +256,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 <div id="note"></div>
 <div id="key"><div class="r"><span id="keyU">Strength used</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div>
 <div id="toast" role="status"></div></div>
-<div id="pop" role="dialog" aria-label="Edit"></div>
 </section>
 </div>
 
@@ -269,10 +273,10 @@ aside{display:flex;flex-direction:column;gap:16px}
 #cmp{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--okt);font-size:13.5px;line-height:1.45}
 #cmp ul{margin:6px 0 0;padding-left:18px}#cmp li{margin:2px 0}#cmp b{color:var(--ok)}#cmp span{color:var(--mut);font-size:13px}
 #next{margin-top:12px;width:100%;background:var(--ok);border-color:var(--ok);color:var(--ok-on);font-weight:600;display:none}
-.grp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grp button{font-size:14px}
+.grp{display:flex;flex-wrap:wrap;gap:6px}
+.grp button{font-size:13.5px;min-height:34px;padding:4px 10px}
 .grp button[hidden]{display:none}
-.grp .wide{grid-column:1/-1}
+.grp .wide{flex-basis:100%}
 .foot{font-size:12.5px;color:var(--mut)}
 .foot summary{cursor:pointer;font:600 13px var(--cond);color:var(--ink);min-height:30px;display:flex;align-items:center}
 .foot p{margin-top:4px;line-height:1.5}
@@ -312,12 +316,13 @@ aside{display:flex;flex-direction:column;gap:16px}
  .foot summary{min-height:44px}
  .dseg .dl{line-height:44px}
  #chaps button{align-items:center}
- .x,.bar .dseg button,#dia button{min-width:44px}.x{width:44px}
+ .x,.bar .dseg button,#dia button,.bar .ic{min-width:44px}.x{width:44px}
  .lk{padding:13px 0;margin:-13px 0} #ideaB{min-height:44px;margin:-8px 0}   /* a taller hit area, same layout */
  .kb{display:none}.tch{display:inline}
 }
 </style>
 <aside>
+<div id="pop" role="dialog" aria-label="Edit"></div>
 <div id="res" aria-live="polite">
 <h3 class="rt">What’s happening</h3>
 <div id="why"></div>
@@ -335,7 +340,7 @@ aside{display:flex;flex-direction:column;gap:16px}
 <form id="nameF"><label>Your name on the board<input id="nick" maxlength="16" autocomplete="nickname" placeholder="2–16 characters"></label><button>Save</button></form>
 </div>
 <div class="grp">
-<button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Shift+Z">Redo</button><button id="reset">Reset level</button>
+<button id="reset">Reset level</button>
 <button id="share">Share link</button><button id="ioBtn">Export or import</button>
 <button id="makeBtn" class="wide" hidden>Make a level from this</button><button id="delLvl" class="wide" hidden>Delete this level</button>
 </div>

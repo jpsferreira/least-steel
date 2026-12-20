@@ -55,13 +55,13 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 
 | To do this | Do this |
 |---|---|
-| Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. On a phone the box slides up from the bottom and repeats the result and cost at its top, so you can see the effect of each choice. |
+| Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. On a wide screen the box opens at the top of the side column, so the drawing and its results stay in view. On a phone or tablet it slides up from the bottom and repeats the result and cost at its top, so you can see the effect of each choice. |
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **green dot** on a section means the whole structure would pass with it. |
 | Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A green dot means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
 | Read values at any point (Engineer view) | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
 | Build an optional member (Two-storey frame, Roof truss, Bridge) | Tap a dashed member and give it a section. Choose None to remove it. |
 | Close the edit box | Tap the ×, tap empty space, or press Esc. |
-| Undo / start over | **Undo** (Ctrl/Cmd+Z), **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y) and **Reset level**. Reset can be undone. |
+| Undo / start over | The curved arrows at the left of the toolbar are **Undo** (Ctrl/Cmd+Z) and **Redo** (Ctrl/Cmd+Shift+Z or Ctrl+Y). **Reset level** is in the side column; it can be undone. |
 | Show more | Toggle **Shape** above the drawing. In Engineer view, also **Reactions**, and under **Diagram** choose **N** (axial force: blue for tension, orange for compression), **V** (shear force) or **M** (bending moment, drawn on the tension side). Tap the active one again to hide it. |
 | Switch load case (Engineer view) | Levels with several load cases show a **Load case** row above the drawing. Casual view always draws the case closest to failing and names it on the drawing. The case marked *governs* is the one closest to failing, and it's shown by default. Tap another case to see its loads, shape and forces. **Show governing** goes back. |
 | Compare with the best | After you earn 3 stars on a level, a **Compare** button appears. It draws the cheapest known design in green behind yours and lists the differences (up to eight) in the results card. |
@@ -114,7 +114,7 @@ The toggle at the top right switches between two views of the same game. Both ap
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an orange arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating. A **Next: *level name*** button appears when you pass. The **What’s happening** panel beside it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
+- The **title block** at the top of the drawing shows the result, sag or sway (whichever is closer to its limit), strength, cost and rating (the sandbox has no rating). A **Next: *level name*** button appears when you pass. The **What’s happening** panel beside it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
 - Levels are grouped in chapter tabs at the top. Each tab shows how many of its levels you've solved.
 - Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 
@@ -151,7 +151,7 @@ Levels are grouped in chapters. Each chapter tab shows how many of its levels yo
 | | Three-hinged arch | A parabolic arch under uniform load is in pure compression (zero moment); half-span load brings bending. It needs pins at both supports. |
 | Free build | Sandbox | Build anything. The tab opens the sandbox directly. |
 
-**Sandbox tools:** *Node* (tap the grid), *Member* (tap two nodes), *Delete* (tap something), *Select* (tap to edit), and a *Self-weight* switch. In the member edit box, **Hinge at …** puts a hinge at either end of the member. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. New members start as IPE 300. A build holds up to 60 nodes and 120 members, with x and y between −100 and 100 m, with point loads up to 10 000 kN and distributed loads up to 1000 kN/m. Your sandbox design is saved in your browser.
+**Sandbox tools:** the **Tool** group holds *Select* (tap to edit), *Node* (tap the grid), *Member* (tap two nodes) and *Delete* (tap something); next to it is the *Self-weight* switch. In the member edit box, **Hinge at …** puts a hinge at either end of the member. In the edit box you can type point loads Fx and Fy in kN, and distributed loads in kN/m. New members start as IPE 300. A build holds up to 60 nodes and 120 members, with x and y between −100 and 100 m, with point loads up to 10 000 kN and distributed loads up to 1000 kN/m. Your sandbox design is saved in your browser.
 
 Your stars are saved in your browser too. Clearing browser data resets them.
 
