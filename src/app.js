@@ -125,7 +125,7 @@ function verdict(){
 }
 function renderPanel(g){
  const L=lv(),r=env,[st,why,col]=verdict();
- $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept||'';
+ $('lvName').textContent=L.name;$('lvBrief').textContent=L.brief;$('lvConcept').textContent=L.concept||'';$('ideaB').hidden=!L.concept;$('lvConcept').hidden=!L.concept||$('ideaB').getAttribute('aria-expanded')!=='true';
  if(md().sw){const t=document.createElement('span');t.className='chip';t.textContent='Self-weight included';$('lvBrief').append(' ',t)}
  $('status').textContent=st;$('status').style.color=col;$('hDot').style.background=col;$('why').textContent=why;
  $('res').classList.toggle('pass',g.pass);$('res').classList.toggle('fail',!g.pass&&!r.empty&&hasSup());$('hud').classList.toggle('pass',g.pass);
@@ -135,7 +135,7 @@ function renderPanel(g){
   if(k==='u')showTarget={i:r.gov.el.i,c:r.ucase,p:r.gov.j/20};else if(k==='s'){const sm=md().members[r.sway.m];showTarget={i:r.sway.m,c:r.scase,p:sm.b===r.sway.hi?1:0}}
   else if(r.dloc||r.cases[r.dcase].dloc){const dl=r.cases[r.dcase].dloc;showTarget={i:dl.el.i,c:r.dcase,p:dl.j/20}}}
  sm.hidden=!showTarget;sm.textContent=g.pass?'Show the most loaded member':'Show me where';
- if(r.mech||r.empty||r.unstable){$('mDef').innerHTML=`<span class="lab">Sag</span><div class="t"><b>–</b></div>`;$('mStr').innerHTML=`<span class="lab">Strength</span><div class="t"><b>–</b></div>`;$('notes').innerHTML=''}
+ if(r.mech||r.empty||r.unstable){$('mDef').innerHTML=`<span class="lab">Sag</span><div class="t"><b>–</b></div><div class="tr"></div>`;$('mStr').innerHTML=`<span class="lab">Strength</span><div class="t"><b>–</b></div><div class="tr"></div>`;$('notes').innerHTML=''}
  else{const sw=r.sway&&r.sway.u>r.dmax/L.limit;sw?meter($('mDef'),'Sway',r.sway.d,r.sway.lim,'mm'):meter($('mDef'),'Sag',r.dmax,L.limit,'mm');meter($('mStr'),'Strength',r.umax*100,100,'%','',0);
   // only add what the verdict sentence didn't already say
   const over=r.umax>1,flex=r.dmax>L.limit;
@@ -155,7 +155,7 @@ function renderHud(g){$('hNext').hidden=!(g.pass&&li<LV.length-1);if(LV[li+1])$(
 function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?['select','node','member','delete'].map(t=>`<button class="tool" data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join(' ')+` <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
- const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);cb.hidden=!can;
+ const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);
  const ok=can&&(best[L.id]||0)>=3;cb.hidden=!ok;if(!ok)vw.cmp=false;cb.setAttribute('aria-pressed',!!vw.cmp);
  $('makeBtn').hidden=!sbx;$('vMulti').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('delLvl').hidden=!L.custom;
  $('hint').textContent=sbx&&tool!=='select'?{node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'';
@@ -339,7 +339,7 @@ function draw(){
   o+=`<path d="M${sx},${sy-9}L${sx+9},${sy}L${sx},${sy+9}L${sx-9},${sy}Z" fill="none" stroke="${sc}" stroke-width="2"/>`+(vw.dia?'':label(sx-13,sy-12,eng()?`${gl} ${pct(r.umax)}`:gl,sc,'end'))}
  }
  // Casual has no load-case row, so the drawing says which case it shows
- if(ok&&!eng()&&env.cases.length>1)o+=label(14,24,`Load shown: ${esc(env.names[caseIdx()])}`,'var(--mut)');
+ if(ok&&!eng()&&env.cases.length>1)o+=`<text x="14" y="24" font-size="12.5" font-weight="600" fill="var(--mut)" stroke="var(--paper)" stroke-width="3" paint-order="stroke">Load shown: ${esc(env.names[caseIdx()])}</text>`;
  if(vw.rxn&&r&&r.rx)r.rx.forEach(q=>{const [x,y]=np(q.i),col='var(--ok)',lab=[],rt=x>W/2;
   if(Math.abs(q.y)>.05){const d=q.y>0?1:-1;o+=arrow(x,y+(d>0?78:32),x,y+(d>0?32:78),col,2);lab.push(`V ${Math.abs(q.y).toFixed(1)} kN`)}
   if(Math.abs(q.x)>.05){const d=q.x>0?1:-1;o+=arrow(x-d*48,y+30,x-d*6,y+30,col,2);lab.push(`H ${Math.abs(q.x).toFixed(1)} kN`)}
@@ -444,6 +444,7 @@ function renderPop(){
    h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details>`}
   if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
  }
+ if(h)h=`<div class="sres"><span class="dot" style="background:${$('hDot').style.background}"></span><b style="color:${$('status').style.color}">${esc($('status').textContent)}</b><span class="pc">Cost ${$('cost').textContent}${L.sandbox?'':` · <span role="img" aria-label="${$('stars').getAttribute('aria-label')}">${$('stars').innerHTML}</span>`}</span></div>`+h;   // copied from the results bar, which the sheet covers on phones
  pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();placePop();requestAnimationFrame(placePop);
  const sheet=!!h&&getComputedStyle(pop).position==='fixed';document.body.classList.toggle('sheet',sheet);
  if(sheet){const r=svg.getBoundingClientRect(),room=innerHeight*0.4;if(r.top<0||r.top>room)scrollBy({top:r.top-8,behavior:reduce.matches?'auto':'smooth'})}
@@ -529,6 +530,7 @@ pop.addEventListener('change',ev=>{
  const t=ev.target,m=md();if(!sel)return;const v=parseFloat(t.value)||0,cl=(lo,hi)=>Math.min(hi,Math.max(lo,v));
  push();if(t.id==='fx')m.nodes[sel.i].fx=cl(-FMAX,FMAX);if(t.id==='fy')m.nodes[sel.i].fy=cl(-FMAX,FMAX);if(t.id==='q')m.members[sel.i].q=cl(0,QMAX);changed();
 });
+$('ideaB').addEventListener('click',()=>{const o=$('ideaB').getAttribute('aria-expanded')!=='true';$('ideaB').setAttribute('aria-expanded',o);$('lvConcept').hidden=!o});
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)goLevel(+b.dataset.l)});
 $('chaps').addEventListener('click',ev=>{const b=ev.target.closest('[data-ch]');if(!b)return;shownCh=b.dataset.ch;
  const sb=LV.findIndex(l=>l.ch===shownCh&&l.sandbox);if(sb>=0&&sb!==li)goLevel(sb);else renderNav();const f=$('levels').querySelector('button');if(f)f.focus({preventScroll:true})});

@@ -55,7 +55,7 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 
 | To do this | Do this |
 |---|---|
-| Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. |
+| Add or change a support | Tap a node. Dashed blue rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. On a phone the box slides up from the bottom and repeats the result and cost at its top, so you can see the effect of each choice. |
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **green dot** on a section means the whole structure would pass with it. |
 | Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A green dot means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
 | Read values at any point (Engineer view) | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a blue marker shows where. With a mouse, drag along the member to scrub through it. |
@@ -342,7 +342,7 @@ Levels are in the `LV` list in `src/core.js`. Each level has:
   - `hinges` (optional), for example `[0,1]` for a hinge at node B.
 - `limit`: deflection limit in mm.
 - `stars`: `[cost for 3 stars, cost for 2 stars]`.
-- `brief` and `concept`: the text in the level card above the drawing. The brief is always shown; the concept opens under **The idea**.
+- `brief` and `concept`: the text in the level card above the drawing. The brief is always shown; the concept opens when the player presses **The idea**, beside the level name.
 
 - `sw: 1` (optional): include self-weight.
 - `ch`: the chapter name. Levels with the same `ch` are grouped together in the menu, in list order.

@@ -46,7 +46,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:18px 
 #chaps button[aria-selected=true] span{color:inherit;opacity:.75}
 #mode{flex:none}
 @media(max-width:900px){#chaps{margin-left:0;width:100%;order:3}#mode{margin-left:auto}}
-@media(max-width:640px){#chaps{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#chaps button{justify-content:center}}
+@media(max-width:640px){#chaps{display:grid;grid-auto-flow:column;overflow:visible}#chaps button{display:block;white-space:normal;text-align:center;line-height:1.2;padding:4px 6px;font-size:13px}#chaps button span{margin-left:4px;white-space:nowrap;font-size:12px}}
 body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #levels{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
 #levels button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;padding:6px 14px;min-width:112px;text-align:left;line-height:1.3;font-size:14px}
@@ -72,16 +72,15 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bottom:48px;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .lvc{margin:0 0 12px;max-width:86ch}
-.lvc h2{font:700 24px/1.15 var(--cond);margin-bottom:4px}
+.lvh{display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px;margin-bottom:4px}
+.lvc h2{font:700 24px/1.15 var(--cond)}
 .lvc .brief{font-size:15px}
 .chip{display:inline-block;font-size:12px;line-height:1.4;padding:1px 8px;border-radius:999px;background:var(--tint);color:var(--blue);font-weight:600;vertical-align:1px}
-#idea{margin-top:6px;font-size:13.5px;color:var(--mut)}
-#idea summary{cursor:pointer;width:fit-content;font-weight:600;color:var(--ink);font-size:13.5px;list-style:none;display:flex;gap:6px;align-items:center;min-height:28px}
-#idea summary::-webkit-details-marker{display:none}
-#idea summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
-#idea[open] summary::before{transform:rotate(45deg)}
-#idea p{border-left:2px solid var(--blue);padding-left:10px;margin-top:2px}
-#idea:has(p:empty){display:none}
+#lvConcept{margin-top:6px;font-size:13.5px;color:var(--mut);border-left:2px solid var(--blue);padding-left:10px}
+#ideaB{border:0;background:none;padding:0;font-weight:600;color:var(--ink);font-size:13.5px;display:flex;gap:6px;align-items:center;min-height:28px}
+#ideaB[hidden]{display:none}
+#ideaB::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+#ideaB[aria-expanded=true]::before{transform:rotate(45deg)}
 
 /* the drawing sheet */
 .stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
@@ -101,7 +100,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #dia button{font-weight:600;min-width:36px}
 .dseg button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
 #hint{font-size:13px;color:var(--mut)}
-@media(max-width:640px){#hint{display:none}}
+@media(max-width:640px){#hint{display:none}#levels{padding-bottom:8px}}
 
 /* title block */
 #hud{display:grid;grid-template-columns:minmax(132px,1.1fr) minmax(130px,1.3fr) minmax(130px,1.3fr) minmax(84px,.7fr) minmax(84px,.7fr) auto;border-bottom:1px solid var(--line)}
@@ -123,13 +122,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #hNext[hidden]{display:none}
 #hud.pass .hs .val{color:var(--ok)}
 @media(max-width:760px){
- #hud{grid-template-columns:1fr 1fr 1fr}
- #hud .hs{grid-column:1/-1;flex-direction:row!important;align-items:center;justify-content:space-between;border-right:0!important;border-bottom:1px solid var(--line)}
+ #hud{grid-template-columns:1fr 1fr}
+ #hud .hs{grid-row:1;grid-column:1/-1;flex-direction:row!important;align-items:center;justify-content:space-between;border-right:0!important;border-bottom:1px solid var(--line);min-height:50px}
  #hud .hs .lab{display:none}
  #hud>div:nth-child(3){border-right:0}
  #hud .hc,#hud .hst{grid-row:3;border-top:1px solid var(--line)}
  #hud .hst{border-right:0}
- #hNext{grid-column:1/-1;margin:8px}
+ #hNext{grid-row:1;grid-column:1/-1;justify-self:end;margin:3px 6px}
 }
 #cases{display:flex;align-items:center;gap:6px;padding:8px 10px 0;overflow-x:auto;scrollbar-width:none}
 #cases>*{flex:none}
@@ -168,6 +167,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* editor: floats beside the selection; a bottom sheet on phones */
+.sres{display:none}
 #pop{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px;width:min(560px,calc(100% - 20px));max-height:min(75vh,680px);overflow:auto;display:none}
 #pop.on{display:block;animation:pin .14s ease-out}
 @keyframes pin{from{opacity:0;transform:translateY(4px)}}
@@ -176,6 +176,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
  #pop::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 8px}
  @keyframes pin{from{transform:translateY(24px);opacity:0}}
  body.sheet{padding-bottom:58vh}
+ .sres{display:flex;align-items:center;gap:8px;font-size:14px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+ .sres .dot{width:9px;height:9px;border-radius:50%;flex:none}
+ .sres .pc{margin-left:auto;color:var(--mut)}
+ .sres i{font-style:normal;color:var(--star-off)}.sres i.on{color:var(--acc)}
 }
 #pop .hd{display:flex;align-items:start;gap:8px;margin-bottom:10px}
 #pop .hd div{flex:1;font-size:14px;line-height:1.35}
@@ -226,7 +230,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 </style>
 <main class="wrap">
 <div class="lcol">
-<div class="lvc" id="lvCard"><h2 id="lvName"></h2><p class="brief" id="lvBrief"></p><details id="idea"><summary>The idea</summary><p id="lvConcept"></p></details></div>
+<div class="lvc" id="lvCard"><div class="lvh"><h2 id="lvName"></h2><button id="ideaB" aria-expanded="false" aria-controls="lvConcept">The idea</button></div><p class="brief" id="lvBrief"></p><p id="lvConcept" hidden></p></div>
 <section class="stage" id="stage" aria-label="Structure">
 <div class="bar">
 <span id="tools"></span><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Select several</button><span id="hint"></span>
@@ -304,12 +308,12 @@ aside{display:flex;flex-direction:column;gap:16px}
 /* touch screens: 44 px targets, and no keyboard or mouse hints */
 .tch{display:none}
 @media (pointer:coarse){
- button:not(.lk),summary,#chaps button,.seg2 button,#idea summary,.ckd summary,#showMe,#hNext,#cases button,.hg button{min-height:44px}
+ button:not(.lk),summary,#chaps button,.seg2 button,.ckd summary,#showMe,#hNext,#cases button,.hg button{min-height:44px}
  .foot summary{min-height:44px}
  .dseg .dl{line-height:44px}
  #chaps button{align-items:center}
  .x,.bar .dseg button,#dia button{min-width:44px}.x{width:44px}
- .lk{padding:13px 0;margin:-13px 0}   /* a taller hit area, same layout */
+ .lk{padding:13px 0;margin:-13px 0} #ideaB{min-height:44px;margin:-8px 0}   /* a taller hit area, same layout */
  .kb{display:none}.tch{display:inline}
 }
 </style>
