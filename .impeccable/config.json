@@ -1,0 +1,33 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "codex-grid-background",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-18T13:53:35.993Z",
+        "reason": "Agent: the grid is the drawing graph paper (.cv, index.html:143); structures are drawn on it"
+      },
+      {
+        "rule": "shape-assembled-illustration",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-18T13:53:36.007Z",
+        "reason": "Agent: the inline SVG is the structure drawing, the game data graphic, not an illustration"
+      }
+    ]
+  }
+}
