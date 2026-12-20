@@ -70,7 +70,7 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 
 <style>
 main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bottom:48px;align-items:start}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px),(orientation:landscape) and (max-height:500px){main{grid-template-columns:minmax(0,1fr)}}
 .lvc{margin:0 0 12px;max-width:86ch}
 .lvh{display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px;margin-bottom:4px}
 .lvc h2{font:700 24px/1.15 var(--cond)}
@@ -83,7 +83,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #ideaB[aria-expanded=true]::before{transform:rotate(45deg)}
 
 /* the drawing sheet */
-.stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--paper);container:stage/inline-size}
 .bar{display:flex;gap:8px;padding:8px;align-items:center;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;border-radius:12px 12px 0 0}
 @media(min-width:641px){.bar{flex-wrap:wrap}}
 .bar::-webkit-scrollbar{display:none}
@@ -125,7 +125,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #hud.pass .hs .val{color:var(--ok)}
 #hud.sbx .hst{display:none}
 #hud.sbx .hc{grid-column:span 2;border-right:0}
-@media(max-width:760px){
+/* the results bar follows the stage's width, not the screen's: one row needs about 600 px */
+@container stage (max-width:600px){
  #hud{grid-template-columns:1fr 1fr}
  #hud .hs{grid-row:1;grid-column:1/-1;flex-direction:row!important;align-items:center;justify-content:space-between;border-right:0!important;border-bottom:1px solid var(--line);min-height:50px}
  #hud .hs .lab{display:none}
@@ -175,8 +176,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
 #pop{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:min(75vh,680px);overflow:auto;display:none}
 #pop.on{display:block;animation:pin .14s ease-out}
 @keyframes pin{from{opacity:0;transform:translateY(4px)}}
-@media(max-width:900px){
- #pop{position:fixed;left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-height:60vh;overflow:auto;border-radius:16px 16px 0 0;padding:6px 12px calc(12px + env(safe-area-inset-bottom));z-index:60;border-bottom:0}
+@media(max-width:900px),(orientation:landscape) and (max-height:500px){
+ #pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:60vh;overflow:auto;border-radius:16px 16px 0 0;padding:6px 12px calc(12px + env(safe-area-inset-bottom));z-index:60;border-bottom:0}
  #pop::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 8px}
  @keyframes pin{from{transform:translateY(24px);opacity:0}}
  body.sheet{padding-bottom:58vh}
@@ -184,6 +185,19 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding-bot
  .sres .dot{width:9px;height:9px;border-radius:50%;flex:none}
  .sres .pc{margin-left:auto;color:var(--mut)}
  .sres i{font-style:normal;color:var(--star-off)}.sres i.on{color:var(--acc)}
+}
+/* a phone on its side: the play area is the screen; the editor slides in from the right and the drawing re-fits beside it (less the page padding the editor also covers) */
+@media (orientation:landscape) and (max-height:500px){
+ .stage{display:flex;flex-direction:column;height:100vh;height:100svh}
+ .cv{flex:1 1 0;min-height:0}
+ #svg{height:100%;max-height:none}
+ .bar{flex-wrap:nowrap}
+ #hud>div{padding-block:4px}
+ #pop{left:auto;top:0;width:min(300px,40vw);max-height:none;border-radius:16px 0 0 16px;border-bottom:1px solid var(--line);border-right:0;padding:12px}
+ #pop::before{display:none}
+ @keyframes pin{from{transform:translateX(24px);opacity:0}}
+ body.sheet{padding-bottom:0}
+ body.sheet .cv{margin-right:calc(min(300px,40vw) - 12px)}
 }
 #pop .hd{display:flex;align-items:start;gap:8px;margin-bottom:10px}
 #pop .hd div{flex:1;font-size:14px;line-height:1.35}

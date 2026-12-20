@@ -12,7 +12,7 @@ const vw={def:true,dia:'',rxn:false,cmp:false};
 // casual and engineer: same rules, different view (CSS hides .eng in casual and .cas in engineer)
 let mode=store.get('mode')==='eng'?'eng':'casual';const eng=()=>mode==='eng';
 const SBX=LV.findIndex(l=>l.sandbox);
-const coarse=matchMedia('(pointer:coarse)');
+const coarse=matchMedia('(pointer:coarse)'),land=matchMedia('(orientation:landscape) and (max-height:500px)');   // land: a phone on its side, where the play area is the screen
 const refOf=L=>L.ref||BEST[L.id];
 // selection: sel={t:'n'|'m', i: last picked, p: probe position, many: all picked when more than one}
 let multi=false;
@@ -35,6 +35,7 @@ const sb=store.get('sandbox');if(sb&&SBX>=0)try{models[SBX]=cleanModel(sb)}catch
 const md=()=>models[li],lv=()=>LV[li];
 const DIMS=SECS.map(S=>[S.h,S.b]);
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+const toStage=smooth=>{if(land.matches)$('stage').scrollIntoView({block:'start',behavior:smooth&&!reduce.matches?'smooth':'auto'})};
 
 function push(i=li){hist[i].push(JSON.stringify(models[i]));if(hist[i].length>80)hist[i].shift();fut[i]=[]}
 function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
@@ -56,7 +57,7 @@ function changed(animate=true){
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
 function goLevel(i){if(!making)closeIO();multi=false;li=i;shownCh=LV[i].ch;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
- const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'})}
+ const b=$('levels').querySelector(`[data-l="${i}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'});toStage(true)}   // after the tile's scroll, which would cancel it
 
 let shownCh=null,showTarget=null,ckOpen=false,wkOpen=false;
 function renderNav(){
@@ -218,7 +219,7 @@ function bounds(){
  const m=md();if(lv().sandbox)return {x0:-1.5,x1:12.5,y0:-2,y1:7};
  const xs=m.nodes.map(n=>n.x),ys=m.nodes.map(n=>n.y);return {x0:Math.min(...xs)-1.2,x1:Math.max(...xs)+1.2,y0:Math.min(...ys)-1.9,y1:Math.max(...ys)+2.2};
 }
-const BAND=()=>innerWidth<=640?44:0;   // phones: the note and colour key stack in a band at the bottom of the drawing
+const BAND=()=>innerWidth<=640?44:land.matches?34:0;   // phones: the note and colour key stack in a band at the bottom of the drawing; on its side, they share one row
 function view(W,H){
  const b=bounds(),h=H-BAND();
  const s=Math.min(W/(b.x1-b.x0),h/(b.y1-b.y0)),ox=(W-(b.x1-b.x0)*s)/2-b.x0*s,oy=(h+(b.y1-b.y0)*s)/2+b.y0*s+14;
@@ -250,8 +251,8 @@ function supportSvg(p,i,x,y){
 let V=null;
 function draw(){
  const W=svg.clientWidth;if(!W)return;
- // phones: fit the drawing's height to the structure, so it isn't pushed below the fold by empty grid
- const bx=bounds(),fit=innerWidth<=640?Math.round(Math.max(260,W*(bx.y1-bx.y0)/(bx.x1-bx.x0)+30+BAND()))+'px':'';   // capped by CSS max-height
+ // upright phones: fit the drawing's height to the structure, so it isn't pushed below the fold by empty grid
+ const bx=bounds(),fit=innerWidth<=640&&!land.matches?Math.round(Math.max(260,W*(bx.y1-bx.y0)/(bx.x1-bx.x0)+30+BAND()))+'px':'';   // capped by CSS max-height
  if(svg.style.height!==fit)svg.style.height=fit;
  const H=svg.clientHeight;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -450,10 +451,11 @@ function renderPop(){
    h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details>`}
   if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
  }
- if(h)h=`<div class="sres"><span class="dot" style="background:${$('hDot').style.background}"></span><b style="color:${$('status').style.color}">${esc($('status').textContent)}</b><span class="pc">Cost ${$('cost').textContent}${L.sandbox?'':` · <span role="img" aria-label="${$('stars').getAttribute('aria-label')}">${$('stars').innerHTML}</span>`}</span></div>`+h;   // copied from the results bar, which the sheet covers below 900 px
+ if(h)h=`<div class="sres"><span class="dot" style="background:${$('hDot').style.background}"></span><b style="color:${$('status').style.color}">${esc($('status').textContent)}</b><span class="pc">Cost ${$('cost').textContent}${L.sandbox?'':` · <span role="img" aria-label="${$('stars').getAttribute('aria-label')}">${$('stars').innerHTML}</span>`}</span></div>`+h;   // copied from the results bar, which the sheet covers below 900 px and on a phone on its side
  pop.innerHTML=h;pop.classList.toggle('on',!!h);renderProbe();
  const sheet=!!h&&getComputedStyle(pop).position==='fixed';document.body.classList.toggle('sheet',sheet);
- if(sheet){const r=svg.getBoundingClientRect(),room=innerHeight*0.4;if(r.top<0||r.top>room)scrollBy({top:r.top-8,behavior:reduce.matches?'auto':'smooth'})}
+ if(sheet&&land.matches)toStage(true);
+ else if(sheet){const r=svg.getBoundingClientRect(),room=innerHeight*0.4;if(r.top<0||r.top>room)scrollBy({top:r.top-8,behavior:reduce.matches?'auto':'smooth'})}
 }
 
 // events
@@ -507,7 +509,7 @@ function setMode(m){mode=m;store.set('mode',m);document.body.dataset.mode=m;
  $('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
  if(!eng()){vw.dia='';vw.rxn=false;ci=null;$('vRxn').setAttribute('aria-pressed',false);$('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',false))}
  changed(false)}
-$('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
+$('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode){setMode(b.dataset.mode);toStage(true)}});
 pop.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const m=md();
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
@@ -661,4 +663,5 @@ const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(svg);   
 wasPass=grade(analyse(md()),lv()).pass;
 board.init({toast,recheck:()=>changed(false)});board.show(lv());
 document.body.dataset.mode=mode;$('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-renderTools();changed();openHash();
+renderTools();changed();openHash();toStage();
+land.addEventListener('change',e=>{if(e.matches)requestAnimationFrame(()=>toStage())});
