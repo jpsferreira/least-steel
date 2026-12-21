@@ -271,7 +271,7 @@
       {
         "name": "toast",
         "value": "250ms opacity and 8px lift",
-        "purpose": "Toast in and out."
+        "purpose": "Toast in and out. Notices only; the pass itself is the solve moment."
       },
       {
         "name": "meter",
@@ -289,9 +289,24 @@
         "purpose": "Edge fade on scrolling tool rows. Scroll-linked, so it stays under reduced motion."
       },
       {
+        "name": "solve-wipe",
+        "value": "340ms clip-path inset(0 100% 0 0) to inset(0); cubic-bezier(.2,.65,.45,.9)",
+        "purpose": "Teal inks the Next puzzle box from the left when a design first passes. The curve still moves at the end, so no ink hangs at the edge."
+      },
+      {
+        "name": "solve-stamp",
+        "value": "360ms scale 1.7 to 1 and opacity; cubic-bezier(.16,1,.3,1); delays 150, 240, 330ms",
+        "purpose": "Stars just earned: the ink is stamped onto the printed outline."
+      },
+      {
+        "name": "new-best",
+        "value": "250ms opacity",
+        "purpose": "The cost box's New best label, once when it appears."
+      },
+      {
         "name": "reduced-motion",
         "value": "prefers-reduced-motion: reduce",
-        "purpose": "All animations and transitions off except edge-fade."
+        "purpose": "All animations and transitions off, except edge-fade and the solve moment's wipe and stamp, which become a 200ms opacity fade."
       }
     ],
     "breakpoints": [
@@ -325,11 +340,12 @@
       "weights": [
         400,
         500,
+        600,
         700,
         800,
         900
       ],
-      "source": "Google Fonts; self-host before publishing"
+      "source": "Self-hosted in fonts/ (variable WOFF2, latin and latin-ext, OFL); embedded as data URLs in play.html"
     }
   },
   "components": [
@@ -458,7 +474,7 @@
       "**Do** set figures at 800–900 with tabular numerals, so values change in place.",
       "**Do** keep touch targets at 44 px on coarse pointers.",
       "**Do** check contrast in both the light page and the night edition.",
-      "**Do** turn off animations and transitions under reduced motion, except the scroll-linked edge fade on tool rows, which tracks scrolling rather than time."
+      "**Do** turn off animations and transitions under reduced motion, with two exceptions. The scroll-linked edge fade on tool rows stays, since it tracks scrolling rather than time. The solve moment's two news layers (`#hNext.solved.win::before`, `#stars .st.stamp .f`) become a 200 ms opacity fade, with no transform or clip-path."
     ],
     "donts": [
       "**Don't** add a standing side column of cards; the deck docks beside the drawing only while an edit is open.",

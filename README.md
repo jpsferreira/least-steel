@@ -16,6 +16,7 @@ src/app.js            game interface
 src/board.js          scoreboard client
 src/config.js         scoreboard address (empty = offline)
 src/best-designs.js   cheapest known design per level (written by npm run tune; shown by Compare)
+fonts/                Libre Franklin (variable WOFF2, OFL licence); play.html embeds it
 worker/               scoreboard Worker, database schema, wrangler.toml
 test/core.test.js     solver and Eurocode 3 checks against hand calculations; every level reachable for 3 stars
 tools/tune.mjs        searches for the cheapest design per level and sets star targets

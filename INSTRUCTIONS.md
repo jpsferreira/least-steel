@@ -23,6 +23,7 @@ Beam lab is a puzzle game about 2D structures. In each level you place supports 
 | `index.html` + `src/` | The online version. Needs a web server (GitHub Pages, or the local server in section 8). |
 | `src/core.js` | Levels, steel sections and the structural solver. Shared by the game and the scoreboard. |
 | `src/config.js` | Where you put the scoreboard address once it exists. |
+| `fonts/` | The Libre Franklin font and its licence (SIL Open Font License). The game serves it itself, so no visitor data goes to a font service. |
 | `worker/` | The scoreboard server (Cloudflare Worker) and its database layout. |
 | `test/` | Automatic checks: solver against textbook formulas, every level solvable for 3 stars. |
 | `.github/workflows/` | Automation: tests, publishing to GitHub Pages, deploying the scoreboard. This folder is hidden on Mac and Linux. |
@@ -33,7 +34,7 @@ Beam lab is a puzzle game about 2D structures. In each level you place supports 
 
 ## 2. Play it now
 
-Double-click **`play.html`**. It opens in your browser and works without internet, except for the font, which falls back to your system font.
+Double-click **`play.html`**. It opens in your browser and works without internet.
 
 Don't double-click `index.html`: browsers block its scripts when opened from a file, so you'd see an empty page. `index.html` is for the online version.
 
@@ -109,12 +110,13 @@ The toggle at the top right switches between two views of the same game. Both ap
 - The bent shape is exaggerated so you can see it. The note at the bottom left gives the factor. While a force diagram is on, members are drawn straight so the diagram stays readable.
 - **Colour** shows how hard each member works: pale grey is lightly used, and it darkens to full black as the member works harder; red means it is overloaded (over 100% in a check). In dark mode the scale runs from dim grey to white.
 - **Thickness** shows section size.
+- On drawings with up to six members, each member is labelled with its section, unless a force diagram is on. On a phone the labels step aside while a member or node is selected; the edit box shows the section.
 - A **ring** marks the largest deflection (δ); it turns red when the deflection is past the limit. The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Casual view shows it only once a member is near its limit; Engineer view always shows it, with the utilisation, for example "Buckling 96%".
 - In Engineer view, tap a member and open **Checks** to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, χ<sub>LT</sub>, the buckling length and C<sub>1</sub>. **Show working** sets out each check step by step: formula, numbers and result, with its EN 1993-1-1 clause, followed by the simplifications the game makes.
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **answer boxes** along the bottom show the result, sag or sway (whichever is closer to its limit), strength, cost and stars (the sandbox has no stars). The last box, **Next puzzle**, is always there and turns teal once you pass. **Why?** in the result box opens **What’s happening** above the boxes: it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
+- The **answer boxes** along the bottom show the result, sag or sway (whichever is closer to its limit), strength, cost and stars (the sandbox has no stars). The last box, **Next puzzle**, is always there. The moment you pass, it fills with teal and the stars you earned are stamped in. When a design costs less than your best so far, the cost box reads **New best** until your next change. **Why?** in the result box opens **What’s happening** above the boxes: it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
 - **Levels** at the top right opens the list of puzzles, grouped by chapter, with how many of each chapter you've solved and each puzzle's stars and best cost. Esc closes it.
 - Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 

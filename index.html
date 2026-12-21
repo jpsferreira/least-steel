@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beam lab</title>
 <meta name="description" content="An academic puzzle game about 2D structures: place supports and choose steel sections so beams, frames, trusses and arches carry their loads. A live stiffness-method solver draws deformed shapes, N, V and M diagrams and reactions, and checks Eurocode 3 strength, buckling and deflection across load cases.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 0 34 34'%3E%3Cstyle%3Epath%7Bfill:%23151515%7D@media (prefers-color-scheme:dark)%7Bpath%7Bfill:%23ececec%7D%7D%3C/style%3E%3Cpath d='M2 2h26v5H17.5v20H28v5H2v-5h10.5V7H2Z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/libre-franklin-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Libre Franklin, variable 400–900, self-hosted so no visitor data goes to a font service; OFL licence in fonts/ */
+@font-face{font-family:"Libre Franklin";font-weight:400 900;font-display:swap;src:url(fonts/libre-franklin-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Libre Franklin";font-weight:400 900;font-display:swap;src:url(fonts/libre-franklin-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* A puzzle book: white page, ink, one teal spot for what you touch and what you solved, red only for failure. Dark is the night edition. */
 :root{color-scheme:light dark;
  --bg:light-dark(#fff,#121212);--paper:var(--bg);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);
@@ -30,7 +33,9 @@ button:hover{background:var(--soft)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 /* the scroll-linked edge fade on the tool rows is not motion, so it stays */
-@media (prefers-reduced-motion:reduce){:not(.tbar,.bar,#cases,#tools),*::before,*::after{animation:none!important}*,*::before,*::after{transition:none!important}}
+@media (prefers-reduced-motion:reduce){:not(.tbar,.bar,#cases,#tools),*::before,*::after{animation:none!important}*,*::before,*::after{transition:none!important}
+ /* the solve moment keeps its news as a short fade */
+ #hNext.solved.win::before,#stars .st.stamp .f{animation:fade .2s ease-out both!important}}
 
 /* the screen: heading, drawing, the deck that rises from the tray, the tray */
 .app{height:100vh;height:100svh;display:grid;grid-template:"head" auto "stage" minmax(0,1fr) "deck" auto "tray" auto/minmax(0,1fr)}
@@ -121,7 +126,7 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #pop:empty,#res[hidden]{display:none}
 .hd{display:flex;align-items:start;gap:10px;margin-bottom:10px}
 .hd div{flex:1;font-size:14px;line-height:1.35}
-.hd b,.hd h2{display:block;font-size:16px;font-weight:900}
+.hd h2{display:block;font-size:16px;font-weight:900}
 .hd span{color:var(--mut)}
 .x{min-height:38px;width:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
 /* options line up in one row, like a tray of parts */
@@ -154,8 +159,8 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .wk{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px;font-size:12.5px;line-height:1.45}
 .ckd .wk>summary::before{transform:rotate(-45deg)}.ckd .wk[open]>summary::before{transform:rotate(45deg)}
 .wk .wh{color:var(--mut);margin:4px 0}
-.ws h4,.wsn{font-weight:700;font-size:13px;margin:10px 0 2px;display:flex;justify-content:space-between;gap:8px}
-.ws h4 span{color:var(--mut);font-weight:400}
+.ws h3,.wsn{font-weight:700;font-size:13px;margin:10px 0 2px;display:flex;justify-content:space-between;gap:8px}
+.ws h3 span{color:var(--mut);font-weight:400}
 .ws p{margin:1px 0}
 .wk ul{margin:2px 0 4px;padding-left:18px;color:var(--mut)}
 .ck{display:grid;grid-template-columns:7.5em minmax(40px,1fr) 3.4em;align-items:center;gap:2px 8px}
@@ -192,12 +197,22 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .meter .fl{height:100%;transition:width .35s cubic-bezier(.2,.8,.2,1)}
 .meter .lim{position:absolute;bottom:0;width:2px;height:9px;background:var(--ink)}
 #stars{display:flex;gap:4px;color:var(--ink)}
-.st{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.st.on{fill:currentColor}
+.st{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.st .f{fill:currentColor}
 #hNext{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;border:2px solid var(--ink);border-radius:0;background:var(--ink);color:var(--bg);padding:5px 16px;min-height:60px}
 #hNext small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
 #hNext b{font-size:clamp(14px,1.25vw,17px);font-weight:800;line-height:1.15}
 #hNext:hover{opacity:.9}
 #hNext.solved{background:var(--spot);border-color:var(--spot);color:var(--on-spot)}
+/* the solve moment: teal inks the Next box from the left, stars just earned are stamped on, and the cost box names a new best */
+#hNext{position:relative;isolation:isolate}
+#hNext.solved.win{background:var(--ink);border-color:var(--ink)}
+/* the curve still moves at the end, so the last of the ink doesn't hang at the edge */
+#hNext.solved.win::before{content:"";position:absolute;inset:-2px;z-index:-1;background:var(--spot);animation:wipe .34s cubic-bezier(.2,.65,.45,.9) both}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+#stars .st.stamp .f{transform-box:fill-box;transform-origin:center;animation:stamp .36s cubic-bezier(.16,1,.3,1) both}
+@keyframes stamp{from{opacity:0;transform:scale(1.7)}}
+#costL.nb{color:var(--spot)}#costL.fresh{animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0}}
 #hNext[hidden]{display:none}
 #hud:has(#hNext[hidden]){grid-template-areas:"res def str cost star star"}
 #hud.sbx:has(#hNext[hidden]){grid-template-areas:"res def str cost cost cost"}
@@ -403,7 +418,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg>
 <div id="band"><div id="note"></div>
 <div id="key"><div class="r"><span id="keyU">Strength used</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div></div>
-<div id="toast" role="status"></div></div>
+<div id="toast" role="status"></div><p id="sr" class="vh" role="status"></p></div>
 </section>
 
 <div id="deck" hidden>
@@ -423,7 +438,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <div class="hs"><span class="lab">Result</span><span class="val"><span class="dot" id="hDot"></span><span id="status"></span></span><button id="whyB" aria-expanded="false" aria-controls="deck">Why?</button></div>
 <div class="meter" id="mDef"></div>
 <div class="meter" id="mStr"></div>
-<div class="hc"><span class="lab">Cost</span><span id="cost">0</span></div>
+<div class="hc"><span class="lab" id="costL">Cost</span><span id="cost">0</span></div>
 <div class="hst"><span class="lab">Stars</span><span id="stars"></span></div>
 <button id="hNext"></button>
 </div>

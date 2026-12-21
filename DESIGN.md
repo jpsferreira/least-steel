@@ -173,7 +173,7 @@ The page is white, the ink near-black, and one teal spot marks what you touch an
 A monochrome ink page with a single teal spot and a red reserved for failure. Every token is a `light-dark()` pair in `:root`; the frontmatter holds the light value, and the night value follows in parentheses.
 
 ### Primary
-- **Puzzle Teal** (`--spot`, #08788a; night #3cc3d6): the selected node or member, the hover and focus marks on the drawing, the focus ring, the puzzle number "No. n", the picked section option, links such as The idea, and the Next puzzle box once the level is solved. Text on it uses **On Spot** (`--on-spot`, #ffffff; night #06191c).
+- **Puzzle Teal** (`--spot`, #08788a; night #3cc3d6): the selected node or member, the hover and focus marks on the drawing, the focus ring, the puzzle number "No. n", the picked section option, links such as The idea, the Next puzzle box once the level is solved, and the cost box's New best label. Text on it uses **On Spot** (`--on-spot`, #ffffff; night #06191c).
 - **Teal Tint** (`--tint`, #e2f2f4; night #0f3238): quiet spot backgrounds, such as the current level tile, menu row hover, the compare note, the scoreboard's own row and text selection.
 
 ### Tertiary
@@ -199,7 +199,7 @@ A monochrome ink page with a single teal spot and a red reserved for failure. Ev
 
 ## Typography
 
-**Font:** Libre Franklin (400, 500, 700, 800, 900), falling back to `system-ui, sans-serif`. It is loaded from Google Fonts for now and will be self-hosted before publishing. One family carries everything: the black weights read as puzzle-book numbers and titles, and the regular weight stays plain for the brief. `font-variant-numeric: tabular-nums` is set on the body, so values change in place without shifting.
+**Font:** Libre Franklin, variable from 400 to 900 (the page uses 400, 500, 600, 700, 800 and 900), falling back to `system-ui, sans-serif`. It is self-hosted in `fonts/`, one WOFF2 file each for the latin and latin-ext subsets, with its OFL licence; `play.html` carries both as data URLs, so the offline copy keeps the face and no visitor data goes to a font service. One family carries everything: the black weights read as puzzle-book numbers and titles, and the regular weight stays plain for the brief. `font-variant-numeric: tabular-nums` is set on the body, so values change in place without shifting.
 
 ### Hierarchy
 - **Title** (900, clamp(26px, 3vw, 38px), line-height 1.05, -0.03em): the level title with its teal "No. n". Balanced wrapping.
@@ -227,8 +227,8 @@ The screen is a single-column grid with four rows: heading, drawing, deck and tr
 - **Levels** opens as a contents dialog (full screen on phones). **More** is a popover menu anchored top right.
 
 Breakpoints, by situation:
-- **Phone upright** (≤640 px wide): the tray takes two rows, Result beside Next above the four numbers. Tool rows scroll sideways with an edge fade. While editing, the heading folds to its top row.
-- **Phone on its side** (landscape, ≤500 px tall): title, tools and controls share one bar; the tray is one slim row; the deck docks beside the drawing.
+- **Phone upright** (≤640 px wide): the tray takes two rows, Result beside Next above the four numbers. Tool rows scroll sideways with an edge fade. While editing, the heading folds to its top row and the section labels on the drawing give way, since the deck names the section.
+- **Phone on its side** (landscape, ≤500 px tall): title, tools and controls share one bar; the tray is one slim row; the deck docks beside the drawing, and while editing the section labels on the drawing give way.
 - **Wide and short** (≥1000 px wide, ≤780 px tall): the deck docks beside the drawing while a member or node is being edited, and closes with the edit.
 - **Wide and tall** (≥1000 × ≥781): in Engineer view the readout sits beside the section options, so the deck stays low.
 
@@ -260,7 +260,12 @@ Two shapes carry the world. Answer boxes are square with a 2 px ink border, like
 
 **Answer boxes.** Square, 2 px ink border, at least 60 px tall (48 px on phones, 40 px sideways). The label sits above the box at 12.5px/800. Meters carry a 4 px bar along the box foot, filled with the strength ramp, and a 2 × 9 px ink tick at the limit. When the design holds, the Result value turns teal.
 
-**Next puzzle box.** The sixth box, filled ink with paper text. When the level is solved it fills teal.
+**Next puzzle box.** The sixth box, filled ink with paper text. When the level is solved it fills teal. This is the solve moment, in place of a toast:
+- The change that makes a design pass inks the teal in from the left over 340 ms, `cubic-bezier(.2,.65,.45,.9)`. The curve still moves at the end, so no ink hangs at the edge.
+- Stars just earned are stamped onto their printed outlines: the ink alone scales down from 1.7 and fades in over 360 ms with `cubic-bezier(.16,1,.3,1)`, starting at 150 ms, 90 ms apart.
+- A passing design that costs less than the best so far relabels the cost box **New best** in teal until the next change; the label fades in over 250 ms.
+- Each effect plays once; showing the box again doesn't replay it. Losing a pass isn't animated.
+- The pass news ("It holds", "3 stars: a new best on …") goes to a screen-reader status, not to the screen.
 
 **Deck.** Paper with a 2 px ink rule on the edge it rises from. It enters in 160 ms with `cubic-bezier(.2,.8,.2,1)`. The heading has a 16px/900 title, a muted caption and a 38 px round close button. Section options line up in one row like a tray of parts (12px corners, 64 px tall); the picked option fills teal, and a small SVG check marks options that pass.
 
@@ -268,7 +273,7 @@ Two shapes carry the world. Answer boxes are square with a 2 px ink border, like
 
 **More menu.** A popover with 16px corners and a 2 px ink border. Rows are 44 px tall, split by hairlines, and fill Teal Tint on hover and focus.
 
-**Toast.** An ink pill in the bottom band. It fades and lifts 8 px over 250 ms.
+**Toast.** An ink pill in the bottom band. It fades and lifts 8 px over 250 ms. It carries notices, such as a shared design opened or Compare unlocked, never the pass itself.
 
 ## Do's and Don'ts
 
@@ -280,7 +285,7 @@ Two shapes carry the world. Answer boxes are square with a 2 px ink border, like
 - **Do** set figures at 800–900 with tabular numerals, so values change in place.
 - **Do** keep touch targets at 44 px on coarse pointers.
 - **Do** check contrast in both the light page and the night edition.
-- **Do** turn off animations and transitions under reduced motion, except the scroll-linked edge fade on tool rows, which tracks scrolling rather than time.
+- **Do** turn off animations and transitions under reduced motion, with two exceptions. The scroll-linked edge fade on tool rows stays, since it tracks scrolling rather than time. The solve moment's two news layers (`#hNext.solved.win::before`, `#stars .st.stamp .f`) become a 200 ms opacity fade, with no transform or clip-path.
 
 ### Don't:
 - **Don't** add a standing side column of cards; the deck docks beside the drawing only while an edit is open.

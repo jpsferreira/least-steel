@@ -54,7 +54,7 @@ The structure is analysed the way an engineer would analyse it, and checked agai
   - English only. MIT licence.
 - **Open decisions:**
   - **Final name.** "Beam lab" is a working title; the final name is under discussion.
-  - **Publishing.** It comes after naming, with the fonts self-hosted first (GDPR).
+  - **Publishing.** It comes after naming. The fonts are already self-hosted (GDPR).
   - **Scoreboard.** It comes after publishing.
 
 ## Brand Commitments

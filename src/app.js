@@ -8,7 +8,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}ca
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
 const bestCost=Object.fromEntries(Object.entries(store.get('cost')||{}).filter(([k])=>LV.some(l=>l.id===k)));
 let li=0;
-let models=LV.map(build),hist=LV.map(()=>[]),fut=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,coach=null,lastPts={};
+let models=LV.map(build),hist=LV.map(()=>[]),fut=LV.map(()=>[]),sel=null,tool='select',pend=null,res=null,env=null,ci=null,amp=1,anim=0,wasPass=false,wasSt=0,coach=null,lastPts={};
 const vw={def:true,dia:'',rxn:false,cmp:false};
 // casual and engineer: same rules, different view (CSS hides .eng in casual and .cas in engineer)
 let mode=store.get('mode')==='eng'?'eng':'casual';const eng=()=>mode==='eng';
@@ -36,32 +36,42 @@ const sb=store.get('sandbox');if(sb&&SBX>=0)try{models[SBX]=cleanModel(sb)}catch
 const md=()=>models[li],lv=()=>LV[li];
 const DIMS=SECS.map(S=>[S.h,S.b]);
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+// an upright phone, where the edit box takes the lower part of the screen
+const phone=matchMedia('(max-width:640px)');
 
 function push(i=li){hist[i].push(JSON.stringify(models[i]));if(hist[i].length>80)hist[i].shift();fut[i]=[]}
 function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
 function changed(animate=true){
  if(!eng())ci=null;   // casual has no case row: a case picked by Show me lasts until the next edit
  env=analyse(md());res=env.cases[caseIdx()];
- const g=grade(env,lv());
- const id=lv().id;if(g.pass&&!lv().sandbox&&!(bestCost[id]<=env.cost)){bestCost[id]=env.cost;store.set('cost',bestCost)}
- if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);toast(`${g.st} ${g.st>1?'stars':'star'}: a new best on ${lv().name}`);if(g.st===3&&refOf(lv())&&!lv().tut)setTimeout(()=>toast(`Compare unlocked on ${LV.find(l=>l.id===id).name}`),2100)}
- else if(g.pass&&!wasPass&&!lv().sandbox)toast('It holds');
- wasPass=g.pass;
- if(lv().sandbox)store.set('sandbox',md());
- renderNav();renderPanel(g);renderHud(g);renderCoach(g);renderTools();renderCmp();board.changed(lv(),g,md(),env);renderCases();
+ const g=grade(env,lv()),L=lv(),id=L.id;
+ // nb: this change set the level's best cost; the cost box says so until the next change
+ const nb=g.pass&&!L.sandbox&&!(bestCost[id]<=env.cost);if(nb){bestCost[id]=env.cost;store.set('cost',bestCost)}
+ if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);say(`${g.st} ${g.st>1?'stars':'star'}: a new best on ${L.name}`);if(g.st===3&&refOf(L)&&!L.tut)setTimeout(()=>toast(`Compare unlocked on ${L.name}`),2100)}
+ else if(g.pass&&!wasPass&&!L.sandbox)say('It holds');
+ if(L.sandbox)store.set('sandbox',md());
+ renderNav();renderPanel(g);renderHud(g,nb);renderCoach(g);renderTools();renderCmp();board.changed(lv(),g,md(),env);renderCases();
  if(animate&&!reduce.matches){
   const t0=performance.now();cancelAnimationFrame(anim);
   const step=now=>{const t=Math.min(1,(now-t0)/650);amp=t>=1?1:1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);draw();if(t<1)anim=requestAnimationFrame(step)};
   amp=0;anim=requestAnimationFrame(step);
  }else{amp=1;draw()}
  renderPop();
+ // the solve moment, in place of a toast: a new pass inks the Next box, and stars just earned are stamped in
+ if(!L.sandbox){if(g.pass&&!wasPass)replay($('hNext'),'win');[...$('stars').children].slice(wasSt,g.st).forEach((e,k)=>{e.querySelector('.f').style.animationDelay=`${150+90*k}ms`;e.classList.add('stamp')})}
+ wasPass=g.pass;wasSt=g.st;
 }
+// for screen readers, news the screen shows another way; emptied first so the same news is read again
+function say(s){const e=$('sr');e.textContent='';setTimeout(()=>e.textContent=s,100)}
+// re-adding the class restarts its animation; the class goes when the animation ends or is cut short, so showing the element again doesn't replay it
+function replay(e,c){e.classList.remove(c);void e.offsetWidth;e.classList.add(c);const done=()=>e.classList.remove(c);e.addEventListener('animationend',done,{once:true});e.addEventListener('animationcancel',done,{once:true})}
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
-function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';wasPass=grade(analyse(md()),lv()).pass;renderTools();board.show(lv());changed();
+function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';({pass:wasPass,st:wasSt}=grade(analyse(md()),lv()));renderTools();board.show(lv());changed();
  if($('lvDlg').open)$('lvDlg').close()}
 
 let showTarget=null,ckOpen=false,wkOpen=false,whyOpen=false;
-const STAR=on=>`<svg class="st${on?' on':''}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg>`;
+// an earned star is its printed outline with ink on top, so the ink alone can be stamped on
+const STAR=on=>{const d='M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z';return `<svg class="st${on?' on':''}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d}"/>${on?`<path class="f" d="${d}"/>`:''}</svg>`};
 const ARROW='<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const XB='<button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
 // puzzles are numbered in play order; the sandbox has no number
@@ -128,7 +138,7 @@ function verdict(){
    s:()=>e?`It also sways ${sw.d.toFixed(1)} mm${inC(r.scase)}.`:'It also sways too much.'};
   return [{u:'Overloaded',d:'Sags too much',s:'Sways too much'}[f[0].k],[lead[f[0].k](),...f.slice(1).map(x=>also[x.k]())].join(' '),'var(--bad)'];
  }
- const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds with about the least steel anyone has found.':'It holds. Trim steel where members are pale (lightly used) for more stars.','var(--spot)'];
+ const st=grade(r,L).st;return [L.sandbox?'Holds':'Passes',L.sandbox?'Within the limits.':st>=3?'It holds for about the cost of the cheapest design we know of.':'It holds. Trim steel where members are pale (lightly used) for more stars.','var(--spot)'];
 }
 function renderPanel(g){
  const L=lv(),r=env,[st,why,col]=verdict();
@@ -156,7 +166,7 @@ function renderPanel(g){
   $('starnote').textContent=g.pass?(g.st<3?`Bring the cost to ${L.stars[g.st===2?0:1]} or less for the next star.${cmp?' Three stars unlock Compare.':''}`:`Three stars: as efficient as it gets.${cmp?' Compare shows the cheapest known design.':''}`):`Pass for one star. Cost ${L.stars[1]} or less for two, ${L.stars[0]} or less for three.`;
  }
 }
-function renderHud(g){const n=LV[li+1],b=$('hNext');b.hidden=!n;b.classList.toggle('solved',g.pass);if(n)b.innerHTML=`<small>Next puzzle${ARROW}</small><b>${n.sandbox?'':puzzleNo(li+1)+' '}${esc(n.name)}</b>`}
+function renderHud(g,nb){const cl=$('costL'),was=cl.classList.contains('nb');cl.textContent=nb?'New best':'Cost';cl.classList.toggle('nb',nb);if(nb&&!was&&!reduce.matches)replay(cl,'fresh');const n=LV[li+1],b=$('hNext');b.hidden=!n;b.classList.toggle('solved',g.pass);if(n)b.innerHTML=`<small>Next puzzle${ARROW}</small><b>${n.sandbox?'':puzzleNo(li+1)+' '}${esc(n.name)}</b>`}
 function renderTools(){
  const sbx=lv().sandbox;
  $('tools').innerHTML=sbx?`<span class="dseg" role="group" aria-label="Tool"><span class="dl">Tool</span>${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span> <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
@@ -339,7 +349,8 @@ function draw(){
   if(el)o+=`<polyline class="hit" data-m="${i}" points="${el.pts.map((p,j)=>epos(el,j).map(q=>q.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`});
  // sandbox: members marked optional for players get a dashed stripe
  if(L.sandbox)m.members.forEach((b,i)=>{if(!b.opt||b.sec<0)return;const P=lastPts[i]||[[v.X(m.nodes[b.a].x),v.Y(m.nodes[b.a].y)],[v.X(m.nodes[b.b].x),v.Y(m.nodes[b.b].y)]];o+=`<polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-dasharray="6 6" pointer-events="none"/>`});
- if(m.members.length<=6&&!vw.dia){const bc=bounds(),cx=v.X((bc.x0+bc.x1)/2);
+ // on a phone the drawing is small while editing and the edit box names the section, so section labels give way
+ if(m.members.length<=6&&!vw.dia&&!(sel&&(phone.matches||land.matches))){const bc=bounds(),cx=v.X((bc.x0+bc.x1)/2);
   // each section label takes the first spot clear of the δ label (shown once the shape settles) and of labels already placed; boxes are estimated from text length
   const dq=ok&&amp>.98&&r.dloc?epos(r.dloc.el,r.dloc.j):null,placed=dq?[[dq[0]+8,dq[1]+7,dq[0]+13+`δ ${r.dmax.toFixed(1)} mm`.length*CW,dq[1]+25]]:[];
   // the governing check's label is drawn with the δ marker; its box comes first too
@@ -409,7 +420,7 @@ function draw(){
 // engineer view: each check as formula → numbers → result, with its EN 1993-1-1 clause
 function workHtml(el){
  const w=working(el),S=el.S,b=w.b,f=(v,d=1)=>(+v).toFixed(d),A=x=>f(Math.abs(x)),ol='<span class="ol">λ</span>',fy=`f<sub>y</sub>`;
- const sec=(t,cl,ls)=>`<div class="ws"><h4>${t}<span>${cl}</span></h4>${ls.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}</div>`;
+ const sec=(t,cl,ls)=>`<div class="ws"><h3>${t}<span>${cl}</span></h3>${ls.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}</div>`;
  let h=`<p class="wh">${S.n}, S235: ${fy} = ${w.fy} MPa, γ<sub>M0</sub> = ${GM0.toFixed(1)}, γ<sub>M1</sub> = ${GM1.toFixed(1)}. Forces at ULS (1.35 × self-weight + 1.5 × other loads), from a second-order analysis.</p>`;
  h+=sec('Bending + axial','6.2.1(7)',[`At x = ${f(w.cs.x,2)} m: N = ${A(w.cs.N)} kN, M = ${A(w.cs.M)} kNm`,
   `N<sub>pl</sub> = A ${fy}/γ<sub>M0</sub> = ${f(S.A*1e4)} cm² × ${w.fy} MPa = ${f(w.cs.Npl,0)} kN`,
@@ -431,7 +442,7 @@ function workHtml(el){
     `M<sub>b,Rd</sub> = χ<sub>LT</sub> W<sub>el,y</sub> ${fy}/γ<sub>M1</sub> = ${f(t.chi,3)} × ${f(w.cs.Mel)} = ${f(b.Mb)} kNm`])}
   h+=sec('Buckling interaction','6.3.3, k = 1',[`N<sub>c</sub>/N<sub>b,Rd</sub> + M<sub>max</sub>/M<sub>b,Rd</sub> = ${f(b.Nc)}/${f(b.Nb,0)} + ${f(b.Mm)}/${f(b.Mb)} = <b>${f(b.u,3)}</b>`]);
  }
- h+=`<h4 class="wsn">Simplifications</h4><ul>${w.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
+ h+=`<h3 class="wsn">Simplifications</h3><ul>${w.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
  return `<details class="wk"${wkOpen?' open':''}><summary>Show working</summary>${h}</details>`;
 }
 function renderPop(){
@@ -439,7 +450,7 @@ function renderPop(){
  const ids=selIds();
  if(sel&&sel.many&&sel.t==='n'){
   const ns=ids.map(i=>m.nodes[i]).filter(Boolean),cn=ns.filter(p=>p.can),same=s=>cn.length&&cn.every(p=>p.sup===s);
-  h=`<div class="hd"><div><b>${ns.length} nodes selected</b><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div>${XB}</div>`;
+  h=`<div class="hd"><div><h2>${ns.length} nodes selected</h2><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div>${XB}</div>`;
   if(cn.length)h+=`<div class="opts">${SUPS.filter(s=>cn.every(p=>supsAt(p).includes(s))).map(s=>`<button data-sup="${s}" aria-pressed="${same(s)}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]*cn.length:'free'}</small></button>`).join('')}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${ns.every(p=>p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   h+=`<p class="ky"><span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove nodes.<span class="kb"> Keys 1–4.</span></p>`;
@@ -447,13 +458,13 @@ function renderPop(){
   const bs=ids.map(i=>m.members[i]).filter(Boolean),len=b=>Math.hypot(m.nodes[b.b].x-m.nodes[b.a].x,m.nodes[b.b].y-m.nodes[b.a].y),Lt=bs.reduce((t,b)=>t+len(b),0),allOpt=bs.every(b=>b.opt);
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=bs.map(b=>b.sec);for(let i=allOpt?-1:0;i<SECS.length;i++){bs.forEach(b=>b.sec=i);if(grade(analyse(m),L).pass)fits.add(i)}bs.forEach((b,k)=>b.sec=o[k])}
   const cur=bs.every(b=>b.sec===bs[0].sec)?bs[0].sec:null;
-  h=`<div class="hd"><div><b>${bs.length} members selected</b><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div>${XB}</div>`;
+  h=`<div class="hd"><div><h2>${bs.length} members selected</h2><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div>${XB}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${allOpt}">Optional for players</button></div>`;
   h+=`<div class="opts">`+(allOpt?`<button data-sec="-1" aria-pressed="${cur===-1}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`:'')+SECS.map((x,i)=>`<button data-sec="${i}" aria-pressed="${cur===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${x.n}<small>${Math.round(x.m*Lt)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'A check mark means the structure passes if all of them get that section. ':''}<span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove members.<span class="kb"> Arrow keys step each one lighter or heavier.</span></p>`;
  }else if(sel&&sel.t==='n'&&m.nodes[sel.i]){
   const p=m.nodes[sel.i];
-  h=`<div class="hd"><div><b>Node at (${p.x}, ${p.y}) m</b><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div>${XB}</div>`;
+  h=`<div class="hd"><div><h2>Node at (${p.x}, ${p.y}) m</h2><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div>${XB}</div>`;
   if(p.can)h+=`<div class="opts">${supsAt(p).map(s=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation.<span class="kb"> Keys 1–4.</span></p>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${!!(p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   if(L.sandbox&&(p.allow??p.sup!=='free'))h+=`<div class="hg" role="group" aria-label="Support types players may use here">${SUPS.slice(1).map(s=>`<button data-only="${s}" aria-pressed="${!p.only||p.only.includes(s)}">${s[0].toUpperCase()+s.slice(1)} allowed</button>`).join('')}</div>`;
@@ -464,7 +475,7 @@ function renderPop(){
   const el=res.els&&res.els.find(x=>x.i===sel.i);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(analyse(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><b>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</b><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div>${XB}</div><div class="cols"><div>`;
+  h=`<div class="hd"><div><h2>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</h2><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div>${XB}</div><div class="cols"><div>`;
   const fp=v=>+v.toFixed(2),endTxt=k=>{const p=m.nodes[k?b.b:b.a];return `(${fp(p.x)}, ${fp(p.y)})`};
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
@@ -700,7 +711,7 @@ async function openHash(){const h=location.hash;if(!h.startsWith('#share='))retu
  history.replaceState(null,'',location.href.split('#')[0])}
 addEventListener('hashchange',openHash);
 const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(svg);   // a frame later: draw() may resize the svg it observes
-wasPass=grade(analyse(md()),lv()).pass;
+({pass:wasPass,st:wasSt}=grade(analyse(md()),lv()));
 board.init({toast,recheck:()=>changed(false)});board.show(lv());
 document.body.dataset.mode=mode;$('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
 renderTools();changed();openHash();

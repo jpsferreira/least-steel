@@ -13,7 +13,7 @@ related_targets: ["src/app.js"]
 - **Job:** read the result while changing the structure; go on to the next puzzle.
 - **Always on screen:** result, sag or sway, strength, cost, stars. On demand: the explanation, cost breakdown, star targets, compare, level actions, the levels list.
 - **Level flow:** one after another; the full list lives behind a Levels button.
-- **Constraints:** no right panel; nothing covers the drawing (it re-fits instead); solver, levels, checks and wording unchanged; `board.*(...)` calls stay single-statement; fonts self-hosted before publishing.
+- **Constraints:** no right panel; nothing covers the drawing (it re-fits instead); solver, levels, checks and wording unchanged; `board.*(...)` calls stay single-statement; fonts self-hosted (done, in `fonts/`).
 
 ## Direction contract
 
