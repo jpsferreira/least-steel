@@ -19,9 +19,9 @@ const coarse=matchMedia('(pointer:coarse)'),land=matchMedia('(orientation:landsc
 const refOf=L=>L.ref||BEST[L.id];
 // selection: sel={t:'n'|'m', i: last picked, p: probe position, many: all picked when more than one}
 let multi=false;
-// one thing picked shows its menu at the tap point; the panel under the drawing opens from More (full), and for several things
+// one thing picked shows its menu at the tap point; the panel under the drawing opens only from More (full)
 let full=false;
-const panel=()=>!!sel&&(full||multi||!!sel.many);
+const panel=()=>!!sel&&full;
 const selIds=()=>sel?(sel.many||[sel.i]):[];
 // what All members and All supports pick: every member, and every node that can take a support (in the sandbox, every node)
 const allIds=t=>t==='m'?md().members.map((_,i)=>i):md().nodes.map((_,i)=>i).filter(i=>lv().sandbox||md().nodes[i].can);
@@ -557,25 +557,33 @@ function renderPop(){
  renderCoach();
 }
 // ---------- the menu at the tap point: a ring of supports round a node, a lighter/heavier bar by a member ----------
+// the picked members' sections one step lighter or heavier, or null when none of them can go further
+function stepped(d){const m=md(),nx=selIds().map(i=>{const b=m.members[i];return b&&Math.max(b.opt?-1:0,Math.min(SECS.length-1,b.sec+d))});return selIds().some((i,k)=>m.members[i]&&nx[k]!==m.members[i].sec)?nx:null}
+function stepSel(d){const nx=stepped(d);if(!nx)return;push();selIds().forEach((i,k)=>{if(md().members[i])md().members[i].sec=nx[k]});changed()}
 const quick=$('quick'),RB=64;   // RB: a ring button's diameter
 const DOTS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 function renderQuick(){
- const m=md(),L=lv(),it=sel&&!panel()&&(sel.t==='n'?m.nodes:m.members)[sel.i];
- quick.hidden=!it;if(!it){quick.innerHTML='';return}
- const n=allIds(sel.t).length;
+ const m=md(),L=lv(),its=sel&&!panel()?selIds().map(i=>(sel.t==='n'?m.nodes:m.members)[i]).filter(Boolean):[],k=its.length,it=its[0];
+ quick.hidden=!k;if(!k){quick.innerHTML='';return}
+ // the message that said to tap has done its job, and would lie over the bar
+ if(multi)$('toast').classList.remove('on');
+ const n=allIds(sel.t).length,every=k<n;
  if(sel.t==='n'){
-  const at=`(${+it.x.toFixed(2)}, ${+it.y.toFixed(2)})`,own=it.can?supsAt(it):[];
-  const bs=['pin','fixed','roller','free'].filter(s=>own.includes(s)).map(s=>`<button data-sup="${s}" aria-pressed="${it.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'0'}</small></button>`);
-  if(L.sandbox)bs.push(`<button data-load><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARR.down}"/></svg>Load</button>`);
-  if(own.length&&n>1)bs.push(`<button data-every aria-label="Select all ${n} nodes">All<small>${n} nodes</small></button>`);
-  if(own.length)bs.push(`<button data-more>${DOTS}More</button>`);
-  quick.className=own.length?'ring':'qb';quick.setAttribute('aria-label',`Support at ${at}`);
-  quick.innerHTML=own.length?bs.join(''):'<span class="qn">No support allowed here</span>';quickKey='';
+  const cn=its.filter(p=>p.can),own=cn.length?SUPS.filter(s=>cn.every(p=>supsAt(p).includes(s))):[];
+  const bs=['pin','fixed','roller','free'].filter(s=>own.includes(s)).map(s=>`<button data-sup="${s}" aria-pressed="${cn.every(p=>p.sup===s)}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]*cn.length:'0'}</small></button>`);
+  quickKey='';quick.setAttribute('aria-label',k>1?`Support for ${k} nodes`:`Support at (${+it.x.toFixed(2)}, ${+it.y.toFixed(2)})`);
+  // while things are added one by one, a ring could catch the next tap, so the same choices stand in a bar
+  if(own.length&&!multi&&(k===1||sel.all)){
+   if(L.sandbox&&k===1)bs.push(`<button data-load><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARR.down}"/></svg>Load</button>`);
+   if(every)bs.push(`<button data-every aria-label="Select all ${n} nodes">All<small>${n} nodes</small></button>`);
+   quick.className='ring';quick.innerHTML=bs.join('')+`<button data-more>${DOTS}More</button>`;return}
+  quick.className='qb';
+  quick.innerHTML=own.length?`<div class="qr qp">${bs.join('')}</div><div class="qr"><span class="qn">${k} node${k>1?'s':''}</span>${every?`<button data-every>All ${n}</button>`:''}<button data-more>${DOTS}More</button></div>`:'<span class="qn">No support allowed here</span>';
  }else{
-  const S=SECS[it.sec],A=m.nodes[it.a],B=m.nodes[it.b],lo=it.opt?-1:0,name=i=>i<0?'None':SECS[i].n;
-  const step=(d,w,g)=>{const to=it.sec+d,off=to<lo||to>=SECS.length;return `<button data-step="${d}" aria-label="${w}${off?'':': '+name(to)}"${off?' disabled':''}>${g}</button>`};
-  quick.className='qb';quick.setAttribute('aria-label',memberLabel(it,sel.i));
-  quick.innerHTML=`<div class="qr">${step(-1,'Lighter','−')}<span class="qs"><b>${name(it.sec)}</b><small>${S?Math.round(S.m*Math.hypot(B.x-A.x,B.y-A.y)):0} kg</small>${!L.sandbox&&grade(env,L).pass?FIT:''}</span>${step(1,'Heavier','+')}</div>${res.els&&res.els.some(e=>e.i===sel.i)?'<div id="probe" class="probe eng"></div>':''}<div class="qr">${n>1?`<button data-every>All ${n} members</button>`:''}<button data-more>${DOTS}More</button></div>`}
+  const same=its.every(b=>b.sec===it.sec),name=i=>i<0?'None':SECS[i].n,kg=its.reduce((t,b)=>{const A=m.nodes[b.a],B=m.nodes[b.b];return t+(b.sec<0?0:SECS[b.sec].m*Math.hypot(B.x-A.x,B.y-A.y))},0);
+  const step=(d,w,g)=>{const off=!stepped(d);return `<button data-step="${d}" aria-label="${w}${off||k>1?'':': '+name(it.sec+d)}"${off?' disabled':''}>${g}</button>`};
+  quick.className='qb';quick.setAttribute('aria-label',k>1?`Section for ${k} members`:memberLabel(it,sel.i));
+  quick.innerHTML=`<div class="qr">${step(-1,'Lighter','−')}<span class="qs"><b>${same?name(it.sec):'Mixed'}</b><small>${k>1?`${k} members, `:''}${Math.round(kg)} kg</small>${!L.sandbox&&grade(env,L).pass?FIT:''}</span>${step(1,'Heavier','+')}</div>${k===1&&res.els&&res.els.some(e=>e.i===sel.i)?'<div id="probe" class="probe eng"></div>':''}<div class="qr">${every?`<button data-every>All ${n} members</button>`:''}<button data-more>${DOTS}More</button></div>`}
 }
 // round the node, or fanned out to the free side where an edge is too near for a full ring
 function placeRing(ax,ay,W,H){
@@ -600,17 +608,18 @@ function placeQuick(){
  const pts=m.nodes.map(q=>[V.X(q.x),V.Y(q.y),3]);
  m.members.forEach((b,i)=>{const A=m.nodes[b.a],B=m.nodes[b.b];for(let k=0;k<=20;k++){const q=lastPts[i]?lastPts[i][k]:[V.X(A.x+(B.x-A.x)*k/20),V.Y(A.y+(B.y-A.y)*k/20)];pts.push([...q,1])}});
  pts.push([ax,ay,1000]);let best=1e9;
- for(const [u,v] of [[ax-w/2,ay+G],[ax-w/2,ay-G-h],[ax+G,ay-h/2],[ax-G-w,ay-h/2]]){const X=cl(u,W-w),Y=cl(v,H-h),s=pts.reduce((s,q)=>s+(q[0]>X-6&&q[0]<X+w+6&&q[1]>Y-6&&q[1]<Y+h+6?q[2]:0),0);if(s<best){best=s;x=X;y=Y}}
+ // where every side hides a node, it may hang a little over the results instead
+ for(const over of [0,48])if(best>2)for(const [u,v] of [[ax-w/2,ay+G],[ax-w/2,ay-G-h],[ax+G,ay-h/2],[ax-G-w,ay-h/2]]){const X=cl(u,W-w),Y=cl(v,H-h+over),s=pts.reduce((s,q)=>s+(q[0]>X-6&&q[0]<X+w+6&&q[1]>Y-6&&q[1]<Y+h+6?q[2]:0),0);if(s<best){best=s;x=X;y=Y}}
  quick.style.left=x+'px';quick.style.top=y+'px';
 }
 quick.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||!sel)return;const m=md();
- if(b.dataset.sup){push();m.nodes[sel.i].sup=b.dataset.sup;sel=null;changed();backToItem();return}
- if(b.dataset.step){push();m.members[sel.i].sec+=+b.dataset.step;changed();
+ if(b.dataset.sup){push();selIds().forEach(i=>{const p=m.nodes[i];if(p&&p.can)p.sup=b.dataset.sup});sel=null;changed();backToItem();return}
+ if(b.dataset.step){stepSel(+b.dataset.step);
   // at the end of the range the button switches off, so the focus moves to the other one
   const f=quick.querySelector(`[data-step="${b.dataset.step}"]:not(:disabled)`)||quick.querySelector('[data-step]:not(:disabled)');if(f)f.focus({preventScroll:true});return}
- if(b.dataset.every!==undefined){const ids=allIds(sel.t);sel={t:sel.t,i:sel.i,p:null,many:ids}}else full=true;
- renderPop();draw();
+ if(b.dataset.every!==undefined){sel={t:sel.t,i:sel.i,p:null,many:allIds(sel.t),all:1};renderPop();draw();const f=quick.querySelector('[aria-pressed=true],[data-step]:not(:disabled)')||quick.querySelector('button');if(f)f.focus({preventScroll:true});return}
+ full=true;renderPop();draw();
  const f=b.dataset.load!==undefined?pop.querySelector('.ld [data-dir]'):pop.querySelector('.opts [aria-pressed=true]')||pop.querySelector('.opts button,button');
  if(f){f.focus({preventScroll:true});f.scrollIntoView({block:b.dataset.load!==undefined?'center':'nearest'})}
 });
@@ -751,9 +760,9 @@ more.addEventListener('click',ev=>{const b=ev.target.closest('.grp button');if(b
 $('whyB').addEventListener('click',()=>{whyOpen=!whyOpen;if(whyOpen){sel=null;pend=null}renderPop();draw()});
 $('resX').addEventListener('click',()=>{whyOpen=false;renderDeck();$('whyB').focus()});
 $('selP').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if($('selP').matches(':popover-open'))$('selP').hidePopover();if(!b.dataset.all)return;
- const t=b.dataset.all,ids=allIds(t);sel={t,i:ids[ids.length-1],p:null,many:ids};pend=null;renderPop();draw()});
+ const t=b.dataset.all,ids=allIds(t);sel={t,i:ids[ids.length-1],p:null,many:ids,all:1};pend=null;renderPop();draw()});
 $('selB').addEventListener('click',()=>{const r=$('selB').getBoundingClientRect(),s=$('selP').style;s.setProperty('--mx',Math.max(8,Math.min(r.left,innerWidth-222))+'px');s.setProperty('--my',r.bottom+6+'px')});
-$('vMulti').addEventListener('click',()=>{multi=!multi;renderTools();toast(multi?'Tap members or nodes to add them to the selection':'Single selection')});
+$('vMulti').addEventListener('click',()=>{multi=!multi;renderTools();toast(multi?'Tap members or nodes to add them':'Single selection')});
 $('hNext').addEventListener('click',()=>goLevel(li+1));
 // text opened by an arrow scrolls into view instead of opening past the edge
 document.querySelectorAll('.foot').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)d.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'})}));
@@ -791,9 +800,7 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'){sel=null;pend=null;if(multi){multi=false;renderTools()}renderPop();draw();backToItem();return}
  if(sel&&sel.t==='n'&&'1234'.includes(e.key)&&e.key.length===1&&selIds().some(i=>m.nodes[i]&&m.nodes[i].can)){push();selIds().forEach(i=>{if(m.nodes[i]&&supsAt(m.nodes[i]).includes(SUPS[+e.key-1]))m.nodes[i].sup=SUPS[+e.key-1]});changed();return}
  if(sel&&sel.t==='m'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
-  e.preventDefault();const d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:-1;let ch=false;
-  const nx=selIds().map(i=>{const b=m.members[i];if(!b)return null;const ns=Math.max(b.opt?-1:0,Math.min(SECS.length-1,b.sec+d));if(ns!==b.sec)ch=true;return ns});
-  if(ch){push();selIds().forEach((i,k)=>{if(nx[k]!=null)m.members[i].sec=nx[k]});changed()}return}
+  e.preventDefault();stepSel(e.key==='ArrowUp'||e.key==='ArrowRight'?1:-1);return}
  if(lv().sandbox&&sel&&(e.key==='Delete'||e.key==='Backspace')){push();
   const ids=selIds().slice().sort((a,b)=>b-a);
   if(sel.t==='m')ids.forEach(i=>m.members.splice(i,1));
