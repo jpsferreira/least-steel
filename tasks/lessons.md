@@ -1,5 +1,9 @@
 # Lessons (newest first)
 
+## 2026-12-22: text for players says what happens to them, not how it is built
+- **What happened:** the privacy note named the hosting provider and described the random key and the scrambled IP address. The user found it too revealing.
+- **Rule:** in anything players read, name no provider and no mechanism. Keep what they need: what is public, what is kept, for how long, who else handles it (by kind: "a hosting company"), and how to delete it. Technical detail belongs in README and INSTRUCTIONS.
+
 ## 2026-12-18: in this repo's long lines, a `//` comment swallows the rest of the line
 - **What happened:** I appended `// the probe marker goes with …` after an `if(…){` in `draw()`, but the same line went on with `const b=…,el=…;`. Those declarations became comment text, so `draw()` threw `el is not defined` whenever a member was selected in Engineer view. The build's parse check passed, because a comment is valid. The unit tests passed, because they never run the drawing. I had made the edit after my last browser run. The review caught it.
 - **Rule:** in `src/app.js` and `src/core.js`, give every comment its own line, never one in the middle of an existing line. After the **last** edit to `src/app.js` or `index.html`, re-run the browser checks, not only `node --test`. Each check must tap a member and edit it in both views.

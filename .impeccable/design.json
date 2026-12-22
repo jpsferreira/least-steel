@@ -219,7 +219,7 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Labels set above the answer boxes."
+        "purpose": "Labels set above the readouts."
       },
       "small": {
         "displayName": "Small",
@@ -239,7 +239,7 @@
       {
         "name": "coach",
         "value": "0 8px 24px rgb(0 0 0 / .14)",
-        "purpose": "The coach callout, the only floating element."
+        "purpose": "The coach callout: a hint on the drawing, or the note beside the flyover's spotlight."
       },
       {
         "name": "backdrop",
@@ -354,7 +354,7 @@
       "kind": "button",
       "refersTo": "button",
       "description": "Every control at rest: ink outline on paper; pressed fills ink.",
-      "html": "<button class=\"ds-btn\">Levels</button> <button class=\"ds-btn\" aria-pressed=\"true\">Select several</button>",
+      "html": "<button class=\"ds-btn\">Levels</button> <button class=\"ds-btn\" aria-pressed=\"true\">Several</button>",
       "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-btn{cursor:pointer;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;min-height:40px;padding:6px 14px;font:700 14px/1.45 inherit;transition:background .15s,color .15s} .ds-btn:hover{background:var(--soft)} .ds-btn:focus-visible{outline:2px solid var(--spot);outline-offset:2px} .ds-btn:active,.ds-btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}"
     },
     {
@@ -366,12 +366,12 @@
       "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden} .ds-seg button{border:0;background:var(--bg);color:var(--ink);min-height:37px;padding:4px 15px;font:700 14px/1.45 inherit;cursor:pointer} .ds-seg button:hover{background:var(--soft)} .ds-seg button:focus-visible{outline:2px solid var(--spot);outline-offset:-3px} .ds-seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}"
     },
     {
-      "name": "Answer Box",
+      "name": "Readout",
       "kind": "custom",
-      "refersTo": "answer-box",
-      "description": "A tray value: square 2 px ink box, label above, strength bar and limit tick along the foot.",
+      "refersTo": "readout",
+      "description": "A tray value: no box, muted label above, strength bar and limit tick along the foot.",
       "html": "<div class=\"ds-tray\"><div class=\"ds-box\"><span class=\"ds-lab\">Strength</span><b>72%</b><span class=\"ds-u\">near its limit</span><i class=\"ds-bar\"><i style=\"width:72%;background:color-mix(in oklab,var(--ink) 72%,var(--pale))\"></i></i><i class=\"ds-lim\" style=\"left:100%\"></i></div><div class=\"ds-box\"><span class=\"ds-lab\">Cost</span><b>49</b></div></div>",
-      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tray{display:flex;gap:12px;padding:28px 16px 12px;border-top:3px solid var(--ink)} .ds-box{position:relative;flex:1;border:2px solid var(--ink);min-height:60px;padding:6px 14px;display:flex;align-items:baseline;align-content:center;flex-wrap:wrap;gap:0 6px} .ds-lab{position:absolute;left:-2px;bottom:100%;margin-bottom:5px;font-weight:800;font-size:12.5px;line-height:1} .ds-box b{font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.6} .ds-u{font-size:13px;color:var(--mut);font-weight:500} .ds-bar{position:absolute;left:0;right:0;bottom:0;height:4px} .ds-bar i{display:block;height:100%} .ds-lim{position:absolute;bottom:0;width:2px;height:9px;background:var(--ink);margin-left:-2px}"
+      "css": ":host{--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#ececec);--mut:light-dark(#5c5c5c,#a6a6a6);--soft:light-dark(#f3f3f3,#1c1c1c);--pale:light-dark(#949494,#6b6b6b);--spot:light-dark(#08788a,#3cc3d6);--on-spot:light-dark(#fff,#06191c);--tint:light-dark(#e2f2f4,#0f3238);--bad:light-dark(#d23a2e,#ff6b5e);--line:light-dark(#d6d6d6,#383838);color-scheme:light dark;font-family:\"Libre Franklin\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tray{display:flex;gap:12px;padding:28px 16px 12px;border-top:3px solid var(--ink)} .ds-box{position:relative;flex:1;min-height:56px;padding:2px 0 8px;display:flex;align-items:baseline;align-content:center;flex-wrap:wrap;gap:0 6px} .ds-lab{position:absolute;left:0;bottom:100%;color:var(--mut);font-weight:700;font-size:12.5px;line-height:1} .ds-box b{font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.6} .ds-u{font-size:13px;color:var(--mut);font-weight:500} .ds-bar{position:absolute;left:0;right:0;bottom:0;height:4px} .ds-bar i{display:block;height:100%} .ds-lim{position:absolute;bottom:0;width:2px;height:9px;background:var(--ink);margin-left:-2px}"
     },
     {
       "name": "Next Puzzle Box",
@@ -416,12 +416,12 @@
   ],
   "narrative": {
     "northStar": "The Puzzle Book Page",
-    "overview": "Each level is one page of a puzzle book. The structure is the puzzle and fills the page. It is drawn in ink on a dotted puzzle grid. The numbers sit in ruled answer boxes in a tray beneath it, with their labels set above the boxes. Nothing stands beside the structure or over it. When the player edits, the editor deck rises from the tray and the drawing re-fits above it.\n\nThe page is white, the ink near-black, and one teal spot marks what you touch and what you solved. Red appears only when something fails. Members are shaded from pale grey to ink by how much of their strength they use. Dark mode is the night edition of the same book: light ink on near-black, with a brighter spot. Chrome stays quiet so the drawing reads first. The look rejects the dashboard default of a side column of cards.",
+    "overview": "Each level is one page of a puzzle book. The structure is the puzzle and fills the page. It is drawn in ink on a dotted puzzle grid. The numbers are printed in a tray beneath it, with their labels set above them and no box around them: an outline or a fill means you can tap it. Nothing stands beside the structure or over it. When the player edits, the editor deck rises from the tray and the drawing re-fits above it.\n\nThe page is white, the ink near-black, and one teal spot marks what you touch and what you solved. Red appears only when something fails. Members are shaded from pale grey to ink by how much of their strength they use. Dark mode is the night edition of the same book: light ink on near-black, with a brighter spot. Chrome stays quiet so the drawing reads first. The look rejects the dashboard default of a side column of cards.",
     "keyCharacteristics": [
       "One puzzle per screen; the drawing takes the full width.",
       "Ink, paper and one teal spot; red only for failure.",
       "Libre Franklin at black weight for titles and figures, tabular numerals everywhere.",
-      "Square 2 px ink-ruled answer boxes; pill-shaped controls outlined in ink.",
+      "Figures to read stand bare on the page; controls are pills outlined in ink.",
       "Flat page: rules and fills, not shadows."
     ],
     "rules": [
@@ -468,7 +468,7 @@
     ],
     "dos": [
       "**Do** keep the structure on the full width of the screen and re-fit it when the deck opens.",
-      "**Do** put live numbers in square 2 px ink answer boxes in the tray, with labels above.",
+      "**Do** print live numbers bare in the tray, with labels above; keep outlines and fills for what can be tapped.",
       "**Do** use teal (#08788a; night #3cc3d6) only for selection, focus and solved states.",
       "**Do** colour members with `ucol()`: pale grey to ink by strength used, Failure Red above 100%.",
       "**Do** set figures at 800–900 with tabular numerals, so values change in place.",
@@ -481,7 +481,7 @@
       "**Don't** place notes, keys or toasts over the structure; they go in the bottom band.",
       "**Don't** introduce a second accent hue or use red for anything but failure.",
       "**Don't** use shadows for separation; only the coach callout floats.",
-      "**Don't** round the answer boxes or swap the pill outline for filled buttons at rest.",
+      "**Don't** box a readout, or swap the pill outline for filled buttons at rest.",
       "**Don't** use Pale (#949494) for text."
     ]
   }

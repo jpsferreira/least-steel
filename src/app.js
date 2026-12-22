@@ -19,6 +19,8 @@ const refOf=L=>L.ref||BEST[L.id];
 // selection: sel={t:'n'|'m', i: last picked, p: probe position, many: all picked when more than one}
 let multi=false;
 const selIds=()=>sel?(sel.many||[sel.i]):[];
+// what All members and All supports pick: every member, and every node that can take a support (in the sandbox, every node)
+const allIds=t=>t==='m'?md().members.map((_,i)=>i):md().nodes.map((_,i)=>i).filter(i=>lv().sandbox||md().nodes[i].can);
 const isSelected=(t,i)=>!!sel&&sel.t===t&&selIds().includes(i);
 function pick(t,i,ev,p=null){
  const add=multi||!!ev&&(ev.shiftKey||ev.ctrlKey||ev.metaKey);
@@ -51,7 +53,7 @@ function changed(animate=true){
  if(g.st>(best[id]||0)){best[id]=g.st;store.set('stars',best);say(`${g.st} ${g.st>1?'stars':'star'}: a new best on ${L.name}`);if(g.st===3&&refOf(L)&&!L.tut)setTimeout(()=>toast(`Compare unlocked on ${L.name}`),2100)}
  else if(g.pass&&!wasPass&&!L.sandbox)say('It holds');
  if(L.sandbox)store.set('sandbox',md());
- renderNav();renderPanel(g);renderHud(g,nb);renderCoach(g);renderTools();renderCmp();board.changed(lv(),g,md(),env);renderCases();
+ renderNav();renderPanel(g);renderHud(g,nb);renderTools();renderCmp();board.changed(lv(),g,md(),env);renderCases();
  if(animate&&!reduce.matches){
   const t0=performance.now();cancelAnimationFrame(anim);
   const step=now=>{const t=Math.min(1,(now-t0)/650);amp=t>=1?1:1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);draw();if(t<1)anim=requestAnimationFrame(step)};
@@ -70,7 +72,7 @@ let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on'
 function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';({pass:wasPass,st:wasSt}=grade(analyse(md()),lv()));renderTools();board.show(lv());changed();
  if($('lvDlg').open)$('lvDlg').close()}
 
-let showTarget=null,ckOpen=false,wkOpen=false,whyOpen=false;
+let showTarget=null,ckHtml='',whyOpen=false;
 // an earned star is its printed outline with ink on top, so the ink alone can be stamped on
 const STAR=on=>{const d='M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z';return `<svg class="st${on?' on':''}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d}"/>${on?`<path class="f" d="${d}"/>`:''}</svg>`};
 const ARROW='<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -173,7 +175,8 @@ function renderTools(){
  $('tools').innerHTML=sbx?`<span class="dseg" role="group" aria-label="Tool"><span class="dl">Tool</span>${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span> <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);
  const ok=can&&(best[L.id]||0)>=3;cb.hidden=!ok;if(!ok)vw.cmp=false;cb.setAttribute('aria-pressed',!!vw.cmp);
- $('makeBtn').hidden=!sbx;$('vMulti').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('delLvl').hidden=!L.custom;
+ $('makeBtn').hidden=!sbx;$('pickG').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('selB').classList.toggle('on',multi);
+ [['m','All members'],['n',sbx?'All nodes':'All supports']].forEach(([t,s])=>{const b=$('selP').querySelector(`[data-all=${t}]`);b.textContent=s;b.hidden=allIds(t).length<2});$('delLvl').hidden=!L.custom;
  $('hint').textContent=sbx&&tool!=='select'?{node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'';
 }
 
@@ -195,17 +198,47 @@ function renderProbe(){
  const q=at(el,sel.p),A=m.nodes[b.a],f=v=>+v.toFixed(2);
  e.innerHTML=`<div class="pt">At ${q.X.toFixed(2)} m from (${f(A.x)}, ${f(A.y)})${env.cases.length>1?` · ${env.names[caseIdx()]}`:''}</div><div class="pv"><span>N <b>${Math.abs(q.N).toFixed(1)}</b> kN ${Math.abs(q.N)<0.05?'':q.N<0?'comp.':'tens.'}</span><span>V <b>${Math.abs(q.V).toFixed(1)}</b> kN</span><span>M <b>${Math.abs(q.M).toFixed(1)}</b> kNm</span><span>δ <b>${(Math.hypot(q.gx,q.gy)*1000).toFixed(1)}</b> mm</span></div><div class="pt">N, V, M at factored loads; δ unfactored.</div>`;
 }
-function renderCoach(g){
- const L=lv(),e=$('coach');coach=null;
- if(!L.tut){e.hidden=true;return}
- const m=md(),r=env;let step,t;
- if(m.nodes[0].sup==='free'){step=1;t='Tap the left end of the beam (the dashed ring) and choose <b>Pin</b>.';coach={n:0}}
- else if(m.nodes[1].sup==='free'){step=2;t='Now tap the right end and choose <b>Roller</b>. A pin plus a roller holds the beam without locking it.';coach={n:1}}
- else if(r.mech){step=2;t='Two rollers let the beam slide sideways. Make one end a <b>Pin</b>.'}
- else if(!g.pass){step=3;t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It deflects ${r.dmax.toFixed(0)} mm, more than 20.`} Tap the beam and pick a section with a <b>check mark</b>.`;coach={m:0}}
- else if(g.st<3){step=4;t='It holds! Lighter steel earns more stars: try the lightest section with a check mark, and cheaper supports.'}
- else{step=4;t='Three stars. Press <b>Next puzzle</b> to start the real levels.'}
- e.innerHTML=`<small>Step ${step} of 4</small> ${t}`;e.hidden=false;
+// the tutorial. A first visit gets the flyover: three things to do, then a look round the screen; after that, only the hints
+const LOOK=[
+ [['#hud .hs','#hud .hs .lab'],'It holds! <b>Result</b> says so, and <b>Why?</b> explains what is going on, or what to fix.'],
+ [['#mDef','#mStr','#mDef .lab'],'<b>Sag</b> is how far the beam bends. <b>Strength</b> is how hard the steel works. Keep both bars short of their tick.'],
+ [['.hc','.hst','#costL'],'<b>Cost</b> is the steel plus the supports. The less you spend, the more <b>stars</b> you earn.'],
+ [['#selB','#selP'],'Bigger puzzles have many members. <b>Select</b> picks several, or all of them, to change together.']];
+let tour=store.get('tour')||(best[LV.find(l=>l.tut).id]?'done':'on'),look=-1,fly=null,flyT=0;
+function renderCoach(){
+ const e=$('coach'),g=grade(env,lv());coach=null;fly=null;
+ if(!g.pass)look=-1;
+ if(!lv().tut||tour==='skip'){e.hidden=true;look=-1;placeFly();return}
+ const m=md(),r=env,at=(t,i)=>sel&&!sel.many&&sel.t===t&&sel.i===i;let step,t,to;
+ const end=(i,s)=>{to=[at('n',i)?`#pop [data-sup=${s}]`:`circle.hit[data-n="${i}"]`];coach={n:i}};
+ if(m.nodes[0].sup==='free'){step=1;end(0,'pin');t=at('n',0)?'Choose <b>Pin</b>. It holds this end in place but lets it turn.':'Hold up this beam. Tap its left end, the dashed ring.'}
+ else if(m.nodes[1].sup==='free'){step=2;end(1,'roller');t=at('n',1)?'Choose <b>Roller</b>. A pin plus a roller holds the beam without locking it.':'Now tap the right end.'}
+ else if(r.mech){step=2;end(0,'pin');t='Two rollers let the beam slide sideways. Make this end a <b>Pin</b>.'}
+ else if(!g.pass){step=3;coach={m:0};to=[at('m',0)?'#pop .opts button':'line.hit[data-m="0"]'];
+  t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It sags ${r.dmax.toFixed(0)} mm, more than 20.`} ${at('m',0)?'Pick a section with a <b>check mark</b>.':'Tap the beam.'}`}
+ else if(g.st<3)t='It holds! Lighter steel earns more stars: try the lightest section with a check mark, and cheaper supports.';
+ else t='Three stars. Press <b>Next puzzle</b> to start the real levels.';
+ const flying=tour==='on',n=3+LOOK.length;
+ if(flying&&g.pass){
+  // the solve moment plays first
+  if(look<0){look=0;clearTimeout(flyT);flyT=setTimeout(()=>{flyT=0;renderCoach();const b=e.querySelector('[data-fly=next]');if(b)b.focus()},reduce.matches?300:1000)}
+  if(flyT){e.hidden=true;placeFly();return}
+  step=4+look;[to,t]=LOOK[look]}
+ const h=(step?`<small>Step ${step} of ${flying?n:3}</small> `:'')+t+(flying?`<div class="fb"><button class="lk" data-fly="skip">Skip tutorial</button>${g.pass?`${look?'<button class="lk" data-fly="back">Back</button>':''}<button data-fly="next">${look===LOOK.length-1?'Done':'Next'}</button>`:''}</div>`:'');
+ // unchanged text stays put, so it isn't read out again and its buttons keep the focus
+ if(e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}
+ e.hidden=false;if(flying)fly=to;placeFly();
+}
+// puts the spotlight on its target and the note below it, or above it, or beside it
+function placeFly(){
+ const s=$('spot'),e=$('coach'),R=(fly||[]).flatMap(q=>[...document.querySelectorAll(q)]).filter(x=>x.getClientRects().length).map(x=>x.getBoundingClientRect());
+ s.hidden=!R.length;e.classList.toggle('fly',!!R.length);if(!R.length){e.style.left=e.style.top='';return}
+ const P=8,l=Math.max(3,Math.min(...R.map(r=>r.left))-P),t=Math.max(3,Math.min(...R.map(r=>r.top))-P),r=Math.min(innerWidth-3,Math.max(...R.map(r=>r.right))+P),b=Math.min(innerHeight-3,Math.max(...R.map(r=>r.bottom))+P);
+ Object.assign(s.style,{left:l+'px',top:t+'px',width:r-l+'px',height:b-t+'px'});
+ const w=e.offsetWidth,h=e.offsetHeight,G=12,mid=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));let x=mid(12,innerWidth-w-12,(l+r-w)/2),y;
+ if(b+G+h<=innerHeight-8)y=b+G;else if(t-G-h>=8)y=t-G-h;
+ else{y=mid(8,innerHeight-h-8,(t+b-h)/2);x=l-G-w>=8?l-G-w:mid(8,innerWidth-w-8,r+G)}
+ e.style.left=x+'px';e.style.top=y+'px';
 }
 function renderCmp(){
  const e=$('cmp'),L=lv(),ref=refOf(L);
@@ -288,6 +321,8 @@ function supportSvg(p,i,x,y){
 }
 let V=null;
 function draw(){
+ // the select buttons fold into a menu where the tool row has no room for them
+ $('pickG').classList.toggle('tight',phone.matches||land.matches||eng()&&env.cases.length>1&&innerWidth<1560);
  const W=svg.clientWidth;if(!W)return;
  const H=svg.clientHeight;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -415,6 +450,7 @@ function draw(){
  if(fk){const f=svg.querySelector(fk);if(f)f.focus({preventScroll:true})}
  // the note and key are written during the draw, so a band that grew or shrank needs one more pass
  if(!refit&&BAND()!==v.band){refit=true;draw();refit=false}
+ placeFly();
 }
 
 // popover editor
@@ -422,7 +458,7 @@ function draw(){
 function workHtml(el){
  const w=working(el),S=el.S,b=w.b,f=(v,d=1)=>(+v).toFixed(d),A=x=>f(Math.abs(x)),ol='<span class="ol">λ</span>',fy=`f<sub>y</sub>`;
  const sec=(t,cl,ls)=>`<div class="ws"><h3>${t}<span>${cl}</span></h3>${ls.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}</div>`;
- let h=`<p class="wh">${S.n}, S235: ${fy} = ${w.fy} MPa, γ<sub>M0</sub> = ${GM0.toFixed(1)}, γ<sub>M1</sub> = ${GM1.toFixed(1)}. Forces at ULS (1.35 × self-weight + 1.5 × other loads), from a second-order analysis.</p>`;
+ let h=`<p class="wh">${S.n}, S235: ${fy} = ${w.fy} MPa, γ<sub>M0</sub> = ${GM0.toFixed(1)}, γ<sub>M1</sub> = ${GM1.toFixed(1)}. Forces at ULS (1.35 × self-weight + 1.5 × other loads), from a second-order analysis.</p><div class="wcols">`;
  h+=sec('Bending + axial','6.2.1(7)',[`At x = ${f(w.cs.x,2)} m: N = ${A(w.cs.N)} kN, M = ${A(w.cs.M)} kNm`,
   `N<sub>pl</sub> = A ${fy}/γ<sub>M0</sub> = ${f(S.A*1e4)} cm² × ${w.fy} MPa = ${f(w.cs.Npl,0)} kN`,
   `M<sub>el</sub> = W<sub>el,y</sub> ${fy}/γ<sub>M0</sub> = ${f(S.W*1e6)} cm³ × ${w.fy} MPa = ${f(w.cs.Mel)} kNm`,
@@ -443,8 +479,8 @@ function workHtml(el){
     `M<sub>b,Rd</sub> = χ<sub>LT</sub> W<sub>el,y</sub> ${fy}/γ<sub>M1</sub> = ${f(t.chi,3)} × ${f(w.cs.Mel)} = ${f(b.Mb)} kNm`])}
   h+=sec('Buckling interaction','6.3.3, k = 1',[`N<sub>c</sub>/N<sub>b,Rd</sub> + M<sub>max</sub>/M<sub>b,Rd</sub> = ${f(b.Nc)}/${f(b.Nb,0)} + ${f(b.Mm)}/${f(b.Mb)} = <b>${f(b.u,3)}</b>`]);
  }
- h+=`<h3 class="wsn">Simplifications</h3><ul>${w.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
- return `<details class="wk"${wkOpen?' open':''}><summary>Show working</summary>${h}</details>`;
+ h+=`<h3 class="wsn">Simplifications</h3><ul>${w.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`;
+ return `<div class="wk">${h}</div>`;
 }
 function renderPop(){
  const m=md(),L=lv();let h='';
@@ -454,7 +490,7 @@ function renderPop(){
   h=`<div class="hd"><div><h2>${ns.length} nodes selected</h2><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div>${XB}</div>`;
   if(cn.length)h+=`<div class="opts">${SUPS.filter(s=>cn.every(p=>supsAt(p).includes(s))).map(s=>`<button data-sup="${s}" aria-pressed="${same(s)}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]*cn.length:'free'}</small></button>`).join('')}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${ns.every(p=>p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
-  h+=`<p class="ky"><span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove nodes.<span class="kb"> Keys 1–4.</span></p>`;
+  h+=`<p class="ky">To add or remove nodes, turn on <b>Several</b> under Select<span class="kb"> or Shift-click. Keys 1–4 set the support</span>.</p>`;
  }else if(sel&&sel.many&&sel.t==='m'){
   const bs=ids.map(i=>m.members[i]).filter(Boolean),len=b=>Math.hypot(m.nodes[b.b].x-m.nodes[b.a].x,m.nodes[b.b].y-m.nodes[b.a].y),Lt=bs.reduce((t,b)=>t+len(b),0),allOpt=bs.every(b=>b.opt);
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=bs.map(b=>b.sec);for(let i=allOpt?-1:0;i<SECS.length;i++){bs.forEach(b=>b.sec=i);if(grade(analyse(m),L).pass)fits.add(i)}bs.forEach((b,k)=>b.sec=o[k])}
@@ -462,21 +498,20 @@ function renderPop(){
   h=`<div class="hd"><div><h2>${bs.length} members selected</h2><span>${Lt.toFixed(2)} m in total · ${cur==null?'mixed sections':cur<0?'not built':SECS[cur].n}</span></div>${XB}</div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${allOpt}">Optional for players</button></div>`;
   h+=`<div class="opts">`+(allOpt?`<button data-sec="-1" aria-pressed="${cur===-1}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`:'')+SECS.map((x,i)=>`<button data-sec="${i}" aria-pressed="${cur===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${x.n}<small>${Math.round(x.m*Lt)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
-  h+=`<p class="ky">${fits.size?'A check mark means the structure passes if all of them get that section. ':''}<span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to add or remove members.<span class="kb"> Arrow keys step each one lighter or heavier.</span></p>`;
+  h+=`<p class="ky">${fits.size?'A check mark means the structure passes if all of them get that section. ':''}To add or remove members, turn on <b>Several</b> under Select<span class="kb"> or Shift-click. Arrow keys step each one lighter or heavier</span>.</p>`;
  }else if(sel&&sel.t==='n'&&m.nodes[sel.i]){
   const p=m.nodes[sel.i];
   h=`<div class="hd"><div><h2>Node at (${p.x}, ${p.y}) m</h2><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div>${XB}</div>`;
   if(p.can)h+=`<div class="opts">${supsAt(p).map(s=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation.<span class="kb"> Keys 1–4.</span></p>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${!!(p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   if(L.sandbox&&(p.allow??p.sup!=='free'))h+=`<div class="hg" role="group" aria-label="Support types players may use here">${SUPS.slice(1).map(s=>`<button data-only="${s}" aria-pressed="${!p.only||p.only.includes(s)}">${s[0].toUpperCase()+s.slice(1)} allowed</button>`).join('')}</div>`;
-  h+=`<p class="ky"><span class="kb">Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to edit several nodes at once. <button class="lk" data-all="n">Select all ${L.sandbox?'nodes':'support nodes'}</button></p>`;
   if(L.sandbox)h+=`<div class="fld"><label>Fx (kN, + right)<input id="fx" type="number" step="5" value="${p.fx}"></label><label>Fy (kN, + up)<input id="fy" type="number" step="5" value="${p.fy}"></label></div>`;
  }else if(sel&&sel.t==='m'&&m.members[sel.i]){
   const b=m.members[sel.i],A=m.nodes[b.a],B=m.nodes[b.b],Lm=Math.hypot(B.x-A.x,B.y-A.y);
   const el=res.els&&res.els.find(x=>x.i===sel.i);
   // which sections would pass on their own
   const fits=new Set();if(!L.sandbox&&!env.mech&&hasSup()){const o=b.sec;for(let i=b.opt?-1:0;i<SECS.length;i++){b.sec=i;if(grade(analyse(m),L).pass)fits.add(i)}b.sec=o}
-  h=`<div class="hd"><div><h2>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</h2><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div>${XB}</div><div class="cols"><div>`;
+  h=`<div class="hd"><div><h2>Member, ${Lm.toFixed(2)} m${b.q?` · ${b.q} kN/m`:''}</h2><span>${el?(eng()?`${pct(el.umax)} utilised${env.cases.length>1?` in “${env.names[caseIdx()]}”`:''} · ${cname(el,el.gov)} governs`:`${Use(el.umax)}${env.cases.length>1?` under “${env.names[caseIdx()]}”`:''} · limited by ${climit(el,el.gov)}`):b.sec<0?'Not built':'Choose a section'}</span></div>${el?'<button class="eng" data-ck>Checks</button>':''}${XB}</div><div class="cols"><div>`;
   const fp=v=>+v.toFixed(2),endTxt=k=>{const p=m.nodes[k?b.b:b.a];return `(${fp(p.x)}, ${fp(p.y)})`};
   if(L.sandbox)h+=`<div class="hg"><button data-opt aria-pressed="${!!b.opt}">Optional for players</button></div>`;
   if(L.sandbox)h+=`<div class="hg">${[0,1].map(k=>`<button data-rel="${k}" aria-pressed="${!!(b.rel&&b.rel[k])}">Hinge at ${endTxt(k)}</button>`).join('')}</div>`;
@@ -484,17 +519,19 @@ function renderPop(){
   h+=`<div class="opts">`;
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
-  h+=`<p class="ky">${fits.size?'A check mark means the whole structure passes with that choice. ':''}<span class="kb">Arrow keys step lighter or heavier. Shift-click or </span><span class="tch">Tap </span><b>Select several</b> to edit several members at once. <button class="lk" data-all="m">Select all members</button></p>`;
+  h+=`<p class="ky">${fits.size?'A check mark means the whole structure passes with that choice. ':''}<span class="kb">Arrow keys step lighter or heavier.</span></p>`;
   if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
   h+='</div>';
   if(el)h+=`<div class="side eng"><div id="probe" class="probe"></div>`;
   if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
    const row=(n,u,d)=>`<div class="ck"><span>${n}</span><span class="cb"><i style="width:${Math.min(100,u*100)}%;background:${ucol(u)}"></i></span><b>${pct(u)}</b><small>${d}</small></div>`;
-   h+=`<details class="ckd eng"${ckOpen?' open':''}><summary><span>Checks: bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></summary><div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}</details></div>`}
+   h+=`<div class="ckd"><span>Bending <b>${pct(c.cs.u)}</b>, shear <b>${pct(c.v.u)}</b>, buckling <b>${c.b.u>1e-9?pct(c.b.u):'none'}</b></span></div></div>`;
+   ckHtml=`<div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}`}
   h+='</div>';
  }
  pop.innerHTML=h;if(h)whyOpen=false;renderDeck();renderProbe();
  const on=pop.querySelector('.opts [aria-pressed=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+ renderCoach();
 }
 // the deck under the drawing holds the editor or, when asked, the explanation; the drawing re-fits above it
 function renderDeck(){const ed=!!pop.innerHTML;$('res').hidden=ed||!whyOpen;$('deck').hidden=!ed&&!whyOpen;$('whyB').setAttribute('aria-expanded',!ed&&whyOpen)}
@@ -545,7 +582,6 @@ svg.addEventListener('click',ev=>{
  if(n!==null)pick('n',n,ev);else if(mi!==null)pick('m',mi,ev);else if(!multi)sel=null;
  renderPop();draw();
 });
-pop.addEventListener('toggle',ev=>{const c=ev.target.classList;if(!c)return;if(c.contains('ckd'))ckOpen=ev.target.open;if(c.contains('wk'))wkOpen=ev.target.open},true);
 function setMode(m){mode=m;store.set('mode',m);document.body.dataset.mode=m;
  $('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
  if(!eng()){vw.dia='';vw.rxn=false;ci=null;$('vRxn').setAttribute('aria-pressed',false);$('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',false))}
@@ -554,8 +590,7 @@ $('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]')
 pop.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const m=md();
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
- if(b.dataset.all){const t=b.dataset.all,ids=t==='m'?m.members.map((_,i)=>i):m.nodes.map((p,i)=>i).filter(i=>lv().sandbox||m.nodes[i].can);
-  sel=ids.length>1?{t,i:ids[ids.length-1],p:null,many:ids}:ids.length?{t,i:ids[0],p:null,many:null}:null;renderPop();draw();return}
+ if(b.dataset.ck!==undefined){const hd=pop.querySelector('.hd div');$('ckT').textContent=hd.querySelector('h2').textContent;$('ckS').textContent=hd.querySelector('span').textContent;$('ckB').innerHTML=ckHtml;$('ckDlg').showModal();$('ckDlg').scrollTop=0;return}
  if(!sel)return;const ids=selIds();
  if(b.dataset.sup){push();ids.forEach(i=>{const p=m.nodes[i];if(p&&supsAt(p).includes(b.dataset.sup))p.sup=b.dataset.sup});changed()}
  if(b.dataset.only){const p=m.nodes[sel.i],cur=p.only||SUPS.slice(1),s=b.dataset.only,nx=SUPS.slice(1).filter(x=>x===s?!cur.includes(x):cur.includes(x));
@@ -583,10 +618,21 @@ more.addEventListener('toggle',ev=>$('moreB').setAttribute('aria-expanded',ev.ne
 more.addEventListener('click',ev=>{const b=ev.target.closest('.grp button');if(b&&b.id!=='delLvl')more.hidePopover()});
 $('whyB').addEventListener('click',()=>{whyOpen=!whyOpen;if(whyOpen){sel=null;pend=null}renderPop();draw()});
 $('resX').addEventListener('click',()=>{whyOpen=false;renderDeck();$('whyB').focus()});
+$('selP').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if($('selP').matches(':popover-open'))$('selP').hidePopover();if(!b.dataset.all)return;
+ const t=b.dataset.all,ids=allIds(t);sel={t,i:ids[ids.length-1],p:null,many:ids};pend=null;renderPop();draw()});
+$('selB').addEventListener('click',()=>{const r=$('selB').getBoundingClientRect(),s=$('selP').style;s.setProperty('--mx',Math.max(8,Math.min(r.left,innerWidth-222))+'px');s.setProperty('--my',r.bottom+6+'px')});
 $('vMulti').addEventListener('click',()=>{multi=!multi;renderTools();toast(multi?'Tap members or nodes to add them to the selection':'Single selection')});
 $('hNext').addEventListener('click',()=>goLevel(li+1));
+// text opened by an arrow scrolls into view instead of opening past the edge
+document.querySelectorAll('.foot').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)d.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'})}));
+$('ckX').addEventListener('click',()=>$('ckDlg').close());
+$('ckDlg').addEventListener('click',ev=>{if(ev.target===$('ckDlg'))$('ckDlg').close()});
+$('coach').addEventListener('click',ev=>{const b=ev.target.closest('[data-fly]');if(!b)return;const f=b.dataset.fly;
+ if(f==='skip'||f==='next'&&look===LOOK.length-1){tour=f==='skip'?'skip':'done';store.set('tour',tour)}else look+=f==='next'?1:-1;
+ renderCoach();draw();const n=$('coach').querySelector('[data-fly=next]');if(n)n.focus()});
+$('tourB').addEventListener('click',()=>{const i=LV.findIndex(l=>l.tut);push(i);models[i]=build(LV[i]);tour='on';look=-1;store.set('tour',tour);goLevel(i)});
 $('skip').addEventListener('click',ev=>{ev.preventDefault();const f=svg.querySelector('line.hit,circle.hit');if(f)f.focus()});
-$('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;if(eng())ckOpen=true;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
+$('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
  const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
 $('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
 ['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
@@ -602,6 +648,8 @@ $('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo
 $('reset').addEventListener('click',()=>{push();models[li]=build(LV[li]);sel=null;pend=null;changed();toast('Level reset (Undo restores it)')});
 addEventListener('keydown',e=>{
  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
+ // an open dialog has the keys: arrows scroll it and Esc closes only it
+ if(document.querySelector('dialog[open]'))return;
  const m=md();
  const k=e.key.toLowerCase(),r=(k==='z'&&e.shiftKey)||(k==='y'&&e.ctrlKey);// Cmd+Y stays the browser's History on Mac
  if((e.ctrlKey||e.metaKey)&&(k==='z'||r)){e.preventDefault();r?redo():undo();return}
@@ -711,6 +759,8 @@ async function openHash(){const h=location.hash;if(!h.startsWith('#share='))retu
  try{openShared(await unpack(h.slice(7)))}catch(e){toast(`Couldn't open the shared link: ${e.message||'it is damaged'}`)}
  history.replaceState(null,'',location.href.split('#')[0])}
 addEventListener('hashchange',openHash);
+// the deck slides in, so the spotlight settles once it has stopped
+$('deck').addEventListener('animationend',()=>placeFly());
 const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(svg);   // a frame later: draw() may resize the svg it observes
 ({pass:wasPass,st:wasSt}=grade(analyse(md()),lv()));
 board.init({toast,recheck:()=>changed(false)});board.show(lv());

@@ -94,13 +94,12 @@ components:
     rounded: "{rounded.pill}"
   button-hover:
     backgroundColor: "{colors.soft}"
-  answer-box:
+  readout:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     typography: "{typography.value}"
-    rounded: "{rounded.box}"
-    padding: "6px 14px"
-    height: "60px"
+    padding: "2px 0 8px"
+    height: "56px"
   next-box:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
@@ -157,7 +156,7 @@ components:
 
 **Creative North Star: "The Puzzle Book Page"**
 
-Each level is one page of a puzzle book. The structure is the puzzle and fills the page. It is drawn in ink on a dotted puzzle grid. The numbers sit in ruled answer boxes in a tray beneath it, with their labels set above the boxes. Nothing stands beside the structure or over it. When the player edits, the editor deck rises from the tray and the drawing re-fits above it.
+Each level is one page of a puzzle book. The structure is the puzzle and fills the page. It is drawn in ink on a dotted puzzle grid. The numbers are printed in a tray beneath it, with their labels set above them and no box around them: an outline or a fill means you can tap it. Nothing stands beside the structure or over it. When the player edits, the editor deck rises from the tray and the drawing re-fits above it.
 
 The page is white, the ink near-black, and one teal spot marks what you touch and what you solved. Red appears only when something fails. Members are shaded from pale grey to ink by how much of their strength they use. Dark mode is the night edition of the same book: light ink on near-black, with a brighter spot. Chrome stays quiet so the drawing reads first. The look rejects the dashboard default of a side column of cards.
 
@@ -165,7 +164,7 @@ The page is white, the ink near-black, and one teal spot marks what you touch an
 - One puzzle per screen; the drawing takes the full width.
 - Ink, paper and one teal spot; red only for failure.
 - Libre Franklin at black weight for titles and figures, tabular numerals everywhere.
-- Square 2 px ink-ruled answer boxes; pill-shaped controls outlined in ink.
+- Figures to read stand bare on the page; controls are pills outlined in ink.
 - Flat page: rules and fills, not shadows.
 
 ## Colors
@@ -181,7 +180,7 @@ A monochrome ink page with a single teal spot and a red reserved for failure. Ev
 
 ### Neutral
 - **Ink** (`--ink`, #151515; night #ececec): text, member strokes at full use, every rule and outline, pressed controls, the Next puzzle box before it is solved, the toast.
-- **Paper** (`--bg`/`--paper`, #ffffff; night #121212): page, drawing, deck, dialogs and answer boxes.
+- **Paper** (`--bg`/`--paper`, #ffffff; night #121212): page, drawing, deck, dialogs and readouts.
 - **Muted** (`--mut`, #5c5c5c; night #a6a6a6): secondary text, captions, units, the run line.
 - **Pale** (`--pale`, #949494; night #6b6b6b): the unused end of the strength ramp. It is a stroke colour, not a text colour.
 - **Line** (`--line`, #d6d6d6; night #383838): hairline dividers inside the deck and menus.
@@ -208,7 +207,7 @@ A monochrome ink page with a single teal spot and a red reserved for failure. Ev
 - **Heading** (900, 16px): the deck heading; dialog titles go larger at the same weight (28px for Levels, 20px for share).
 - **Body** (400, 15px, line-height 1.45): the brief (16px) and the explanation (max 75ch).
 - **Control** (700, 14px): buttons and pills; menu rows use 600.
-- **Label** (800, 12.5px, line-height 1): the labels above the answer boxes.
+- **Label** (700, 12.5px, line-height 1, muted): the labels above the readouts.
 - **Small** (500, 12–13px, muted): captions, units, hints, the strength key.
 - **Code** (system monospace, 13px): only the JSON in the Export or import box, where columns line up.
 
@@ -220,10 +219,10 @@ A monochrome ink page with a single teal spot and a red reserved for failure. Ev
 The screen is a single-column grid with four rows: heading, drawing, deck and tray. Side padding is `--pad`, clamp(14px, 2.8vw, 40px). Gaps run 6, 8 and 12 px.
 
 - **Heading:** the run line (mark, game name, chapter) with the Casual/Engineer switch, Levels and More on the right; then the title, the one-line brief and The idea.
-- **Drawing:** a tool row at its top edge (Undo, Redo, Select several, load cases, Show/Shape), then the dotted grid filling the remaining height. The sandbox drops the dots because it draws its own 1 m snap grid.
+- **Drawing:** a tool row at its top edge (Undo, Redo, Select, load cases, Show/Shape), then the dotted grid filling the remaining height. The sandbox drops the dots because it draws its own 1 m snap grid.
 - **Bottom band:** the fit keeps a band at the foot of the drawing for the deflection note (left), the strength key (right) and the toast (centre), clear of the structure. The band's height is measured, not fixed: on an upright phone the note stacks above the key, and a note that wraps makes the band taller.
 - **Deck:** the member or node editor, or the explanation. It rises above the tray with a 2 px ink top rule, at most min(40svh, 420px) (30svh on phones). The drawing re-fits above it.
-- **Tray:** a 3 px ink rule, then the answer boxes in one row: Result (with Why), Sag or Sway, Strength, Cost, Stars and Next puzzle (1.5 / 1.2 / 1.2 / 0.75 / 0.8 / 1.3 fr).
+- **Tray:** a 3 px ink rule, then the readouts and the Next button in one row: Result (with Why), Sag or Sway, Strength, Cost, Stars and Next puzzle (1.5 / 1.2 / 1.2 / 0.75 / 0.8 / 1.3 fr).
 - **Levels** opens as a contents dialog (full screen on phones). **More** is a popover menu anchored top right.
 
 Breakpoints, by situation:
@@ -242,7 +241,8 @@ Breakpoints, by situation:
 The page is flat. Depth comes from ink rules of 1.5, 2 and 3 px and from tint fills, not shadows.
 
 **Shadow Vocabulary:**
-- `0 8px 24px rgb(0 0 0 / .14)`: the teal coach callout that floats at the top of the drawing to guide the next step. It is the only element with a shadow.
+- `0 8px 24px rgb(0 0 0 / .14)`: the teal coach callout: at the top of the drawing as a hint, or beside its target in the flyover. It is the only element with a shadow.
+- `0 0 0 200vmax rgb(0 0 0 / .52)`: the flyover's dimmed page around the spotlight.
 - `rgb(0 0 0 / .42)`: the dialog backdrop.
 
 ### Named Rules
@@ -250,24 +250,32 @@ The page is flat. Depth comes from ink rules of 1.5, 2 and 3 px and from tint fi
 
 ## Shapes
 
-Two shapes carry the world. Answer boxes are square with a 2 px ink border, like boxes in a puzzle book. Controls are pills (999px) with a 1.5 px ink outline. Between them sit section options and level tiles (12px), fields and the probe (10px), the More menu (16px) and dialogs (18px, 2 px ink border). Disclosure arrows are drawn as rotated borders. Icons are inline SVG paths in `currentColor`.
+Controls are pills (999px) with a 1.5 px ink outline; the Next puzzle button has 14px corners. Readouts have no outline. Between them sit section options and level tiles (12px), fields and the probe (10px), the More menu (16px) and dialogs (18px, 2 px ink border). Disclosure arrows are drawn as rotated borders. Icons are inline SVG paths in `currentColor`.
 
 ## Components
 
 **Buttons.** Pills, 1.5 px ink outline on paper, 700 weight, 40 px tall (44 px on coarse pointers). Hover fills Soft. Pressed toggles and segments fill ink with paper text. Disabled tool buttons drop to 45% opacity. Focus is a 2 px teal outline, offset 2 px. Links (`.lk`) are teal, underlined, with no pill.
 
-**Segmented switch.** Casual/Engineer and Show/Shape share one 1.5 px ink pill; the pressed half fills ink.
+**Segmented switch.** Casual/Engineer, Show and Diagram each share one 1.5 px ink pill; the pressed part fills ink. A caption (Show, Diagram, Select) sits outside the outline, because it can't be tapped.
 
-**Answer boxes.** Square, 2 px ink border, at least 60 px tall (48 px on phones, 40 px sideways). The label sits above the box at 12.5px/800. Meters carry a 4 px bar along the box foot, filled with the strength ramp, and a 2 × 9 px ink tick at the limit. When the design holds, the Result value turns teal.
+**Select.** Several, All members and All supports (All nodes in the sandbox) share one pill in the tool row. On phones, and in Engineer view below 1560 px when a level has load cases, they fold into a menu behind one Select button. A choice with fewer than two things to pick is hidden.
 
-**Next puzzle box.** The sixth box, filled ink with paper text. When the level is solved it fills teal. This is the solve moment, in place of a toast:
+**Readouts.** No box; at least 56 px tall (46 px on phones, 40 px sideways). The muted label sits above the figure at 12.5px/700. Meters carry a 4 px bar on a hairline-grey track along the foot, filled with the strength ramp, and a 2 × 9 px ink tick at the limit. When the design holds, the Result value turns teal.
+
+**Next puzzle button.** Closes the tray row: filled ink with paper text, 14px corners. When the level is solved it fills teal. This is the solve moment, in place of a toast:
 - The change that makes a design pass inks the teal in from the left over 340 ms, `cubic-bezier(.2,.65,.45,.9)`. The curve still moves at the end, so no ink hangs at the edge.
 - Stars just earned are stamped onto their printed outlines: the ink alone scales down from 1.7 and fades in over 360 ms with `cubic-bezier(.16,1,.3,1)`, starting at 150 ms, 90 ms apart.
-- A passing design that costs less than the best so far relabels the cost box **New best** in teal until the next change; the label fades in over 250 ms.
+- A passing design that costs less than the best so far relabels the cost **New best** in teal until the next change; the label fades in over 250 ms.
 - Each effect plays once; showing the box again doesn't replay it. Losing a pass isn't animated.
 - The pass news ("It holds", "3 stars: a new best on …") goes to a screen-reader status, not to the screen.
 
 **Deck.** Paper with a 2 px ink rule on the edge it rises from. It enters in 160 ms with `cubic-bezier(.2,.8,.2,1)`. The heading has a 16px/900 title, a muted caption and a 38 px round close button. Section options line up in one row like a tray of parts (12px corners, 64 px tall); the picked option fills teal, and a small SVG check marks options that pass.
+
+The heading stays put while the rest scrolls. In Engineer view it holds **Checks**, which opens the reading panel.
+
+**Reading panel.** Long text never opens inside the deck. A member's checks and their working open in a dialog up to 920 px wide (full screen on phones), in two columns where there is room, with nothing folded away.
+
+**Flyover.** The first visit to the tutorial dims the page around a spotlight (2 px teal outline, 14px corners) that travels to each target in 380 ms, `cubic-bezier(.2,.8,.2,1)`, with the coach callout below it, above it or beside it. Three steps are done by the player; four more look round the result, meters, cost and Select. It starts looking round only after the solve moment has played. It never blocks a tap, Skip is always there, and More replays it. Under reduced motion the spotlight jumps.
 
 **Levels dialog.** A contents page: 18px corners, 2 px ink border, chapters ruled with 2 px ink, tiles in an auto-fill grid with a 22px/900 teal number. The current level fills Teal Tint with a teal border.
 
@@ -279,7 +287,7 @@ Two shapes carry the world. Answer boxes are square with a 2 px ink border, like
 
 ### Do:
 - **Do** keep the structure on the full width of the screen and re-fit it when the deck opens.
-- **Do** put live numbers in square 2 px ink answer boxes in the tray, with labels above.
+- **Do** print live numbers bare in the tray, with labels above; keep outlines and fills for what can be tapped.
 - **Do** use teal (#08788a; night #3cc3d6) only for selection, focus and solved states.
 - **Do** colour members with `ucol()`: pale grey to ink by strength used, Failure Red above 100%.
 - **Do** set figures at 800–900 with tabular numerals, so values change in place.
@@ -292,5 +300,6 @@ Two shapes carry the world. Answer boxes are square with a 2 px ink border, like
 - **Don't** place notes, keys or toasts over the structure; they go in the bottom band.
 - **Don't** introduce a second accent hue or use red for anything but failure.
 - **Don't** use shadows for separation; only the coach callout floats.
-- **Don't** round the answer boxes or swap the pill outline for filled buttons at rest.
+- **Don't** box a readout, or swap the pill outline for filled buttons at rest.
+- **Don't** fold long text into the deck; open it in the reading panel.
 - **Don't** use Pale (#949494) for text.

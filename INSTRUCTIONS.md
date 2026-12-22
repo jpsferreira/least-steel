@@ -56,9 +56,9 @@ Passing earns one star. A low **cost** earns two or three stars. Cost = steel ma
 
 | To do this | Do this |
 |---|---|
-| Add or change a support | Tap a node. Dashed teal rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. The box rises from the answer boxes at the bottom and the drawing shrinks to fit above it, so the drawing and the result stay in view as you choose. On a wide but short screen, and on a phone held sideways, the box opens beside the drawing instead. |
+| Add or change a support | Tap a node. Dashed teal rings mark where supports are allowed in this level. Pick Roller, Pin or Fixed in the box that opens. The box rises from the results at the bottom and the drawing shrinks to fit above it, so the drawing and the result stay in view as you choose. On a wide but short screen, and on a phone held sideways, the box opens beside the drawing instead. |
 | Change a member's section | Tap the member, on its bent shape or its straight outline, and pick a section. A **check mark** on a section means the whole structure would pass with it. |
-| Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or switch on **Select several** in the toolbar and tap them (handy on phones). The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A check mark means the structure passes if all of them get that section. **Select all members** and **Select all support nodes** are in the edit box. In the sandbox, Delete removes everything selected. |
+| Edit several at once | **Shift-click** (or Ctrl/Cmd-click) members or nodes to add them to the selection, or use **Select** in the toolbar: **Several** lets you tap them one by one, and **All members** or **All supports** (**All nodes** in the sandbox) picks everything at once. On phones the three are in the menu behind **Select**. The edit box then applies a section or support to all of them, and the arrow keys step each selected member lighter or heavier. A check mark means the structure passes if all of them get that section. In the sandbox, Delete removes everything selected. |
 | Read values at any point (Engineer view) | Tap a member where you want to read. The edit box shows the axial force N, shear V, moment M and deflection δ at that spot, and a teal marker shows where. With a mouse, drag along the member to scrub through it. |
 | Build an optional member (Two-storey frame, Roof truss, Bridge) | Tap a dashed member and give it a section. Choose None to remove it. |
 | Close the edit box | Tap the close button, tap empty space, or press Esc. |
@@ -103,7 +103,7 @@ The toggle at the top right switches between two views of the same game. Both ap
   - force diagrams and reactions;
   - the load-case row;
   - values at any point along a member;
-  - each member's checks, with **Show working** for the Eurocode 3 calculation.
+  - each member's checks, with the Eurocode 3 working.
 
 ### Reading the drawing
 
@@ -112,11 +112,11 @@ The toggle at the top right switches between two views of the same game. Both ap
 - **Thickness** shows section size.
 - On drawings with up to six members, each member is labelled with its section, unless a force diagram is on. On a phone the labels step aside while a member or node is selected; the edit box shows the section.
 - A **ring** marks the largest deflection (δ); it turns red when the deflection is past the limit. The **diamond** marks where the governing check is worst, labelled with the check, for example "Twisting" or "Buckling". Casual view shows it only once a member is near its limit; Engineer view always shows it, with the utilisation, for example "Buckling 96%".
-- In Engineer view, tap a member and open **Checks** to see its three checks side by side: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, χ<sub>LT</sub>, the buckling length and C<sub>1</sub>. **Show working** sets out each check step by step: formula, numbers and result, with its EN 1993-1-1 clause, followed by the simplifications the game makes.
+- In Engineer view, tap a member and press **Checks** to open its three checks at full size: bending + axial, shear and buckling. Each shows its utilisation and the forces behind it. For buckling it also shows χ, χ<sub>LT</sub>, the buckling length and C<sub>1</sub>. Below them, the working sets out each check step by step: formula, numbers and result, with its EN 1993-1-1 clause, followed by the simplifications the game makes.
 - An **open circle** at a joint is a **hinge**: no bending moment passes through it, and the moment diagram drops to zero there. In a frame joint where other members stay rigid, the circle sits just inside the hinged member.
 - A support that **settles** in the load case on show is drawn in its moved position, with an arrow and "settles 40 mm".
 - Member colours show each member's **worst** utilisation across all load cases. The deformed shape, diagrams and point values are for the case on show.
-- The **answer boxes** along the bottom show the result, sag or sway (whichever is closer to its limit), strength, cost and stars (the sandbox has no stars). The last box, **Next puzzle**, is always there. The moment you pass, it fills with teal and the stars you earned are stamped in. When a design costs less than your best so far, the cost box reads **New best** until your next change. **Why?** in the result box opens **What’s happening** above the boxes: it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result, and in Engineer view opens its checks.
+- The **results** along the bottom show the result, sag or sway (whichever is closer to its limit), strength, cost and stars (the sandbox has no stars). The button beside them, **Next puzzle**, is always there. The moment you pass, it fills with teal and the stars you earned are stamped in. When a design costs less than your best so far, the cost label reads **New best** until your next change. **Why?** beside the result opens **What’s happening** above it: it names the worst problem first, with what to change, then any other limit that is also exceeded. **Show me where** (once you pass, **Show the most loaded member**) selects the member that decides the result.
 - **Levels** at the top right opens the list of puzzles, grouped by chapter, with how many of each chapter you've solved and each puzzle's stars and best cost. Esc closes it.
 - Keyboard: Tab (or the *Skip to the structure* link) reaches every node and member in the drawing. Enter opens the edit box, keys 1–4 set a support, arrow keys change a section, and Esc closes the box and returns to the item.
 
@@ -136,7 +136,7 @@ Levels are grouped in chapters. The **Levels** list shows how many of each chapt
 
 | Chapter | Level | Idea it teaches |
 |---|---|---|
-| Beams | Tutorial | Four guided steps: a pin, a roller, a section that passes, then trimming steel. Not on the scoreboard. |
+| Beams | Tutorial | A guided flyover: place a pin and a roller, pick a section that passes, then a look at the results and Select. Skip it at any time; **More → Replay the tutorial** starts it again. Not on the scoreboard. |
 | | Simple span | Statics: a body in a plane needs three restraints. Deflection PL³/48EI. |
 | | Balcony | Cantilevers: the root carries the largest moment, the tip almost none. |
 | | Continuous beam | Intermediate supports cut moments and deflections dramatically. Includes self-weight. |

@@ -11,7 +11,7 @@ web
 The general public, in English. People play in four situations, all confirmed:
 
 - **A few minutes on a phone:** one level at a time, by touch.
-- **A sit-down session at a desk:** longer play with mouse and keyboard, Engineer view and Show working open, or the sandbox.
+- **A sit-down session at a desk:** longer play with mouse and keyboard, Engineer view and the checks open, or the sandbox.
 - **A class or course:** a teacher shares levels or custom levels by link. Students compare designs and read the working.
 - **Engineers playing for fun:** people who know Eurocode 3 and enjoy optimising. They want the numbers and a scoreboard.
 
@@ -39,14 +39,14 @@ The structure is analysed the way an engineer would analyse it, and checked agai
 - **Content:** 15 levels in three chapters (Beams; Frames; Trusses and arches), plus **Free build**, a sandbox. A level maker turns sandbox builds into custom levels.
 - **Two views, same rules:**
   - **Casual** says how hard members work in words: *lightly used*, *well used*, *near its limit*, *overloaded*.
-  - **Engineer** adds the force diagrams, reactions, load cases, a probe for reading values along a member, the checks and **Show working**.
+  - **Engineer** adds the force diagrams, reactions, load cases, a probe for reading values along a member, the checks and their working.
 - **Rules:**
   - Sag is the vertical deflection against each level's limit.
   - Sway is column storey drift, at most height/300.
   - Loads are factored 1.35 on self-weight and 1.5 on everything else.
   - The analysis is second order (P-Δ).
   - Members are checked to EN 1993-1-1 clauses 6.2 and 6.3.
-- **Terms players see:** sag, sway, strength, steel use, Show me where, The idea, Show working, Casual, Engineer.
+- **Terms players see:** sag, sway, strength, steel use, Show me where, The idea, Checks, Select, Casual, Engineer.
 - **Technical:**
   - Plain HTML and JavaScript modules, no framework.
   - `play.html` is generated from the source.

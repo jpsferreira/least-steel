@@ -53,7 +53,7 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .lk:hover{background:none}
 #ideaB{font-size:14px;color:var(--ink);margin-left:12px;white-space:nowrap}
 #ideaB[hidden]{display:none}
-.chip{display:inline-block;font-size:12px;line-height:1.4;padding:1px 9px;border-radius:999px;background:var(--tint);color:var(--spot);font-weight:700}
+.chip{color:var(--mut);white-space:nowrap}
 .seg2{display:flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
 .seg2 button{border:0;border-radius:0;min-height:37px;padding:4px 15px}
 .seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -75,7 +75,20 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .tog::before{content:"";width:12px;height:12px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:3px;flex:none}
 .tog[aria-pressed=true]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--ink)}
 .dseg{display:inline-flex;align-items:stretch;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
-.dseg .dl{font-weight:700;font-size:13px;line-height:35px;color:var(--mut);padding:0 4px 0 13px}
+/* a caption is for reading, so it sits outside the outline that marks what you can tap */
+.gr{display:inline-flex;align-items:center;gap:7px}
+.gr .dl{font-weight:700;font-size:13px;color:var(--mut)}
+#pickG[hidden]{display:none}
+/* the select buttons sit in the row; where it is short they move into a menu behind one Select button */
+#selB{display:none}
+#selP{position:static;inset:auto;margin:0;padding:0;width:auto;height:auto;background:none;color:inherit}
+.tbar #selP button+button{border-left:1px solid var(--line)}
+.tight>.dl{display:none}
+.tbar .tight #selB{display:inline-flex}.tbar .tight #selB.on{background:var(--ink);color:var(--bg)}
+.tight #selP:not(:popover-open){display:none}
+.tight #selP:popover-open{position:fixed;top:var(--my,110px);left:var(--mx,14px);display:flex;flex-direction:column;width:210px;border:2px solid var(--ink);border-radius:16px;background:var(--bg)}
+.tbar .tight #selP button{justify-content:flex-start;min-height:46px;padding:8px 16px;font-weight:600}
+.tbar .tight #selP button+button{border-left:0;border-top:1px solid var(--line)}
 .tbar .dseg button{border:0;border-radius:0;min-width:38px;min-height:35px;justify-content:center;background:transparent}
 .tbar .dseg button[hidden]{display:none}
 .dseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -105,6 +118,14 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 @keyframes pll{0%,100%{stroke-opacity:.08}50%{stroke-opacity:.3}}
 #coach{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--spot);color:var(--on-spot);padding:9px 16px;border-radius:14px;font-size:14.5px;line-height:1.4;box-shadow:0 8px 24px rgb(0 0 0/.14);z-index:3}
 #coach small{display:block;font-size:12px;font-weight:700;opacity:.85}
+/* the flyover: the page dims around a spotlight that travels to each thing, with its note beside it; it never blocks a tap */
+#spot{position:fixed;z-index:50;pointer-events:none;border:2px solid var(--spot);border-radius:14px;box-shadow:0 0 0 200vmax rgb(0 0 0/.52);transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1)}
+#spot[hidden]{display:none}
+#coach.fly{position:fixed;z-index:51;transform:none;width:min(330px,calc(100vw - 24px));padding:12px 16px;transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
+#coach .fb{display:flex;align-items:center;gap:16px;margin-top:8px}
+#coach .fb .lk{color:inherit;font-size:13.5px}#coach .fb [data-fly=skip]{margin-right:auto}
+#coach .fb button:not(.lk){background:var(--on-spot);border-color:var(--on-spot);color:var(--spot);min-height:36px}
+#coach :focus-visible{outline-color:currentColor}
 /* the note and the colour key share a band under the drawing; the drawing fits above its measured height */
 #band{position:absolute;left:var(--pad);right:var(--pad);bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:4px 12px;pointer-events:none}
 #note:empty{display:none}
@@ -128,6 +149,11 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .hd div{flex:1;font-size:14px;line-height:1.35}
 .hd h2{display:block;font-size:16px;font-weight:900}
 .hd span{color:var(--mut)}
+/* the editor's name, Checks and Close stay put while the rest scrolls */
+/* the offset cancels the deck's top padding, which sticky positioning counts */
+#deck .hd{position:sticky;top:-12px;z-index:1;background:var(--bg);margin-top:-12px;padding-top:12px}
+#deck{scroll-padding-top:66px}
+#pop .hd [data-ck]{flex:none}
 .x{min-height:38px;width:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
 /* options line up in one row, like a tray of parts */
 .opts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
@@ -149,15 +175,19 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .probe .ph,.probe .pt{color:var(--mut)}.probe .pt{font-size:12px}
 .probe .pv{display:flex;flex-wrap:wrap;gap:2px 14px}
 .probe b{font-weight:700;color:var(--spot)}
-.ckd{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;max-width:760px}
-.ckd summary{cursor:pointer;font-size:13.5px;list-style:none;display:flex;gap:8px;align-items:center;min-height:32px}
-.ckd summary::-webkit-details-marker{display:none}
-.ckd summary::before,.foot summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
-.ckd[open] summary::before,.foot[open] summary::before{transform:rotate(45deg)}
-.ckd summary b{font-weight:700}
+.ckd{margin-top:10px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+/* the reading panel: a member's checks and their working at full length, clear of the small editor */
+#ckDlg{width:min(920px,calc(100vw - 24px))}
+#ckDlg .in{padding:0 26px 26px}
+#ckDlg .hd{position:sticky;top:0;background:var(--bg);padding:18px 0 10px;margin:0}
+#ckDlg .hd h2{font-size:22px;letter-spacing:-.02em}
+#ckDlg .cks{font-size:14.5px;gap:8px;max-width:640px}
+#ckDlg .wk{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#ckDlg .wcols{columns:2 340px;column-gap:36px}#ckDlg .ws{break-inside:avoid}
+.foot summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
+.foot[open] summary::before{transform:rotate(45deg)}
 .cks{display:grid;gap:4px;margin:6px 0 0;font-size:13px}
-.wk{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px;font-size:12.5px;line-height:1.45}
-.ckd .wk>summary::before{transform:rotate(-45deg)}.ckd .wk[open]>summary::before{transform:rotate(45deg)}
+.wk{margin-top:14px;border-top:1px solid var(--line);padding-top:8px;font-size:12.5px;line-height:1.45}
 .wk .wh{color:var(--mut);margin:4px 0}
 .ws h3,.wsn{font-weight:700;font-size:13px;margin:10px 0 2px;display:flex;justify-content:space-between;gap:8px}
 .ws h3 span{color:var(--mut);font-weight:400}
@@ -179,12 +209,12 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #cmp{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--tint);font-size:14px;line-height:1.45;max-width:75ch}
 #cmp ul{margin:6px 0 0;padding-left:18px}#cmp li{margin:2px 0}#cmp b{color:var(--spot)}#cmp span{color:var(--mut);font-size:13px}
 
-/* the tray: answer boxes, labels set above them as in a puzzle book */
-#hud{grid-area:tray;display:grid;grid-template:"res def str cost star next"/1.5fr 1.2fr 1.2fr .75fr .8fr 1.3fr;gap:12px;padding:28px var(--pad) 12px;border-top:3px solid var(--ink);align-items:stretch}
+/* the tray: figures to read stand on the page without a box; only what you can tap (Why, Next) has an outline or a fill */
+#hud{grid-area:tray;display:grid;grid-template:"res def str cost star next"/1.5fr 1.2fr 1.2fr .75fr .8fr 1.3fr;gap:12px 28px;padding:26px var(--pad) 12px;border-top:3px solid var(--ink);align-items:stretch}
 #hud .hs{grid-area:res}#mDef{grid-area:def}#mStr{grid-area:str}#hud .hc{grid-area:cost}#hud .hst{grid-area:star}#hNext{grid-area:next}
-#hud>div{position:relative;border:2px solid var(--ink);min-height:60px;padding:6px 14px;display:flex;align-items:center;gap:8px}
-#hud .lab{position:absolute;left:-2px;bottom:100%;margin-bottom:5px;font-weight:800;font-size:12.5px;line-height:1;white-space:nowrap}
-#hud .val{display:flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(16px,1.45vw,21px);line-height:1.15;letter-spacing:-.01em;flex:1}
+#hud>div{position:relative;min-height:56px;padding:2px 0 8px;display:flex;align-items:center;gap:8px}
+#hud .lab{position:absolute;left:0;bottom:100%;margin-bottom:0;color:var(--mut);font-weight:700;font-size:12.5px;line-height:1;white-space:nowrap}
+#hud .val{display:flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(16px,1.45vw,21px);line-height:1.15;letter-spacing:-.01em}
 #hud .dot{width:10px;height:10px;border-radius:50%;flex:none}
 #whyB{flex:none;min-height:32px;padding:2px 12px;font-size:13px}
 #whyB[aria-expanded=true]{background:var(--ink);color:var(--bg)}
@@ -193,12 +223,12 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #hud .meter .t b{font-weight:800;font-size:clamp(20px,2vw,28px);letter-spacing:-.02em}
 #hud .meter .t span{font-size:13px;color:var(--mut);font-weight:500}
 #hud .meter .t b.w{font-size:clamp(16px,1.45vw,21px);letter-spacing:-.01em;line-height:1.15}
-.meter .tr{position:absolute;left:0;right:0;bottom:0;height:4px}
+.meter .tr{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--line)}
 .meter .fl{height:100%;transition:width .35s cubic-bezier(.2,.8,.2,1)}
 .meter .lim{position:absolute;bottom:0;width:2px;height:9px;background:var(--ink)}
 #stars{display:flex;gap:4px;color:var(--ink)}
 .st{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.st .f{fill:currentColor}
-#hNext{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;border:2px solid var(--ink);border-radius:0;background:var(--ink);color:var(--bg);padding:5px 16px;min-height:60px}
+#hNext{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;border:2px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--bg);padding:5px 16px;min-height:60px}
 #hNext small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
 #hNext b{font-size:clamp(14px,1.25vw,17px);font-weight:800;line-height:1.15}
 #hNext:hover{opacity:.9}
@@ -207,7 +237,7 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #hNext{position:relative;isolation:isolate}
 #hNext.solved.win{background:var(--ink);border-color:var(--ink)}
 /* the curve still moves at the end, so the last of the ink doesn't hang at the edge */
-#hNext.solved.win::before{content:"";position:absolute;inset:-2px;z-index:-1;background:var(--spot);animation:wipe .34s cubic-bezier(.2,.65,.45,.9) both}
+#hNext.solved.win::before{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:inherit;background:var(--spot);animation:wipe .34s cubic-bezier(.2,.65,.45,.9) both}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 #stars .st.stamp .f{transform-box:fill-box;transform-origin:center;animation:stamp .36s cubic-bezier(.16,1,.3,1) both}
 @keyframes stamp{from{opacity:0;transform:scale(1.7)}}
@@ -283,9 +313,8 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 
 /* wide screens: the engineer's readout beside the parts, so the deck stays low */
 @media (min-width:1000px) and (min-height:781px){
- body[data-mode=eng] .cols{grid-template:minmax(176px,auto)/minmax(0,1fr) minmax(300px,36%);column-gap:32px}
- .side{contain:size;align-self:stretch;overflow:auto;overscroll-behavior:contain;padding:0 6px 22px 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
- .side .probe{margin-top:0}.side .ckd{max-width:none}
+ body[data-mode=eng] .cols{grid-template-columns:minmax(0,1fr) minmax(300px,36%);column-gap:32px}
+ .side .probe{margin-top:0}
 }
 /* wide but short screens: the deck sits beside the drawing, as on a phone on its side */
 @media (min-width:1000px) and (max-height:780px){
@@ -303,8 +332,8 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  .ctl>button{width:40px;padding:0;justify-content:center}
  .seg2 button{padding:4px 11px}
  .brief{font-size:14.5px}
- #hud{grid-template:"res res next next" auto "def str cost star" auto/1.15fr 1.15fr .8fr .9fr;gap:20px 8px;padding:20px var(--pad) 8px}
- #hud .lab{font-size:12px;margin-bottom:4px}
+ #hud{grid-template:"res res next next" auto "def str cost star" auto/1.15fr 1.15fr .8fr .9fr;gap:18px 14px;padding:18px var(--pad) 8px}
+ #hud .lab{font-size:12px}
  #hud .meter .t b.w{font-size:15px;line-height:1.1}
  #band{flex-direction:column;align-items:flex-start}
  body:has(#deck:not([hidden])) :is(.head h1,.brief){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}   /* while editing, the heading folds to its top row; screen readers keep it */
@@ -312,7 +341,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  #hud.sbx{grid-template-areas:"res res next next" "def str cost cost"}
  #hud:has(#hNext[hidden]){grid-template-areas:"res res res res" "def str cost star"}
  #hud.sbx:has(#hNext[hidden]){grid-template-areas:"res res res res" "def str cost cost"}
- #hud>div{min-height:48px;padding:4px 8px 8px}   /* the limit tick rises 9 px, clear of the second line */
+ #hud>div{min-height:46px;padding:3px 0 8px}   /* the limit tick rises 9 px, clear of the second line */
  #hud .hs .dot{display:none}
  #hud .meter .t{flex-direction:column;gap:0}
  #hud .meter .t b,#cost{font-size:20px}
@@ -328,8 +357,8 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  #tools{padding-bottom:0}#tools:empty{display:none}#tools .dseg button{padding:4px 9px}
  #cases{padding-top:0}
  #cases[hidden]{display:none}
- #lvDlg{width:100vw;max-width:100vw;max-height:100svh;height:100svh;border-radius:0;border:0;margin:0}
- #lvDlg .in{padding:16px 16px 28px}
+ #lvDlg,#ckDlg{width:100vw;max-width:100vw;max-height:100svh;height:100svh;border-radius:0;border:0;margin:0}
+ #lvDlg .in{padding:16px 16px 28px}#ckDlg .in{padding:0 16px 28px}
 }
 /* a phone on its side: title, tools and controls share one bar; one slim tray row; the deck sits beside the drawing */
 /* the name keeps one line down to 346 px, where its mark gives way; below that it wraps */
@@ -349,13 +378,14 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  .tbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:edge linear both;animation-timeline:scroll(self inline)}
  .tbar .bar{display:contents}
  #hint,.tbar .dl,#cases .cl{display:none}
- /* the case on show and the Shape switch come before Select several, which rarely matters sideways */
- .bar .vw{margin-left:0}.tbar #vMulti{order:3}
+ /* the case on show and the Shape switch come before Select, which rarely matters sideways */
+ .bar .vw{margin-left:0}.tbar #pickG{order:3}
  .tbar button,#cases button{min-height:34px}
+ #deck .hd{top:-10px;margin-top:-10px;padding-top:10px}
  #deck{min-width:min(300px,40vw);contain:inline-size;max-height:none;border-top:2px solid var(--ink);border-left:2px solid var(--ink);padding:10px 12px;animation-name:slide}
  .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.opts button{max-width:none}
- #hud{gap:8px;padding:4px var(--pad);border-top-width:2px;grid-template-columns:1.9fr 1.2fr 1.1fr .7fr .75fr 1.25fr}
- #hud>div,#hNext{min-height:40px;padding:2px 10px}
+ #hud{gap:8px 16px;padding:4px var(--pad);border-top-width:2px;grid-template-columns:1.9fr 1.2fr 1.1fr .7fr .75fr 1.25fr}
+ #hud>div{min-height:40px;padding:2px 0}#hNext{min-height:40px;padding:2px 10px}
  #hud .meter{padding-bottom:5px}
  #hud>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:0 8px}
  #hud .meter .t{flex-wrap:nowrap;white-space:nowrap}
@@ -385,7 +415,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 /* touch screens: 44 px targets, and no keyboard or mouse hints */
 .tch{display:none}
 @media (pointer:coarse){
- button:not(.lk),summary,.seg2 button,.ckd summary,#showMe,#cases button,.hg button,#whyB{min-height:44px}
+ button:not(.lk),summary,.seg2 button,#showMe,#cases button,.hg button,#whyB{min-height:44px}
  .dseg .dl{line-height:44px}
  .x,.tbar .dseg button,.tbar .ic,.ctl>button{min-width:44px}.x{width:44px}
  .tbar .dseg button{min-height:44px}
@@ -414,9 +444,9 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <span id="tools"></span>
 <div class="bar">
 <button id="undo" class="ic" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ic" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-<button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Select several</button><span id="hint"></span>
-<span class="dseg vw" role="group" aria-label="Show"><span class="dl">Show</span><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span>
-<span class="dseg eng" id="dia" role="group" aria-label="Force diagram"><span class="dl">Diagram</span><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span>
+<span class="gr" id="pickG"><span class="dl">Select</span><button id="selB" popovertarget="selP" aria-haspopup="true">Select</button><span class="dseg" id="selP" popover role="group" aria-label="Select"><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Several</button><button data-all="m">All members</button><button data-all="n">All supports</button></span></span><span id="hint"></span>
+<span class="gr vw"><span class="dl">Show</span><span class="dseg" role="group" aria-label="Show"><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span></span>
+<span class="gr eng" id="dia"><span class="dl">Diagram</span><span class="dseg" role="group" aria-label="Force diagram"><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span></span>
 </div>
 <div id="cases" class="eng" role="group" aria-label="Load case" hidden></div>
 </div>
@@ -439,6 +469,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 </div>
 </div>
 
+<div id="spot" hidden></div>
 <div id="hud" aria-live="polite">
 <div class="hs"><span class="lab">Result</span><span class="val"><span class="dot" id="hDot"></span><span id="status"></span></span><button id="whyB" aria-expanded="false" aria-controls="deck">Why?</button></div>
 <div class="meter" id="mDef"></div>
@@ -460,9 +491,9 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <form id="nameF"><label>Your name on the board<input id="nick" maxlength="16" autocomplete="nickname" placeholder="2–16 characters"></label><button>Save</button></form>
 <details class="foot" id="priv"><summary>Privacy, and deleting your entry</summary>
 <p>The scoreboard is optional. Once you save a name, each design that beats your posted best is sent automatically. Your name, cost and rank are public.</p>
-<p>Your name, your best designs, their costs and when you posted them are kept until you delete them. A random key in this browser identifies you; the server keeps only a scrambled form of it. To limit spam, it also keeps a scrambled form of your IP address, for up to half an hour.</p>
-<p>Cloudflare runs the scoreboard and handles your IP address to do so. Its database backups can hold deleted entries for up to 30 days.</p>
-<p>If you clear this browser’s data, you lose the key and can’t delete your entry here. Ask on <a id="contact" target="_blank" rel="noopener">the game’s issues page</a> instead. It is public and needs a GitHub account, so give only your scoreboard name.</p>
+<p>Your name, your best designs, their costs and when you posted them are kept until you delete them. Your IP address is used to limit spam, and what is kept of it goes within half an hour.</p>
+<p>A hosting company runs the scoreboard for the game, so it handles your IP address too. Deleted entries can stay in backups for up to 30 days.</p>
+<p>Only this browser can delete your entry. If you clear its data, ask on <a id="contact" target="_blank" rel="noopener">the game’s issues page</a> instead. It is public and needs a GitHub account, so give only your scoreboard name.</p>
 <button id="forget">Delete my scoreboard entry</button><p id="forgetS" role="status"></p></details>
 </div>
 </div>
@@ -470,13 +501,14 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 
 <div id="moreP" popover>
 <div class="grp">
-<button id="reset">Reset level</button>
+<button id="reset">Reset level</button><button id="tourB">Replay the tutorial</button>
 <button id="share">Share link</button><button id="ioBtn">Export or import</button>
 <button id="makeBtn" hidden>Make a level from this</button><button id="delLvl" hidden>Delete this level</button>
 </div>
-<details class="foot"><summary>How it’s calculated</summary><p>Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Second-order (P-Δ) frame analysis with rigid joints unless hinged. Sag and column sway (height/300) at working loads. Members checked to Eurocode 3 (EN 1993-1-1, γ<sub>M</sub> = 1.0) at 1.35 × self-weight + 1.5 × other loads: bending with axial force, shear, and flexural and lateral-torsional buckling between restraints. Self-weight only where a level says so. Cost = steel mass in kg plus support cost. In Engineer view, tap a member and open its checks to see the working.</p></details>
+<details class="foot"><summary>How it’s calculated</summary><p>Steel S235: E = 210 GPa, f<sub>y</sub> = 235 MPa. Second-order (P-Δ) frame analysis with rigid joints unless hinged. Sag and column sway (height/300) at working loads. Members checked to Eurocode 3 (EN 1993-1-1, γ<sub>M</sub> = 1.0) at 1.35 × self-weight + 1.5 × other loads: bending with axial force, shear, and flexural and lateral-torsional buckling between restraints. Self-weight only where a level says so. Cost = steel mass in kg plus support cost. In Engineer view, tap a member and choose Checks.</p></details>
 </div>
 
+<dialog id="ckDlg" aria-labelledby="ckT"><div class="in"><div class="hd"><div><h2 id="ckT"></h2><span id="ckS"></span></div><button class="x" id="ckX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="ckB"></div></div></dialog>
 <dialog id="io" aria-live="polite"></dialog>
 
 <script type="module" src="src/app.js"></script>

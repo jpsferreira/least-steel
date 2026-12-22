@@ -29,6 +29,8 @@ related_targets: ["src/app.js"]
 
 **ACCEPTED (by the user on 2026-12-20: "accept the sideways row"):** on a phone held sideways, the tool row ends in its edge fade right against the Casual/Engineer switch, with no gap, and Select several can be cut under the fade. At 667x375 in Engineer view with four load cases, Shape follows the cases and needs a scroll. A gap or an icon-only Select several would cost drawing width on the smallest phones.
 
+**CHANGED (approved by the user on 2026-12-22, after player feedback):** the answer boxes lost their outlines, because players took them for buttons; only what can be tapped is outlined or filled. Select several became the Select group. The checks and their working moved from the deck to a reading panel. The tutorial became a flyover.
+
 **FORM:** Bottom tray (grounded structure 2) fused with the Puzzle page's answer boxes (structure 3), by the user's choice; seed:c39bc7ba28e59e1d.
 
 **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
