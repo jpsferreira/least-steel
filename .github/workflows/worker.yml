@@ -27,4 +27,4 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: worker
-          preCommands: npx wrangler d1 execute beamlab --remote --file schema.sql
+          preCommands: npx wrangler d1 execute least-steel --remote --file schema.sql

@@ -1,4 +1,4 @@
-# Beam lab
+# Least Steel
 
 **New here? Start with [INSTRUCTIONS.md](INSTRUCTIONS.md)**: how to play, how to put it online, and how to switch on the scoreboard. To play straight away, double-click `play.html`.
 
@@ -55,9 +55,9 @@ You need a free Cloudflare account.
 
 ```sh
 npx wrangler login
-npx wrangler d1 create beamlab            # copy the database_id it prints into worker/wrangler.toml
+npx wrangler d1 create least-steel            # copy the database_id it prints into worker/wrangler.toml
 cd worker
-npx wrangler d1 execute beamlab --remote --file schema.sql
+npx wrangler d1 execute least-steel --remote --file schema.sql
 npx wrangler secret put SALT              # any long random string (used to hash IP addresses)
 cd ..
 ```
@@ -65,7 +65,7 @@ cd ..
 In `worker/wrangler.toml`, set `ALLOWED_ORIGINS` to your site, for example `"https://YOUR-USER.github.io"`. Then:
 
 ```sh
-npm run deploy:worker                     # prints https://beam-lab-scores.YOUR-NAME.workers.dev
+npm run deploy:worker                     # prints https://least-steel-scores.YOUR-NAME.workers.dev
 ```
 
 Put that address in `src/config.js` as `API`, and a public email or web address for privacy requests as `CONTACT` (the tests fail if `API` is set without it). Commit and push. The scoreboard appears at the bottom of the Levels list.

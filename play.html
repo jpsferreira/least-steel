@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Beam lab (offline)</title>
+<title>Least Steel: a structures puzzle book (offline)</title>
 <meta name="description" content="An academic puzzle game about 2D structures: place supports and choose steel sections so beams, frames, trusses and arches carry their loads. A live stiffness-method solver draws deformed shapes, N, V and M diagrams and reactions, and checks Eurocode 3 strength, buckling and deflection across load cases.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 0 34 34'%3E%3Cstyle%3Epath%7Bfill:%23151515%7D@media (prefers-color-scheme:dark)%7Bpath%7Bfill:%23ececec%7D%7D%3C/style%3E%3Cpath d='M2 2h26v5H17.5v20H28v5H2v-5h10.5V7H2Z'/%3E%3C/svg%3E">
 <style>
@@ -297,6 +297,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 @media(max-width:640px){
  .head{padding-top:8px;padding-bottom:2px}
  .run{font-size:13px}.run .rc{display:none}
+ .run b{white-space:nowrap}
  .ctl .lt{display:none}
  .ctl>button{width:40px;padding:0;justify-content:center}
  .seg2 button{padding:4px 11px}
@@ -330,6 +331,8 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  #lvDlg .in{padding:16px 16px 28px}
 }
 /* a phone on its side: title, tools and controls share one bar; one slim tray row; the deck sits beside the drawing */
+/* the name keeps one line on the narrowest phones; its mark gives way */
+@media(max-width:375px){.run svg{display:none}}
 @media (orientation:landscape) and (max-height:500px){
  .app{grid-template:"ttl tools ctl" auto "cv cv deck" minmax(0,1fr) "tray tray tray" auto/auto minmax(0,1fr) auto}
  .app:has(#deck[hidden]){grid-template-areas:"ttl tools ctl" "cv cv cv" "tray tray tray"}
@@ -393,7 +396,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <a class="skip" id="skip" href="#stage">Skip to the structure</a>
 <div class="app">
 <header class="head">
-<p class="run"><b><svg class="ico" width="16" height="18" viewBox="0 0 30 34" aria-hidden="true"><path d="M2 2h26v5H17.5v20H28v5H2v-5h10.5V7H2Z" fill="currentColor"/></svg>Beam lab</b><span class="rc" id="runCh"></span></p>
+<p class="run"><b><svg class="ico" width="16" height="18" viewBox="0 0 30 34" aria-hidden="true"><path d="M2 2h26v5H17.5v20H28v5H2v-5h10.5V7H2Z" fill="currentColor"/></svg>Least Steel</b><span class="rc" id="runCh"></span></p>
 <div class="ctl">
 <div class="seg2" id="mode" role="group" aria-label="View"><button data-mode="casual" aria-pressed="true" title="Just the result">Casual</button><button data-mode="eng" aria-pressed="false" title="Forces, diagrams, reactions and the Eurocode working">Engineer</button></div>
 <button id="lvBtn" aria-haspopup="dialog" aria-label="Levels"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lt">Levels</span></button>
@@ -476,7 +479,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 
 <script>
 {
-// Beam lab core: section catalogue, levels and a 2D frame solver (stiffness method).
+// Least Steel core: section catalogue, levels and a 2D frame solver (stiffness method).
 // Shared by the browser game (src/app.js) and the scoreboard Worker (worker/src/index.js),
 // so the server re-checks every submitted design with exactly the same code.
 // Units: m, kN, kN/m, kNm; E in kN/m²; stresses reported in MPa.
@@ -957,11 +960,12 @@ const BEST={
  arch:{"sup":[2,0,0,0,0,0,2],"sec":[2,3,2,2,3,3]}
 };
 
-// Beam lab game UI. The solver and levels live in core.js; the scoreboard client in board.js.
+// Least Steel game UI. The solver and levels live in core.js; the scoreboard client in board.js.
 
 
 
 const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop');
+// 'beamlab' is the working title: it stays in storage keys and data types so saved progress and designs keep opening
 const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
 // progress is keyed by level id, so adding or reordering levels never mixes up saved stars
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
@@ -1593,13 +1597,13 @@ function payload(){const L=lv(),m=md();
 const what=d=>d.type==='beamlab-model'?'your sandbox build':d.type==='beamlab-level'?`your level “${d.level.name}” with your current design`:`your design for “${lv().name}”`;
 // open anything shared (link or JSON); throws a readable error if it can't
 function openShared(d){
- if(!d||typeof d!=='object')throw new Error('this is not Beam lab data');
+ if(!d||typeof d!=='object')throw new Error('this is not Least Steel data');
  if(d.type==='beamlab-design'){const i=LV.findIndex(l=>l.id===d.level&&!l.custom&&!l.sandbox);if(i<0)throw new Error('it is for a level this version of the game does not have');
   const m=applyDesign(LV[i],d.design);push(i);models[i]=m;goLevel(i);
   toast(d.v===LV[i].v?`Opened a shared design for ${LV[i].name}`:`Opened a design made for an older version of ${LV[i].name}`);return}
  if(d.type==='beamlab-model'){const m=cleanModel(d.model);push(SBX);models[SBX]=m;goLevel(SBX);toast('Opened a shared sandbox build');return}
  if(d.type==='beamlab-level'){const L=cleanLevel(d.level),i=addCustom(L);if(d.design){try{const m=applyDesign(LV[i],d.design);push(i);models[i]=m}catch(e){}}goLevel(i);toast(`Opened the level “${LV[i].name}”`);return}
- throw new Error('this is not Beam lab data')}
+ throw new Error('this is not Least Steel data')}
 // set by the Claude artifact build: links and downloads don't work inside an embedded page
 const EMBED=!!window.BEAMLAB_EMBED;if(EMBED)$('share').hidden=true;
 const io=$('io');
@@ -1616,7 +1620,7 @@ function showIO(){
  io.innerHTML=`<div class="ioh"><h2>Export or import</h2>${XB}</div>
   <h3>Export ${esc(what(d))}</h3><textarea id="ioOut" readonly rows="5" aria-label="Exported JSON">${esc(txt)}</textarea>
   <div class="row"><button id="ioCopyJ">Copy</button>${EMBED?'':'<button id="ioDown">Download .json</button>'}</div>
-  <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Beam lab JSON here" aria-label="JSON to import"></textarea>
+  <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Least Steel JSON here" aria-label="JSON to import"></textarea>
   <div class="row"><label class="file">Choose a file<input id="ioFile" type="file" accept=".json,application/json"></label><button id="ioImp">Import</button></div><p id="ioErr" class="warn" hidden></p>`;
  io.showModal();
 }
@@ -1654,7 +1658,7 @@ io.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)retur
  if(b.dataset.close!==undefined)return closeIO();
  if(b.id==='ioCopy'){const inp=$('ioUrl');navigator.clipboard.writeText(inp.value).then(()=>toast('Link copied'),()=>{inp.select();toast('Select the link and copy it')})}
  if(b.id==='ioCopyJ'){const t=$('ioOut');navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>{t.select();toast('Select the text and copy it')})}
- if(b.id==='ioDown'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('ioOut').value],{type:'application/json'}));a.download=`beam-lab-${lv().id}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+ if(b.id==='ioDown'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('ioOut').value],{type:'application/json'}));a.download=`least-steel-${lv().id}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
  if(b.id==='ioImp')importText($('ioIn').value);
  if(b.id==='mkGo')makeLevel();
 });

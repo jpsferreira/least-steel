@@ -17,7 +17,7 @@ if (/(url\(|href=")fonts\//.test(html)) throw new Error('play.html would still p
 const tag = '<script type="module" src="src/app.js"></script>';
 if (!html.includes(tag)) throw new Error('script tag not found in index.html');
 html = html.replace(tag, () => `<script>\n{\n${core}\n${app}\n}\n</script>`)
-  .replace('<title>Beam lab</title>', '<title>Beam lab (offline)</title>');
+  .replace(' puzzle book</title>', ' puzzle book (offline)</title>');
 // fail the build rather than ship a page that doesn't run
 const body = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 try { new Function(body); } catch (e) { throw new Error('play.html would not run: ' + e.message); }

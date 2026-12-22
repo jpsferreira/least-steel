@@ -1,4 +1,4 @@
-// Beam lab core: section catalogue, levels and a 2D frame solver (stiffness method).
+// Least Steel core: section catalogue, levels and a 2D frame solver (stiffness method).
 // Shared by the browser game (src/app.js) and the scoreboard Worker (worker/src/index.js),
 // so the server re-checks every submitted design with exactly the same code.
 // Units: m, kN, kN/m, kNm; E in kN/m²; stresses reported in MPa.

@@ -1,5 +1,5 @@
 ---
-name: Beam lab
+name: Least Steel
 description: A puzzle game about building steel structures, set as a page in a puzzle book.
 colors:
   paper: "#ffffff"
@@ -151,7 +151,7 @@ components:
     padding: "8px 18px"
 ---
 
-# Design System: Beam lab
+# Design System: Least Steel
 
 ## Overview
 

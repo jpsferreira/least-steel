@@ -1,6 +1,6 @@
-# Beam lab — instructions
+# Least Steel — instructions
 
-Beam lab is a puzzle game about 2D structures. In each level you place supports and choose steel sections so a beam or frame carries its loads without bending too much or yielding, using as little steel as you can.
+Least Steel is a puzzle game about 2D structures. In each level you place supports and choose steel sections so a beam or frame carries its loads without bending too much or yielding, using as little steel as you can.
 
 **Contents**
 
@@ -252,7 +252,7 @@ The automatic tests check results against hand calculations:
 
 You need a free GitHub account. Choose one way to get the files into a GitHub repository.
 
-**Option A — ask Claude to push it.** Connect GitHub to Claude, create an empty repository, and give Claude its name, for example `your-user/beam-lab`.
+**Option A — ask Claude to push it.** Connect GitHub to Claude, create an empty repository, and give Claude its name, for example `your-user/least-steel`.
 
 **Option B — GitHub Desktop (no command line).**
 
@@ -263,8 +263,8 @@ You need a free GitHub account. Choose one way to get the files into a GitHub re
 **Option C — command line.** Create an empty repository on github.com first, then:
 
 ```sh
-cd beam-lab
-git remote add origin https://github.com/YOUR-USER/beam-lab.git
+cd least-steel
+git remote add origin https://github.com/YOUR-USER/least-steel.git
 git push -u origin main
 ```
 
@@ -275,13 +275,13 @@ Uploading through the github.com website is not recommended. It often skips the 
 1. On github.com, open the repository → **Settings → Pages**.
 2. Under **Source**, choose **GitHub Actions**.
 3. Open the **Actions** tab and wait for **Test and publish site** to show a green tick (about a minute). Run it again from that tab if it ran before you changed the setting.
-4. Your game is at `https://YOUR-USER.github.io/beam-lab/`. The offline copy is at `…/play.html`.
+4. Your game is at `https://YOUR-USER.github.io/least-steel/`. The offline copy is at `…/play.html`.
 
 Every time you push a change, the tests run and the site updates. If a test fails, the site is not updated.
 
 ## 6. Turn on the online scoreboard (Cloudflare)
 
-The scoreboard needs a small server. Cloudflare's free plan is enough. You need [Node.js](https://nodejs.org/) (LTS version) installed. Run these commands in a terminal inside the `beam-lab` folder.
+The scoreboard needs a small server. Cloudflare's free plan is enough. You need [Node.js](https://nodejs.org/) (LTS version) installed. Run these commands in a terminal inside the `least-steel` folder.
 
 1. **Install the tools** (once):
    ```sh
@@ -293,13 +293,13 @@ The scoreboard needs a small server. Cloudflare's free plan is enough. You need 
    ```
 3. **Create the database:**
    ```sh
-   npx wrangler d1 create beamlab
+   npx wrangler d1 create least-steel
    ```
    It prints a `database_id`. Open `worker/wrangler.toml` and paste it over the zeros.
 4. **Create the tables:**
    ```sh
    cd worker
-   npx wrangler d1 execute beamlab --remote --file schema.sql
+   npx wrangler d1 execute least-steel --remote --file schema.sql
    ```
 5. **Set a secret salt.** It's used to hide players' IP addresses. Type any long random text when asked:
    ```sh
@@ -310,10 +310,10 @@ The scoreboard needs a small server. Cloudflare's free plan is enough. You need 
    ```sh
    npx wrangler deploy
    ```
-   It prints an address like `https://beam-lab-scores.YOUR-NAME.workers.dev`. Open that address followed by `/api/health` in a browser; you should see `{"ok":true,...}`.
+   It prints an address like `https://least-steel-scores.YOUR-NAME.workers.dev`. Open that address followed by `/api/health` in a browser; you should see `{"ok":true,...}`.
 8. **Connect the game to it.** In `src/config.js`, set the server address, and an email or web address where players can ask about their data. The contact is public, and the tests fail without it:
    ```js
-   export const API = 'https://beam-lab-scores.YOUR-NAME.workers.dev';
+   export const API = 'https://least-steel-scores.YOUR-NAME.workers.dev';
    export const CONTACT = 'you@example.com';
    ```
    Commit and push. Once the site updates, a **Scoreboard** section appears at the bottom of the **Levels** list.
@@ -334,8 +334,8 @@ After that, the server redeploys whenever `src/core.js` or `worker/` changes. Un
 - **Privacy, and deleting your entry**, under the name box, says what is stored and has a button that deletes the player's name and scores.
 - If someone lost their key and writes to you, first check the entry is theirs (names aren't unique). Then, in the `worker` folder, find the player id and delete the scores before the player:
   ```sh
-  npx wrangler d1 execute beamlab --remote --command "SELECT p.player, p.name, s.level, s.cost FROM players p JOIN scores s USING(player) WHERE p.name='NAME'"
-  npx wrangler d1 execute beamlab --remote --command "DELETE FROM scores WHERE player='ID'; DELETE FROM players WHERE player='ID'"
+  npx wrangler d1 execute least-steel --remote --command "SELECT p.player, p.name, s.level, s.cost FROM players p JOIN scores s USING(player) WHERE p.name='NAME'"
+  npx wrangler d1 execute least-steel --remote --command "DELETE FROM scores WHERE player='ID'; DELETE FROM players WHERE player='ID'"
   ```
 
 ## 7. Change or add levels

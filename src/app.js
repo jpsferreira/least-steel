@@ -1,8 +1,9 @@
-// Beam lab game UI. The solver and levels live in core.js; the scoreboard client in board.js.
+// Least Steel game UI. The solver and levels live in core.js; the scoreboard client in board.js.
 import {E,FY,GM0,GM1,LAM1,SECS,SUPS,RES,SUPC,LV,build,solve,analyse,grade,designOf,at,applyDesign,withCase,searchGen,starsFor,cleanLevel,cleanModel,levelFromModel,FMAX,QMAX,NMAX,MMAX,XYMAX,supsAt,working,SANDBOX_SEC} from './core.js';
 import {BEST} from './best-designs.js';
 import * as board from './board.js';
 const $=id=>document.getElementById(id),svg=$('svg'),pop=$('pop');
+// 'beamlab' is the working title: it stays in storage keys and data types so saved progress and designs keep opening
 const store={get(k){try{return JSON.parse(localStorage.getItem('beamlab:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('beamlab:'+k,JSON.stringify(v))}catch(e){}}};
 // progress is keyed by level id, so adding or reordering levels never mixes up saved stars
 const best=Object.fromEntries(Object.entries(store.get('stars')||{}).filter(([k])=>LV.some(l=>l.id===k)));
@@ -634,13 +635,13 @@ function payload(){const L=lv(),m=md();
 const what=d=>d.type==='beamlab-model'?'your sandbox build':d.type==='beamlab-level'?`your level “${d.level.name}” with your current design`:`your design for “${lv().name}”`;
 // open anything shared (link or JSON); throws a readable error if it can't
 function openShared(d){
- if(!d||typeof d!=='object')throw new Error('this is not Beam lab data');
+ if(!d||typeof d!=='object')throw new Error('this is not Least Steel data');
  if(d.type==='beamlab-design'){const i=LV.findIndex(l=>l.id===d.level&&!l.custom&&!l.sandbox);if(i<0)throw new Error('it is for a level this version of the game does not have');
   const m=applyDesign(LV[i],d.design);push(i);models[i]=m;goLevel(i);
   toast(d.v===LV[i].v?`Opened a shared design for ${LV[i].name}`:`Opened a design made for an older version of ${LV[i].name}`);return}
  if(d.type==='beamlab-model'){const m=cleanModel(d.model);push(SBX);models[SBX]=m;goLevel(SBX);toast('Opened a shared sandbox build');return}
  if(d.type==='beamlab-level'){const L=cleanLevel(d.level),i=addCustom(L);if(d.design){try{const m=applyDesign(LV[i],d.design);push(i);models[i]=m}catch(e){}}goLevel(i);toast(`Opened the level “${LV[i].name}”`);return}
- throw new Error('this is not Beam lab data')}
+ throw new Error('this is not Least Steel data')}
 // set by the Claude artifact build: links and downloads don't work inside an embedded page
 const EMBED=!!window.BEAMLAB_EMBED;if(EMBED)$('share').hidden=true;
 const io=$('io');
@@ -657,7 +658,7 @@ function showIO(){
  io.innerHTML=`<div class="ioh"><h2>Export or import</h2>${XB}</div>
   <h3>Export ${esc(what(d))}</h3><textarea id="ioOut" readonly rows="5" aria-label="Exported JSON">${esc(txt)}</textarea>
   <div class="row"><button id="ioCopyJ">Copy</button>${EMBED?'':'<button id="ioDown">Download .json</button>'}</div>
-  <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Beam lab JSON here" aria-label="JSON to import"></textarea>
+  <h3>Import</h3><textarea id="ioIn" rows="4" placeholder="Paste Least Steel JSON here" aria-label="JSON to import"></textarea>
   <div class="row"><label class="file">Choose a file<input id="ioFile" type="file" accept=".json,application/json"></label><button id="ioImp">Import</button></div><p id="ioErr" class="warn" hidden></p>`;
  io.showModal();
 }
@@ -695,7 +696,7 @@ io.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)retur
  if(b.dataset.close!==undefined)return closeIO();
  if(b.id==='ioCopy'){const inp=$('ioUrl');navigator.clipboard.writeText(inp.value).then(()=>toast('Link copied'),()=>{inp.select();toast('Select the link and copy it')})}
  if(b.id==='ioCopyJ'){const t=$('ioOut');navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>{t.select();toast('Select the text and copy it')})}
- if(b.id==='ioDown'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('ioOut').value],{type:'application/json'}));a.download=`beam-lab-${lv().id}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+ if(b.id==='ioDown'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('ioOut').value],{type:'application/json'}));a.download=`least-steel-${lv().id}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
  if(b.id==='ioImp')importText($('ioIn').value);
  if(b.id==='mkGo')makeLevel();
 });

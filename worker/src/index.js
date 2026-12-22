@@ -1,4 +1,4 @@
-// Beam lab scoreboard: a Cloudflare Worker with a D1 database.
+// Least Steel scoreboard: a Cloudflare Worker with a D1 database.
 // The browser never sends a score. It sends the design (supports and sections);
 // this Worker rebuilds the level, runs the same solver as the game, and stores the cost
 // only if the design really passes.

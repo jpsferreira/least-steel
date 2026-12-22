@@ -1,11 +1,11 @@
 {
-  "name": "beam-lab",
+  "name": "least-steel",
   "version": "1.0.0",
-  "description": "Beam lab: a 2D structures puzzle game",
+  "description": "Least Steel: a 2D structures puzzle game",
   "scripts": {
     "test": "node --test",
     "dev:site": "npx --yes http-server -p 8080 -c-1 .",
-    "db:local": "cd worker && wrangler d1 execute beamlab --local --file schema.sql",
+    "db:local": "cd worker && wrangler d1 execute least-steel --local --file schema.sql",
     "dev:worker": "cd worker && wrangler dev --local --port 8787",
     "deploy:worker": "cd worker && wrangler deploy",
     "build:single": "node tools/build-single.mjs",

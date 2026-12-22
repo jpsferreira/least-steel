@@ -1,4 +1,4 @@
-name = "beam-lab-scores"
+name = "least-steel-scores"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
 
@@ -8,8 +8,8 @@ ALLOWED_ORIGINS = "*"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "beamlab"
-# Replace with the id printed by: npx wrangler d1 create beamlab
+database_name = "least-steel"
+# Replace with the id printed by: npx wrangler d1 create least-steel
 database_id = "00000000-0000-0000-0000-000000000000"
 
 # Clears hashed IP addresses (see scheduled() in src/index.js)

@@ -1,4 +1,4 @@
--- Beam lab scoreboard schema (Cloudflare D1 / SQLite)
+-- Least Steel scoreboard schema (Cloudflare D1 / SQLite)
 CREATE TABLE IF NOT EXISTS players (
   player TEXT PRIMARY KEY,      -- sha256 of the secret key kept in the player's browser
   name   TEXT NOT NULL,

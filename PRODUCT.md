@@ -30,7 +30,7 @@ The structure is analysed the way an engineer would analyse it, and checked agai
 ## Operating Context
 
 - In a browser, on phone and desktop, by touch or by mouse and keyboard. Dark mode follows the system.
-- Online on GitHub Pages once the game is named. Offline as one file, `play.html`, which opens by double-click.
+- Online on GitHub Pages once published. Offline as one file, `play.html`, which opens by double-click.
 - No account. Progress, sandbox builds and custom levels stay in the browser. **Share link** and **Export or import** (JSON) move designs and custom levels between people and devices. That is also how a class shares levels.
 - A scoreboard is planned, not deployed: a Cloudflare Worker re-runs the solver on each submitted design.
 
@@ -53,8 +53,7 @@ The structure is analysed the way an engineer would analyse it, and checked agai
   - The solver and levels in `src/core.js` are shared with the scoreboard Worker.
   - English only. MIT licence.
 - **Open decisions:**
-  - **Final name.** "Beam lab" is a working title; the final name is under discussion.
-  - **Publishing.** It comes after naming. The fonts are already self-hosted (GDPR).
+  - **Publishing.** Named Least Steel on 2026-12-22; not online yet. The fonts are already self-hosted (GDPR).
   - **Scoreboard.** It comes after publishing.
 
 ## Brand Commitments
