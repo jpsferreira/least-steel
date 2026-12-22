@@ -156,7 +156,7 @@ components:
 
 **Creative North Star: "The Puzzle Book Page"**
 
-Each level is one page of a puzzle book. The structure is the puzzle and fills the page. It is drawn in ink on a dotted puzzle grid. The numbers are printed in a tray beneath it, with their labels set above them and no box around them: an outline or a fill means you can tap it. Nothing stands beside the structure or over it. When the player edits, the editor deck rises from the tray and the drawing re-fits above it.
+Each level is one page of a puzzle book. The structure is the puzzle and fills the page. It is drawn in ink on a dotted puzzle grid. The numbers are printed in a tray beneath it, with their labels set above them and no box around them: an outline or a fill means you can tap it. Nothing stands over the structure except the small menu for the node or member just tapped. When the player edits, the editor deck rises from the tray and the drawing re-fits above it.
 
 The page is white, the ink near-black, and one teal spot marks what you touch and what you solved. Red appears only when something fails. Members are shaded from pale grey to ink by how much of their strength they use. Dark mode is the night edition of the same book: light ink on near-black, with a brighter spot. Chrome stays quiet so the drawing reads first. The look rejects the dashboard default of a side column of cards.
 
@@ -221,7 +221,8 @@ The screen is a single-column grid with four rows: heading, drawing, deck and tr
 - **Heading:** the run line (mark, game name, chapter) with the Casual/Engineer switch, Levels and More on the right; then the title, the one-line brief and The idea.
 - **Drawing:** a tool row at its top edge (Undo, Redo, Select, load cases, Show/Shape), then the dotted grid filling the remaining height. The sandbox drops the dots because it draws its own 1 m snap grid.
 - **Bottom band:** the fit keeps a band at the foot of the drawing for the deflection note (left), the strength key (right) and the toast (centre), clear of the structure. The band's height is measured, not fixed: on an upright phone the note stacks above the key, and a note that wraps makes the band taller.
-- **Deck:** the member or node editor, or the explanation. It rises above the tray with a 2 px ink top rule, at most min(40svh, 420px) (30svh on phones). The drawing re-fits above it.
+- **Menus at the tap point:** a node opens a ring of 64 px round buttons (its supports, then Load in the sandbox, All and More); a member opens a 216 px bar (−, section and weight, +, then All and More, with the N, V, M and δ readout in Engineer view). Near a side edge the ring fans out to the free side. The bar takes the side that hides least of the structure and then stays put, so − and + stay under the finger. Choosing a support closes the ring.
+- **Deck:** the full member or node editor (from More, or for several things at once), or the explanation. It rises above the tray with a 2 px ink top rule, at most min(40svh, 420px) (30svh on phones). The drawing re-fits above it.
 - **Tray:** a 3 px ink rule, then the readouts and the Next button in one row: Result (with Why), Sag or Sway, Strength, Cost, Stars and Next puzzle (1.5 / 1.2 / 1.2 / 0.75 / 0.8 / 1.3 fr).
 - **Levels** opens as a contents dialog (full screen on phones). **More** is a popover menu anchored top right.
 

@@ -19,6 +19,9 @@ const coarse=matchMedia('(pointer:coarse)'),land=matchMedia('(orientation:landsc
 const refOf=L=>L.ref||BEST[L.id];
 // selection: sel={t:'n'|'m', i: last picked, p: probe position, many: all picked when more than one}
 let multi=false;
+// one thing picked shows its menu at the tap point; the panel under the drawing opens from More (full), and for several things
+let full=false;
+const panel=()=>!!sel&&(full||multi||!!sel.many);
 const selIds=()=>sel?(sel.many||[sel.i]):[];
 // what All members and All supports pick: every member, and every node that can take a support (in the sandbox, every node)
 const allIds=t=>t==='m'?md().members.map((_,i)=>i):md().nodes.map((_,i)=>i).filter(i=>lv().sandbox||md().nodes[i].can);
@@ -212,12 +215,12 @@ function renderCoach(){
  if(!g.pass)look=-1;
  if(!lv().tut||tour==='skip'){e.hidden=true;look=-1;placeFly();return}
  const m=md(),r=env,at=(t,i)=>sel&&!sel.many&&sel.t===t&&sel.i===i;let step,t,to;
- const end=(i,s)=>{to=[at('n',i)?`#pop [data-sup=${s}]`:`circle.hit[data-n="${i}"]`];coach={n:i}};
+ const end=(i,s)=>{to=[at('n',i)?`:is(#pop,#quick) [data-sup=${s}]`:`circle.hit[data-n="${i}"]`];coach={n:i}};
  if(m.nodes[0].sup==='free'){step=1;end(0,'pin');t=at('n',0)?'Choose <b>Pin</b>. It holds this end in place but lets it turn.':'Hold up this beam. Tap its left end, the dashed ring.'}
  else if(m.nodes[1].sup==='free'){step=2;end(1,'roller');t=at('n',1)?'Choose <b>Roller</b>. A pin plus a roller holds the beam without locking it.':'Now tap the right end.'}
  else if(r.mech){step=2;end(0,'pin');t='Two rollers let the beam slide sideways. Make this end a <b>Pin</b>.'}
- else if(!g.pass){step=3;coach={m:0};to=[at('m',0)?'#pop .opts button':'line.hit[data-m="0"]'];
-  t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It sags ${r.dmax.toFixed(0)} mm, more than 20.`} ${at('m',0)?'Pick a section with a <b>check mark</b>.':'Tap the beam.'}`}
+ else if(!g.pass){step=3;coach={m:0};to=[at('m',0)?panel()?'#pop .opts button':'#quick':'line.hit[data-m="0"]'];
+  t=`${r.umax>1?`The steel is overloaded${eng()?` (${pct(r.umax)})`:''}.`:`It sags ${r.dmax.toFixed(0)} mm, more than 20.`} ${at('m',0)?panel()?'Pick a section with a <b>check mark</b>.':'Press <b>+</b> for heavier steel until a <b>check mark</b> shows.':'Tap the beam.'}`}
  else if(g.st<3)t='It holds! Lighter steel earns more stars: try the lightest section with a check mark, and cheaper supports.';
  else t='Three stars. Press <b>Next puzzle</b> to start the real levels.';
  const flying=tour==='on',n=3+LOOK.length;
@@ -442,7 +445,7 @@ function draw(){
  // the probe marker goes with the engineer-only readout
  if(eng()&&sel&&sel.t==='m'&&sel.p!=null&&r&&r.els){const b=m.members[sel.i],el=b&&r.els.find(e=>e.i===sel.i);
   if(el){const A=m.nodes[b.a],B=m.nodes[b.b],q=at(el,sel.p),x=v.X(A.x+(B.x-A.x)*sel.p+q.gx*a),y=v.Y(A.y+(B.y-A.y)*sel.p+q.gy*a);
-   o+=`<line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--spot)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--spot)" stroke="var(--bg)" stroke-width="2"/>`}}
+   o+=`<g pointer-events="none"><line x1="${x+el.s*16}" y1="${y+el.c*16}" x2="${x-el.s*16}" y2="${y-el.c*16}" stroke="var(--spot)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--spot)" stroke="var(--bg)" stroke-width="2"/></g>`}}
  // tutorial hint
  if(coach&&coach.n!=null&&m.nodes[coach.n]){const [x,y]=np(coach.n);o+=`<circle class="pulse" cx="${x}" cy="${y}" r="15"/>`}
  if(coach&&coach.m!=null&&m.members[coach.m]){const b=m.members[coach.m],A=m.nodes[b.a],B=m.nodes[b.b];o+=`<line class="pulseL" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}"/>`}
@@ -459,7 +462,7 @@ function draw(){
  if(fk){const f=svg.querySelector(fk);if(f)f.focus({preventScroll:true})}
  // the note and key are written during the draw, so a band that grew or shrank needs one more pass
  if(!refit&&BAND()!==v.band){refit=true;draw();refit=false}
- placeFly();
+ placeQuick();placeFly();
 }
 
 // popover editor
@@ -499,7 +502,8 @@ let popKey='';
 function renderPop(){
  const m=md(),L=lv();let h='';
  const ids=selIds(),key=sel?sel.t+ids:'',top=$('deck').scrollTop;
- if(sel&&sel.many&&sel.t==='n'){
+ if(!sel)full=false;
+ if(!panel());else if(sel.many&&sel.t==='n'){
   const ns=ids.map(i=>m.nodes[i]).filter(Boolean),cn=ns.filter(p=>p.can),same=s=>cn.length&&cn.every(p=>p.sup===s);
   h=`<div class="hd"><div><h2>${ns.length} nodes selected</h2><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div>${XB}</div>`;
   if(cn.length)h+=`<div class="opts">${SUPS.filter(s=>cn.every(p=>supsAt(p).includes(s))).map(s=>`<button data-sup="${s}" aria-pressed="${same(s)}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]*cn.length:'free'}</small></button>`).join('')}</div>`;
@@ -546,12 +550,73 @@ function renderPop(){
    ckHtml=`<div class="cks">${row('Bending + axial',c.cs.u,`M ${mx('M').toFixed(1)} kNm, N ${Math.max(nm,nt,0).toFixed(1)} kN ${nm>nt?'compression':'tension'}`)}${row('Shear',c.v.u,`V ${mx('V').toFixed(1)} kN`)}${c.b.u>1e-9?row('Buckling',c.b.u,[c.b.Nc>1e-6?`χ ${c.b.chi.toFixed(2)} about ${c.b.axis}-${c.b.axis} over ${c.b.Lcr.toFixed(1)} m, ${c.b.Nc.toFixed(1)} kN compression`:'',`χ<sub>LT</sub> ${c.b.chiLT.toFixed(2)} over ${c.b.LcrLT.toFixed(1)} m, C<sub>1</sub> ${c.b.C1.toFixed(2)}`].filter(Boolean).join('; ')):`<div class="ck"><span>Buckling</span><span class="na">no compression or bending</span></div>`}</div>${workHtml(el)}`}
   h+='</div>';
  }
- pop.innerHTML=h;if(h)whyOpen=false;renderDeck();renderProbe();
+ pop.innerHTML=h;if(sel)whyOpen=false;renderQuick();renderDeck();renderProbe();
  const on=pop.querySelector('.opts [aria-pressed=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
  // an edit keeps the button just pressed under the finger
  if(key&&key===popKey)$('deck').scrollTop=top;popKey=key;
  renderCoach();
 }
+// ---------- the menu at the tap point: a ring of supports round a node, a lighter/heavier bar by a member ----------
+const quick=$('quick'),RB=64;   // RB: a ring button's diameter
+const DOTS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+function renderQuick(){
+ const m=md(),L=lv(),it=sel&&!panel()&&(sel.t==='n'?m.nodes:m.members)[sel.i];
+ quick.hidden=!it;if(!it){quick.innerHTML='';return}
+ const n=allIds(sel.t).length;
+ if(sel.t==='n'){
+  const at=`(${+it.x.toFixed(2)}, ${+it.y.toFixed(2)})`,own=it.can?supsAt(it):[];
+  const bs=['pin','fixed','roller','free'].filter(s=>own.includes(s)).map(s=>`<button data-sup="${s}" aria-pressed="${it.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'0'}</small></button>`);
+  if(L.sandbox)bs.push(`<button data-load><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARR.down}"/></svg>Load</button>`);
+  if(own.length&&n>1)bs.push(`<button data-every aria-label="Select all ${n} nodes">All<small>${n} nodes</small></button>`);
+  if(own.length)bs.push(`<button data-more>${DOTS}More</button>`);
+  quick.className=own.length?'ring':'qb';quick.setAttribute('aria-label',`Support at ${at}`);
+  quick.innerHTML=own.length?bs.join(''):'<span class="qn">No support allowed here</span>';quickKey='';
+ }else{
+  const S=SECS[it.sec],A=m.nodes[it.a],B=m.nodes[it.b],lo=it.opt?-1:0,name=i=>i<0?'None':SECS[i].n;
+  const step=(d,w,g)=>{const to=it.sec+d,off=to<lo||to>=SECS.length;return `<button data-step="${d}" aria-label="${w}${off?'':': '+name(to)}"${off?' disabled':''}>${g}</button>`};
+  quick.className='qb';quick.setAttribute('aria-label',memberLabel(it,sel.i));
+  quick.innerHTML=`<div class="qr">${step(-1,'Lighter','−')}<span class="qs"><b>${name(it.sec)}</b><small>${S?Math.round(S.m*Math.hypot(B.x-A.x,B.y-A.y)):0} kg</small>${!L.sandbox&&grade(env,L).pass?FIT:''}</span>${step(1,'Heavier','+')}</div>${res.els&&res.els.some(e=>e.i===sel.i)?'<div id="probe" class="probe eng"></div>':''}<div class="qr">${n>1?`<button data-every>All ${n} members</button>`:''}<button data-more>${DOTS}More</button></div>`}
+}
+// round the node, or fanned out to the free side where an edge is too near for a full ring
+function placeRing(ax,ay,W,H){
+ const bs=[...quick.children],n=bs.length,S=RB+2,pad=RB/2+4,cl=(v,r,hi)=>hi<2*(r+pad)?hi/2:Math.max(r+pad,Math.min(hi-r-pad,v));
+ const ring=Math.max(68,S/2/Math.sin(Math.PI/n)),fan=S/2/Math.sin(Math.PI/2/(n-1)),side=ax<ring+pad?1:ax>W-ring-pad?-1:0;
+ const f=side&&H>=2*(fan+pad)&&Math.min(ax,W-ax)>=pad&&(side>0?W-ax:ax)>=fan+pad,R=f?fan:ring,x=f?ax:cl(ax,R,W),y=cl(ay,R,H);
+ bs.forEach((b,k)=>{const a=(f?Math.PI*k/(n-1):2*Math.PI*k/n)-Math.PI/2;b.style.left=(x+(f?side:1)*R*Math.cos(a)-RB/2).toFixed(1)+'px';b.style.top=(y+R*Math.sin(a)-RB/2).toFixed(1)+'px'});
+ // the opening animation grows from the node
+ quick.style.transformOrigin=`${ax}px ${ay}px`;quick.style.left=quick.style.top=0}
+// placed when it opens, and then left alone, so − and + stay under the finger while the drawing moves
+let quickKey='';
+function placeQuick(){
+ if(quick.hidden){quickKey='';return}
+ const m=md(),W=svg.clientWidth,H=svg.clientHeight,p=sel.t==='n'?m.nodes[sel.i]:null,key=[sel.t,sel.i,W,mode,p?p.x+','+p.y:''].join();
+ quick.style.visibility=gest&&gest.on?'hidden':'';if(key===quickKey)return;quickKey=key;
+ const w=quick.offsetWidth,h=quick.offsetHeight,G=26,cl=(v,hi)=>Math.max(4,Math.min(hi-4,v));let ax,ay;
+ if(p){const e=svg.querySelector(`circle.hit[data-n="${sel.i}"]`);ax=+e.getAttribute('cx');ay=+e.getAttribute('cy')}
+ else{const P=lastPts[sel.i]||[m.members[sel.i].a,m.members[sel.i].b].map(i=>[V.X(m.nodes[i].x),V.Y(m.nodes[i].y)]),t=(sel.p??.5)*(P.length-1),j=Math.min(P.length-2,Math.floor(t)),f=t-j;ax=P[j][0]+(P[j+1][0]-P[j][0])*f;ay=P[j][1]+(P[j+1][1]-P[j][1])*f}
+ quick.style.transformOrigin='';let x,y;
+ if(quick.className==='ring'){placeRing(ax,ay,W,H);return}
+ // the side that hides least of the structure, and never the spot tapped
+ const pts=m.nodes.map(q=>[V.X(q.x),V.Y(q.y),3]);
+ m.members.forEach((b,i)=>{const A=m.nodes[b.a],B=m.nodes[b.b];for(let k=0;k<=20;k++){const q=lastPts[i]?lastPts[i][k]:[V.X(A.x+(B.x-A.x)*k/20),V.Y(A.y+(B.y-A.y)*k/20)];pts.push([...q,1])}});
+ pts.push([ax,ay,1000]);let best=1e9;
+ for(const [u,v] of [[ax-w/2,ay+G],[ax-w/2,ay-G-h],[ax+G,ay-h/2],[ax-G-w,ay-h/2]]){const X=cl(u,W-w),Y=cl(v,H-h),s=pts.reduce((s,q)=>s+(q[0]>X-6&&q[0]<X+w+6&&q[1]>Y-6&&q[1]<Y+h+6?q[2]:0),0);if(s<best){best=s;x=X;y=Y}}
+ quick.style.left=x+'px';quick.style.top=y+'px';
+}
+quick.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b||!sel)return;const m=md();
+ if(b.dataset.sup){push();m.nodes[sel.i].sup=b.dataset.sup;sel=null;changed();backToItem();return}
+ if(b.dataset.step){push();m.members[sel.i].sec+=+b.dataset.step;changed();
+  // at the end of the range the button switches off, so the focus moves to the other one
+  const f=quick.querySelector(`[data-step="${b.dataset.step}"]:not(:disabled)`)||quick.querySelector('[data-step]:not(:disabled)');if(f)f.focus({preventScroll:true});return}
+ if(b.dataset.every!==undefined){const ids=allIds(sel.t);sel={t:sel.t,i:sel.i,p:null,many:ids}}else full=true;
+ renderPop();draw();
+ const f=b.dataset.load!==undefined?pop.querySelector('.ld [data-dir]'):pop.querySelector('.opts [aria-pressed=true]')||pop.querySelector('.opts button,button');
+ if(f){f.focus({preventScroll:true});f.scrollIntoView({block:b.dataset.load!==undefined?'center':'nearest'})}
+});
+quick.addEventListener('animationend',()=>placeFly());
+// after a choice made from the keyboard, back to the node or member it was for
+function backToItem(){if(returnFocus){const f=svg.querySelector(returnFocus);if(f)f.focus();returnFocus=null}}
 // the deck under the drawing holds the editor or, when asked, the explanation; the drawing re-fits above it
 function renderDeck(){const ed=!!pop.innerHTML;$('res').hidden=ed||!whyOpen;$('deck').hidden=!ed&&!whyOpen;$('whyB').setAttribute('aria-expanded',!ed&&whyOpen)}
 
@@ -626,7 +691,7 @@ svg.addEventListener('keydown',ev=>{
   if(tool==='delete')remove(n,mi);else tapPoint(n!==null?{x:md().nodes[n].x,y:md().nodes[n].y}:splitPoint(md(),mi,.5));
   const f=svg.querySelector(tool==='draw'&&pend!=null?`circle.hit[data-n="${pend}"]`:returnFocus)||svg.querySelector('.hit');if(f)f.focus();return}
  if(t.dataset.n!=null)pick('n',+t.dataset.n,ev);else pick('m',+t.dataset.m,ev,ev.shiftKey?null:0.5);
- renderPop();draw();const f=pop.querySelector('.opts button[aria-pressed=true]')||pop.querySelector('.opts button,button');if(f)f.focus();
+ renderPop();draw();const box=panel()?pop:quick,f=box.querySelector('[aria-pressed=true]:not(.hg *),[data-step]:not(:disabled)')||box.querySelector('.opts button,button');if(f)f.focus();
 });
 function remove(n,mi){const m=md();if(n===null&&mi===null)return;push();
  if(n===null)m.members.splice(mi,1);else{m.members=m.members.filter(b=>b.a!==n&&b.b!==n).map(b=>({...b,a:b.a>n?b.a-1:b.a,b:b.b>n?b.b-1:b.b}));m.nodes.splice(n,1)}
@@ -635,7 +700,7 @@ svg.addEventListener('click',ev=>{
  if(skipClick){skipClick=false;return}
  const t=ev.target,m=md(),L=lv(),n=t.dataset.n!==undefined?+t.dataset.n:null,mi=t.dataset.m!==undefined?+t.dataset.m:null;
  if(L.sandbox&&tool!=='select'){if(tool==='delete')remove(n,mi);return}
- if(n!==null)pick('n',n,ev);else if(mi!==null)pick('m',mi,ev);else if(!multi)sel=null;
+ returnFocus=null;if(n!==null)pick('n',n,ev);else if(mi!==null)pick('m',mi,ev);else if(!multi)sel=null;
  renderPop();draw();
 });
 function setMode(m){mode=m;store.set('mode',m);document.body.dataset.mode=m;
@@ -723,7 +788,7 @@ addEventListener('keydown',e=>{
  const m=md();
  const k=e.key.toLowerCase(),r=(k==='z'&&e.shiftKey)||(k==='y'&&e.ctrlKey);// Cmd+Y stays the browser's History on Mac
  if((e.ctrlKey||e.metaKey)&&(k==='z'||r)){e.preventDefault();r?redo():undo();return}
- if(e.key==='Escape'){sel=null;pend=null;if(multi){multi=false;renderTools()}renderPop();draw();if(returnFocus){const f=svg.querySelector(returnFocus);if(f)f.focus();returnFocus=null}return}
+ if(e.key==='Escape'){sel=null;pend=null;if(multi){multi=false;renderTools()}renderPop();draw();backToItem();return}
  if(sel&&sel.t==='n'&&'1234'.includes(e.key)&&e.key.length===1&&selIds().some(i=>m.nodes[i]&&m.nodes[i].can)){push();selIds().forEach(i=>{if(m.nodes[i]&&supsAt(m.nodes[i]).includes(SUPS[+e.key-1]))m.nodes[i].sup=SUPS[+e.key-1]});changed();return}
  if(sel&&sel.t==='m'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();const d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:-1;let ch=false;

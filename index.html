@@ -136,6 +136,18 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #key .ov{width:18px;height:6px;border-radius:0 3px 3px 0;background:var(--bad);margin-left:-6px}
 #key .r{display:flex;align-items:center;gap:6px}
 /* in the key band the fit keeps free, so for its two seconds it covers only the key, never the structure */
+/* the menu at the tap point: a ring round a node, a bar by a member */
+#quick{position:absolute;z-index:4;animation:qk .14s cubic-bezier(.2,.8,.2,1)}#quick[hidden]{display:none}
+@keyframes qk{from{opacity:0;transform:scale(.8)}}
+.ring{pointer-events:none}
+.ring button{position:absolute;width:64px;height:64px;padding:0;border-radius:50%;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12.5px;line-height:1.1;box-shadow:0 2px 10px rgb(0 0 0/.16)}
+.ring button svg{height:22px}.ring small,.qs small{font-size:12px;font-weight:500;color:var(--mut)}
+.ring button[aria-pressed=true]{background:var(--spot);border-color:var(--spot);color:var(--on-spot)}.ring button[aria-pressed=true] small{color:inherit}
+.qb{width:216px;padding:8px;background:var(--bg);border:1.5px solid var(--ink);border-radius:18px;box-shadow:0 4px 18px rgb(0 0 0/.16)}
+.qr{display:flex;align-items:center;gap:6px}.qr button{flex:1 1 auto;min-height:44px;padding:4px 8px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.qr [data-step]{flex:0 0 44px;padding:0;font-size:20px}.qr button:disabled{opacity:.4;cursor:not-allowed}
+.qs{flex:1;position:relative;text-align:center;line-height:1.25;font-size:15px}.qs small{display:block}.qs .fitm{top:0;right:0}
+.qb .probe{margin:8px 0;padding:6px 8px}.qb .probe .pt{display:none}.qb .probe .pv{display:grid;grid-template-columns:auto auto}.qb>.qr~.qr{margin-top:8px}.qn{display:block;text-align:center;font-size:13.5px;font-weight:600}
 #toast{position:absolute;left:50%;bottom:8px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;z-index:4}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -456,7 +468,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 </div>
 <div id="cases" class="eng" role="group" aria-label="Load case" hidden></div>
 </div>
-<div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg>
+<div class="cv"><div id="coach" hidden aria-live="polite"></div><svg id="svg" role="group" aria-label="Structure"></svg><div id="quick" role="group" hidden></div>
 <div id="band"><div id="note"></div>
 <div id="key"><div class="r"><span id="keyU">Strength used</span> <span class="eng">0</span><span class="cas">light</span><span class="g"></span><span class="ov"></span><span class="eng">100% +</span><span class="cas">over</span></div><div id="keyM"></div></div></div>
 <div id="toast" role="status"></div><p id="sr" class="vh" role="status"></p></div>
