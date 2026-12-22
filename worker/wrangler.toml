@@ -4,13 +4,13 @@ compatibility_date = "2024-11-01"
 
 [vars]
 # Comma-separated list of sites allowed to call the API, e.g. "https://YOUR-USER.github.io"
-ALLOWED_ORIGINS = "*"
+ALLOWED_ORIGINS = "https://jpsferreira.github.io"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "least-steel"
-# Replace with the id printed by: npx wrangler d1 create least-steel
-database_id = "00000000-0000-0000-0000-000000000000"
+# printed by: npx wrangler d1 create least-steel (not a secret)
+database_id = "d86773f7-9500-4343-b1fb-5545d1e4d326"
 
 # Clears hashed IP addresses (see scheduled() in src/index.js)
 [triggers]
