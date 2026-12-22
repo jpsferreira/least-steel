@@ -258,6 +258,8 @@ Controls are pills (999px) with a 1.5 px ink outline; the Next puzzle button has
 
 **Segmented switch.** Casual/Engineer, Show and Diagram each share one 1.5 px ink pill; the pressed part fills ink. A caption (Show, Diagram, Select) sits outside the outline, because it can't be tapped.
 
+**Sandbox drawing.** The point about to be used shows as a teal ring, with the member it would make as a teal line and its length above the finger. Loads are set with direction arrows and − / + around a typed size, never with signed numbers.
+
 **Select.** Several, All members and All supports (All nodes in the sandbox) share one pill in the tool row. On phones, and in Engineer view below 1560 px when a level has load cases, they fold into a menu behind one Select button. A choice with fewer than two things to pick is hidden.
 
 **Readouts.** No box; at least 56 px tall (46 px on phones, 40 px sideways). The muted label sits above the figure at 12.5px/700. Meters carry a 4 px bar on a hairline-grey track along the foot, filled with the strength ramp, and a 2 × 9 px ink tick at the limit. When the design holds, the Result value turns teal.

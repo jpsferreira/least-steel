@@ -89,10 +89,9 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .tight #selP:popover-open{position:fixed;top:var(--my,110px);left:var(--mx,14px);display:flex;flex-direction:column;width:210px;border:2px solid var(--ink);border-radius:16px;background:var(--bg)}
 .tbar .tight #selP button{justify-content:flex-start;min-height:46px;padding:8px 16px;font-weight:600}
 .tbar .tight #selP button+button{border-left:0;border-top:1px solid var(--line)}
-.tbar .dseg button{border:0;border-radius:0;min-width:38px;min-height:35px;justify-content:center;background:transparent}
+.tbar .dseg button,.ld .dseg button{border:0;border-radius:0;min-width:38px;min-height:35px;justify-content:center;background:transparent}
 .tbar .dseg button[hidden]{display:none}
 .dseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#hint{font-size:13px;color:var(--mut)}
 #cases{order:1;display:flex;align-items:center;gap:6px}
 #cases>*{flex:none}
 #cases[hidden]{display:none}
@@ -104,6 +103,8 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #cases .auto{border-style:dashed;color:var(--mut)}
 /* the puzzle grid the structure is drawn on */
 .cv{flex:1 1 0;min-height:0;position:relative;background:var(--paper) radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px) 0 0/24px 24px}
+/* dragging in the sandbox draws and moves things, so a finger there never scrolls the page; a pinch still zooms */
+.sbx #svg{touch-action:pinch-zoom}
 .sbx .cv{background-image:none}   /* the sandbox draws its own 1 m snap grid */
 #svg{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #svg text{font-family:var(--font)}
@@ -163,6 +164,10 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .opts button[aria-pressed=true] small{color:inherit}
 .fitm{position:absolute;top:4px;right:4px;color:var(--spot)}
 .opts button[aria-pressed=true] .fitm{color:var(--on-spot)}
+.ld{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:10px 0}.ld>span:first-child{flex:0 0 100%;font-size:13px;color:var(--mut)}
+.ld button{min-width:44px;padding:4px 10px}.ld .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}.ld .st>button{font-size:18px;color:var(--ink)}
+.ld label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.ld input{width:62px;min-height:38px;font-size:16px;padding:6px 8px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg)}
+.cols.two>:nth-child(3){margin-top:12px}
 #pop .fld{display:flex;gap:8px;margin-top:10px;max-width:420px}
 #pop .fld label{flex:1;font-size:13px;color:var(--mut)}
 #pop .fld input{display:block;width:100%;font-size:16px;padding:7px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);margin-top:2px}
@@ -313,7 +318,8 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 
 /* wide screens: the engineer's readout beside the parts, so the deck stays low */
 @media (min-width:1000px) and (min-height:781px){
- body[data-mode=eng] .cols{grid-template-columns:minmax(0,1fr) minmax(300px,36%);column-gap:32px}
+ .cols.two{grid-template:auto 1fr/auto minmax(0,1fr);column-gap:48px}.cols.two>:nth-child(2){grid-area:1/2/3}.ld>span:first-child{flex-basis:150px}.cols.two .ld:first-child{margin-top:0}
+ body[data-mode=eng] .cols:not(.two){grid-template-columns:minmax(0,1fr) minmax(300px,36%);column-gap:32px}
  .side .probe{margin-top:0}
 }
 /* wide but short screens: the deck sits beside the drawing, as on a phone on its side */
@@ -350,7 +356,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  #stars .st{width:16px;height:16px}
  #deck{max-height:30svh}
  /* the groups carry these captions as their names, so phones drop the visible copy to keep pressed controls in view */
- #hint,.tbar .dl,#cases .cl{display:none}
+ .tbar .dl,#cases .cl{display:none}
  .tbar{display:block;padding:0}
  .tbar .bar,#cases,#tools{display:flex;gap:8px;align-items:center;padding:4px var(--pad);overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:edge linear both;animation-timeline:scroll(self inline)}
  .tbar .bar{gap:6px}
@@ -377,7 +383,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  .seg2 button{padding:4px 11px}
  .tbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:edge linear both;animation-timeline:scroll(self inline)}
  .tbar .bar{display:contents}
- #hint,.tbar .dl,#cases .cl{display:none}
+ .tbar .dl,#cases .cl{display:none}
  /* the case on show and the Shape switch come before Select, which rarely matters sideways */
  .bar .vw{margin-left:0}.tbar #pickG{order:3}
  .tbar button,#cases button{min-height:34px}
@@ -415,10 +421,10 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 /* touch screens: 44 px targets, and no keyboard or mouse hints */
 .tch{display:none}
 @media (pointer:coarse){
- button:not(.lk),summary,.seg2 button,#showMe,#cases button,.hg button,#whyB{min-height:44px}
+ button:not(.lk),summary,.seg2 button,#showMe,#cases button,.hg button,#whyB,.ld input{min-height:44px}
  .dseg .dl{line-height:44px}
- .x,.tbar .dseg button,.tbar .ic,.ctl>button{min-width:44px}.x{width:44px}
- .tbar .dseg button{min-height:44px}
+ .x,.tbar .dseg button,.ld .dseg button,.tbar .ic,.ctl>button{min-width:44px}.x{width:44px}
+ .tbar .dseg button,.ld .dseg button{min-height:44px}
  .lk{padding:13px 0;margin:-13px 0}
  .kb{display:none}.tch{display:inline}
 }
@@ -444,7 +450,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <span id="tools"></span>
 <div class="bar">
 <button id="undo" class="ic" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ic" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-<span class="gr" id="pickG"><span class="dl">Select</span><button id="selB" popovertarget="selP" aria-haspopup="true">Select</button><span class="dseg" id="selP" popover role="group" aria-label="Select"><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Several</button><button data-all="m">All members</button><button data-all="n">All supports</button></span></span><span id="hint"></span>
+<span class="gr" id="pickG"><span class="dl">Select</span><button id="selB" popovertarget="selP" aria-haspopup="true">Select</button><span class="dseg" id="selP" popover role="group" aria-label="Select"><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Several</button><button data-all="m">All members</button><button data-all="n">All supports</button></span></span>
 <span class="gr vw"><span class="dl">Show</span><span class="dseg" role="group" aria-label="Show"><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span></span>
 <span class="gr eng" id="dia"><span class="dl">Diagram</span><span class="dseg" role="group" aria-label="Force diagram"><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span></span>
 </div>

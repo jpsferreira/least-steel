@@ -88,10 +88,9 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .tight #selP:popover-open{position:fixed;top:var(--my,110px);left:var(--mx,14px);display:flex;flex-direction:column;width:210px;border:2px solid var(--ink);border-radius:16px;background:var(--bg)}
 .tbar .tight #selP button{justify-content:flex-start;min-height:46px;padding:8px 16px;font-weight:600}
 .tbar .tight #selP button+button{border-left:0;border-top:1px solid var(--line)}
-.tbar .dseg button{border:0;border-radius:0;min-width:38px;min-height:35px;justify-content:center;background:transparent}
+.tbar .dseg button,.ld .dseg button{border:0;border-radius:0;min-width:38px;min-height:35px;justify-content:center;background:transparent}
 .tbar .dseg button[hidden]{display:none}
 .dseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#hint{font-size:13px;color:var(--mut)}
 #cases{order:1;display:flex;align-items:center;gap:6px}
 #cases>*{flex:none}
 #cases[hidden]{display:none}
@@ -103,6 +102,8 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 #cases .auto{border-style:dashed;color:var(--mut)}
 /* the puzzle grid the structure is drawn on */
 .cv{flex:1 1 0;min-height:0;position:relative;background:var(--paper) radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px) 0 0/24px 24px}
+/* dragging in the sandbox draws and moves things, so a finger there never scrolls the page; a pinch still zooms */
+.sbx #svg{touch-action:pinch-zoom}
 .sbx .cv{background-image:none}   /* the sandbox draws its own 1 m snap grid */
 #svg{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #svg text{font-family:var(--font)}
@@ -162,6 +163,10 @@ body[data-mode=casual] .eng,body[data-mode=eng] .cas{display:none!important}
 .opts button[aria-pressed=true] small{color:inherit}
 .fitm{position:absolute;top:4px;right:4px;color:var(--spot)}
 .opts button[aria-pressed=true] .fitm{color:var(--on-spot)}
+.ld{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:10px 0}.ld>span:first-child{flex:0 0 100%;font-size:13px;color:var(--mut)}
+.ld button{min-width:44px;padding:4px 10px}.ld .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}.ld .st>button{font-size:18px;color:var(--ink)}
+.ld label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.ld input{width:62px;min-height:38px;font-size:16px;padding:6px 8px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg)}
+.cols.two>:nth-child(3){margin-top:12px}
 #pop .fld{display:flex;gap:8px;margin-top:10px;max-width:420px}
 #pop .fld label{flex:1;font-size:13px;color:var(--mut)}
 #pop .fld input{display:block;width:100%;font-size:16px;padding:7px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);margin-top:2px}
@@ -312,7 +317,8 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 
 /* wide screens: the engineer's readout beside the parts, so the deck stays low */
 @media (min-width:1000px) and (min-height:781px){
- body[data-mode=eng] .cols{grid-template-columns:minmax(0,1fr) minmax(300px,36%);column-gap:32px}
+ .cols.two{grid-template:auto 1fr/auto minmax(0,1fr);column-gap:48px}.cols.two>:nth-child(2){grid-area:1/2/3}.ld>span:first-child{flex-basis:150px}.cols.two .ld:first-child{margin-top:0}
+ body[data-mode=eng] .cols:not(.two){grid-template-columns:minmax(0,1fr) minmax(300px,36%);column-gap:32px}
  .side .probe{margin-top:0}
 }
 /* wide but short screens: the deck sits beside the drawing, as on a phone on its side */
@@ -349,7 +355,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  #stars .st{width:16px;height:16px}
  #deck{max-height:30svh}
  /* the groups carry these captions as their names, so phones drop the visible copy to keep pressed controls in view */
- #hint,.tbar .dl,#cases .cl{display:none}
+ .tbar .dl,#cases .cl{display:none}
  .tbar{display:block;padding:0}
  .tbar .bar,#cases,#tools{display:flex;gap:8px;align-items:center;padding:4px var(--pad);overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:edge linear both;animation-timeline:scroll(self inline)}
  .tbar .bar{gap:6px}
@@ -376,7 +382,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  .seg2 button{padding:4px 11px}
  .tbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:edge linear both;animation-timeline:scroll(self inline)}
  .tbar .bar{display:contents}
- #hint,.tbar .dl,#cases .cl{display:none}
+ .tbar .dl,#cases .cl{display:none}
  /* the case on show and the Shape switch come before Select, which rarely matters sideways */
  .bar .vw{margin-left:0}.tbar #pickG{order:3}
  .tbar button,#cases button{min-height:34px}
@@ -414,10 +420,10 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 /* touch screens: 44 px targets, and no keyboard or mouse hints */
 .tch{display:none}
 @media (pointer:coarse){
- button:not(.lk),summary,.seg2 button,#showMe,#cases button,.hg button,#whyB{min-height:44px}
+ button:not(.lk),summary,.seg2 button,#showMe,#cases button,.hg button,#whyB,.ld input{min-height:44px}
  .dseg .dl{line-height:44px}
- .x,.tbar .dseg button,.tbar .ic,.ctl>button{min-width:44px}.x{width:44px}
- .tbar .dseg button{min-height:44px}
+ .x,.tbar .dseg button,.ld .dseg button,.tbar .ic,.ctl>button{min-width:44px}.x{width:44px}
+ .tbar .dseg button,.ld .dseg button{min-height:44px}
  .lk{padding:13px 0;margin:-13px 0}
  .kb{display:none}.tch{display:inline}
 }
@@ -443,7 +449,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <span id="tools"></span>
 <div class="bar">
 <button id="undo" class="ic" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ic" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-<span class="gr" id="pickG"><span class="dl">Select</span><button id="selB" popovertarget="selP" aria-haspopup="true">Select</button><span class="dseg" id="selP" popover role="group" aria-label="Select"><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Several</button><button data-all="m">All members</button><button data-all="n">All supports</button></span></span><span id="hint"></span>
+<span class="gr" id="pickG"><span class="dl">Select</span><button id="selB" popovertarget="selP" aria-haspopup="true">Select</button><span class="dseg" id="selP" popover role="group" aria-label="Select"><button class="tog" id="vMulti" aria-pressed="false" title="Tap several nodes or members, then edit them together. Shift-click also works.">Several</button><button data-all="m">All members</button><button data-all="n">All supports</button></span></span>
 <span class="gr vw"><span class="dl">Show</span><span class="dseg" role="group" aria-label="Show"><button id="vDef" aria-pressed="true" title="Deflected shape">Shape</button><button id="vRxn" class="eng" aria-pressed="false">Reactions</button><button id="vCmp" aria-pressed="false" hidden>Compare</button></span></span>
 <span class="gr eng" id="dia"><span class="dl">Diagram</span><span class="dseg" role="group" aria-label="Force diagram"><button data-d="N" aria-pressed="false" title="Axial force N">N</button><button data-d="V" aria-pressed="false" title="Shear force V">V</button><button data-d="M" aria-pressed="false" title="Bending moment M">M</button></span></span>
 </div>
@@ -993,7 +999,42 @@ const BEST={
  arch:{"sup":[2,0,0,0,0,0,2],"sec":[2,3,2,2,3,3]}
 };
 
+// Drawing in the sandbox: edits to a structure's nodes and members. No screen code here.
+const EPS=1e-6;
+const nodeAt=(m,x,y)=>m.nodes.findIndex(p=>Math.abs(p.x-x)<EPS&&Math.abs(p.y-y)<EPS);
+// how far along the line from A to B a point sits (0..1), or -1 when it is off the line or at an end
+function inside(A,B,x,y){const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),t=((x-A.x)*dx+(y-A.y)*dy)/(L*L);
+ return Math.abs((x-A.x)*dy-(y-A.y)*dx)/L<EPS&&t*L>EPS&&(1-t)*L>EPS?t:-1}
+// the node at a spot, made if there is none; members running through the spot are split there, so they connect
+function addNode(m,x,y){
+ const at=nodeAt(m,x,y);if(at>=0)return at;
+ const n=m.nodes.push({x,y,can:1,fx:0,fy:0,sup:'free'})-1;
+ m.members.slice().forEach((b,i)=>{if(inside(m.nodes[b.a],m.nodes[b.b],x,y)<0)return;
+  const half=(a,c,r0,r1)=>{const {rel,...o}=b;return {...o,a,b:c,...(r0||r1?{rel:[r0?1:0,r1?1:0]}:{})}},[r0,r1]=b.rel||[0,0];
+  m.members[i]=half(b.a,n,r0,0);m.members.push(half(n,b.b,0,r1))});
+ return n}
+// joins two nodes through any nodes on the way; returns how many members that added
+function join(m,a,b,sec){
+ if(a===b)return 0;const A=m.nodes[a],B=m.nodes[b];
+ const way=[a,...m.nodes.map((p,i)=>({i,t:inside(A,B,p.x,p.y)})).filter(q=>q.t>0).sort((p,q)=>p.t-q.t).map(q=>q.i),b];let k=0;
+ way.slice(1).forEach((n,j)=>{const p=way[j];if(m.members.some(c=>c.a===p&&c.b===n||c.a===n&&c.b===p))return;m.members.push({a:p,b:n,q:0,opt:0,sec});k++});
+ return k}
+// moves a node; refused where nodes and members would touch on screen without being connected
+function moveNode(m,i,x,y){
+ const p=m.nodes[i],at=nodeAt(m,x,y);if(at>=0&&at!==i)return false;
+ const old=[p.x,p.y];p.x=x;p.y=y;
+ const bad=m.members.some(b=>{const A=m.nodes[b.a],B=m.nodes[b.b];
+  return b.a===i||b.b===i?m.nodes.some(q=>inside(A,B,q.x,q.y)>0):inside(A,B,x,y)>0});
+ if(bad)[p.x,p.y]=old;return !bad}
+// where a tap at fraction t splits member i: the nearest grid line it crosses, or the middle if it crosses none
+function splitPoint(m,i,t){
+ const A=m.nodes[m.members[i].a],B=m.nodes[m.members[i].b],ts=[];
+ for(const [a,b] of [[A.x,B.x],[A.y,B.y]])for(let g=Math.floor(Math.min(a,b))+1;g<Math.max(a,b)-EPS;g++)if(g-Math.min(a,b)>EPS)ts.push((g-a)/(b-a));
+ const s=ts.length?ts.reduce((p,q)=>Math.abs(q-t)<Math.abs(p-t)?q:p):.5,on=v=>Math.abs(v-Math.round(v))<EPS?Math.round(v):v;
+ return {x:on(A.x+(B.x-A.x)*s),y:on(A.y+(B.y-A.y)*s)}}
+
 // Least Steel game UI. The solver and levels live in core.js; the scoreboard client in board.js.
+
 
 
 
@@ -1037,7 +1078,7 @@ const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 // an upright phone, where the edit box takes the lower part of the screen
 const phone=matchMedia('(max-width:640px)');
 
-function push(i=li){hist[i].push(JSON.stringify(models[i]));if(hist[i].length>80)hist[i].shift();fut[i]=[]}
+function push(i=li,was=JSON.stringify(models[i])){hist[i].push(was);if(hist[i].length>80)hist[i].shift();fut[i]=[]}
 function hasSup(){return md().nodes.some(p=>p.sup!=='free')}
 function changed(animate=true){
  if(!eng())ci=null;   // casual has no case row: a case picked by Show me lasts until the next edit
@@ -1064,7 +1105,9 @@ function say(s){const e=$('sr');e.textContent='';setTimeout(()=>e.textContent=s,
 // re-adding the class restarts its animation; the class goes when the animation ends or is cut short, so showing the element again doesn't replay it
 function replay(e,c){e.classList.remove(c);void e.offsetWidth;e.classList.add(c);const done=()=>e.classList.remove(c);e.addEventListener('animationend',done,{once:true});e.addEventListener('animationcancel',done,{once:true})}
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
-function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool='select';({pass:wasPass,st:wasSt}=grade(analyse(md()),lv()));renderTools();changed();
+// an empty sandbox has nothing to select yet
+const firstTool=()=>lv().sandbox&&!md().nodes.length?'draw':'select';
+function goLevel(i){if(!making)closeIO();multi=false;li=i;store.set('levelId',LV[i].id);vw.cmp=false;ci=null;sel=null;pend=null;tool=firstTool();({pass:wasPass,st:wasSt}=grade(analyse(md()),lv()));renderTools();changed();
  if($('lvDlg').open)$('lvDlg').close()}
 
 let showTarget=null,ckHtml='',whyOpen=false;
@@ -1167,12 +1210,11 @@ function renderPanel(g){
 function renderHud(g,nb){const cl=$('costL'),was=cl.classList.contains('nb');cl.textContent=nb?'New best':'Cost';cl.classList.toggle('nb',nb);if(nb&&!was&&!reduce.matches)replay(cl,'fresh');const n=LV[li+1],b=$('hNext');b.hidden=!n;b.classList.toggle('solved',g.pass);if(n)b.innerHTML=`<small>Next puzzle${ARROW}</small><b>${n.sandbox?'':puzzleNo(li+1)+' '}${esc(n.name)}</b>`}
 function renderTools(){
  const sbx=lv().sandbox;
- $('tools').innerHTML=sbx?`<span class="gr"><span class="dl">Tool</span><span class="dseg" role="group" aria-label="Tool">${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span></span><button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
+ $('tools').innerHTML=sbx?`<span class="gr"><span class="dl">Tool</span><span class="dseg" role="group" aria-label="Tool">${['draw','select','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span></span><button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);
  const ok=can&&(best[L.id]||0)>=3;cb.hidden=!ok;if(!ok)vw.cmp=false;cb.setAttribute('aria-pressed',!!vw.cmp);
  $('makeBtn').hidden=!sbx;$('reset').textContent=sbx?'Clear the sandbox':'Reset level';$('pickG').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('selB').classList.toggle('on',multi);
  [['m','All members'],['n',sbx?'All nodes':'All supports']].forEach(([t,s])=>{const b=$('selP').querySelector(`[data-all=${t}]`);b.textContent=s;b.hidden=allIds(t).length<2});$('delLvl').hidden=!L.custom;
- $('hint').textContent=sbx&&tool!=='select'?{node:'Tap the grid to add a node',member:'Tap two nodes to join them',delete:'Tap to remove'}[tool]:'';
 }
 
 // which load case is drawn: the one the player picked, or else the one closest to failing
@@ -1322,6 +1364,8 @@ function draw(){
  const H=svg.clientHeight;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const m=md(),L=lv(),v=view(W,H),r=res;V=v;let o='';
+ // while nodes are being placed the structure is drawn unbent, so what is on screen lines up with the grid
+ const flat=L.sandbox&&(tool==='draw'||!!(gest&&gest.was));
  // loads are drawn for the load case on show
  const cs=m.cases&&m.cases[caseIdx()],dm=cs&&(cs.f||cs.q)?withCase(m,cs):m;
  // a joint where at most one member stays rigid is drawn as a hinge (open circle)
@@ -1332,8 +1376,8 @@ function draw(){
   o+=`<line x1="${v.X(v.b.x0)}" y1="${v.Y(0)}" x2="${v.X(v.b.x1)}" y2="${v.Y(0)}" stroke="var(--line)" stroke-width="1"/>`}
  const size=Math.max(v.b.x1-v.b.x0,v.b.y1-v.b.y0);
  const ok=r&&!r.mech&&!r.empty&&!r.unstable&&r.tmax>1e-6;   // scale by total movement: a frame may only sway
- const k=ok?(0.07*size)/(r.tmax/1000):0,a=vw.def&&ok&&!vw.dia?amp*k:0;
- $('note').textContent=ok&&vw.dia?`Diagram at factored loads (1.35 × self-weight + 1.5 × other loads)${vw.def?'; shape drawn undeformed':''}`:ok&&vw.def?`Deformation exaggerated ×${k>=100?Math.round(k/10)*10:k.toFixed(0)}`:'';
+ const k=ok?(0.07*size)/(r.tmax/1000):0,a=vw.def&&ok&&!vw.dia&&!flat?amp*k:0;
+ $('note').textContent=L.sandbox&&tool!=='select'?tool==='delete'?'Tap a node or member to remove it':pend!=null?'Tap the next point, or the same one to stop':'Drag from point to point to draw a member, or tap the points in turn':ok&&vw.dia?`Diagram at factored loads (1.35 × self-weight + 1.5 × other loads)${vw.def?'; shape drawn undeformed':''}`:ok&&vw.def&&!flat?`Deformation exaggerated ×${k>=100?Math.round(k/10)*10:k.toFixed(0)}`:'';
  const D=r&&r.D;
  const np=i=>{const p=m.nodes[i];const dx=D&&a?D[3*i]*a:0,dy=D&&a?D[3*i+1]*a:0;return [v.X(p.x+dx),v.Y(p.y+dy)]};
  const epos=(el,j)=>{const b=el.m,A=m.nodes[b.a],B=m.nodes[b.b],p=el.pts[j];return [v.X(A.x+(B.x-A.x)*p.t+p.gx*a),v.Y(A.y+(B.y-A.y)*p.t+p.gy*a)]};
@@ -1383,7 +1427,7 @@ function draw(){
  // on a phone the drawing is small while editing and the edit box names the section, so section labels give way
  if(m.members.length<=6&&!vw.dia&&!(sel&&(phone.matches||land.matches))){const bc=bounds(),cx=v.X((bc.x0+bc.x1)/2);
   // each section label takes the first spot clear of the δ label (shown once the shape settles) and of labels already placed; boxes are estimated from text length
-  const dq=ok&&amp>.98&&r.dloc?epos(r.dloc.el,r.dloc.j):null,placed=dq?[[dq[0]+8,dq[1]+7,dq[0]+13+`δ ${r.dmax.toFixed(1)} mm`.length*CW,dq[1]+25]]:[];
+  const dq=ok&&!flat&&amp>.98&&r.dloc?epos(r.dloc.el,r.dloc.j):null,placed=dq?[[dq[0]+8,dq[1]+7,dq[0]+13+`δ ${r.dmax.toFixed(1)} mm`.length*CW,dq[1]+25]]:[];
   // the governing check's label is drawn with the δ marker; its box comes first too
   if(dq&&(eng()||r.umax>0.85)){const [sx,sy]=epos(r.gov.el,r.gov.j),w=govLabel(r).length*CW+10;placed.push([sx-8-w,sy-25,sx-8,sy-7])}
   m.members.forEach((b,i)=>{if(b.sec<0)return;const A=m.nodes[b.a],B=m.nodes[b.b],vert=Math.abs(B.x-A.x)<1e-9,P=lastPts[i],n=SECS[b.sec].n,w=n.length*CWS;
@@ -1408,7 +1452,7 @@ function draw(){
   if(pl.fx){const d=pl.fx>0?1:-1;o+=arrow(x-d*56,y,x-d*8,y,'var(--ink)',2.4)+label(x-d*54,y-9,`${Math.abs(pl.fx)} kN`,'var(--ink)',d>0?'start':'end')}
  });
  // peak markers
- if(ok&&amp>.98&&r.dloc){   // no vertical movement (a column that only sways): no sag marker
+ if(ok&&!flat&&amp>.98&&r.dloc){   // no vertical movement (a column that only sways): no sag marker
   const [dx,dy]=epos(r.dloc.el,r.dloc.j);
   o+=`<circle cx="${dx}" cy="${dy}" r="9" fill="none" stroke="${r.dmax>L.limit?'var(--bad)':'var(--ink)'}" stroke-width="2"/>`+(vw.dia?'':label(dx+13,dy+20,`δ ${r.dmax.toFixed(1)} mm`,r.dmax>L.limit?'var(--bad)':'var(--ink)'));
   if(eng()||r.umax>0.85){const [sx,sy]=epos(r.gov.el,r.gov.j),sc=r.umax>1?'var(--bad)':'var(--ink)';
@@ -1437,6 +1481,11 @@ function draw(){
  // tutorial hint
  if(coach&&coach.n!=null&&m.nodes[coach.n]){const [x,y]=np(coach.n);o+=`<circle class="pulse" cx="${x}" cy="${y}" r="15"/>`}
  if(coach&&coach.m!=null&&m.members[coach.m]){const b=m.members[coach.m],A=m.nodes[b.a],B=m.nodes[b.b];o+=`<line class="pulseL" x1="${v.X(A.x)}" y1="${v.Y(A.y)}" x2="${v.X(B.x)}" y2="${v.Y(B.y)}"/>`}
+ // the point about to be used, and the member it would draw
+ if(aim){const x=v.X(aim.x),y=v.Y(aim.y),A=gest&&gest.from||pend!=null&&m.nodes[pend];
+  if(A&&(A.x!==aim.x||A.y!==aim.y)){const X=v.X(A.x),Y=v.Y(A.y);
+   o+=`<line x1="${X}" y1="${Y}" x2="${x}" y2="${y}" stroke="var(--spot)" stroke-width="5" stroke-linecap="round" opacity=".6"/><circle cx="${X}" cy="${Y}" r="6" fill="var(--spot)"/>`+label(x,y-34<18?y+48:y-34,`${+Math.hypot(aim.x-A.x,aim.y-A.y).toFixed(2)} m`,'var(--spot)','middle')}
+  o+=`<circle cx="${x}" cy="${y}" r="10" fill="var(--spot)" fill-opacity=".2" stroke="var(--spot)" stroke-width="2"/>`}
  // node hits last
  m.nodes.forEach((p,i)=>{const [x,y]=np(i);o+=`<circle class="hit" data-n="${i}" tabindex="0" role="button" aria-label="${esc(nodeLabel(p))}" cx="${x}" cy="${y}" r="${coarse.matches?Math.min(22,Math.max(17,0.45*v.s)).toFixed(1):17}" fill="transparent"/>`});
  const ae=document.activeElement,fk=ae&&svg.contains(ae)&&ae.dataset?(ae.dataset.n!=null?`circle.hit[data-n="${ae.dataset.n}"]`:ae.dataset.m!=null?`line.hit[data-m="${ae.dataset.m}"]`:null):null;
@@ -1477,9 +1526,14 @@ function workHtml(el){
  h+=`<h3 class="wsn">Simplifications</h3><ul>${w.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`;
  return `<div class="wk">${h}</div>`;
 }
+const ARR={down:'M12 5v14M6 13l6 6 6-6',up:'M12 19V5M6 11l6-6 6 6',left:'M19 12H5M11 6l-6 6 6 6',right:'M5 12h14M13 6l6 6-6 6'};
+// a load: its direction as arrows, its size with − and + or typed
+function stepper(name,id,v,unit,by,dirs){
+ return `<div class="ld" role="group" aria-label="${name}"><span>${name}</span>${dirs.length?`<span class="dseg">${dirs.map(([s,w])=>`<button data-dir="${id}${s}" aria-label="${w[0].toUpperCase()+w.slice(1)}" aria-pressed="${v*s>0}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARR[w]}"/></svg></button>`).join('')}</span>`:''}<span class="st"><button data-by="${id}-${by}" aria-label="Less">−</button><label><input id="${id}" type="number" min="0" step="${by}" value="${Math.abs(v)}" aria-label="${name}, ${unit}">${unit}</label><button data-by="${id}${by}" aria-label="More">+</button></span></div>`}
+let popKey='';
 function renderPop(){
  const m=md(),L=lv();let h='';
- const ids=selIds();
+ const ids=selIds(),key=sel?sel.t+ids:'',top=$('deck').scrollTop;
  if(sel&&sel.many&&sel.t==='n'){
   const ns=ids.map(i=>m.nodes[i]).filter(Boolean),cn=ns.filter(p=>p.can),same=s=>cn.length&&cn.every(p=>p.sup===s);
   h=`<div class="hd"><div><h2>${ns.length} nodes selected</h2><span>${cn.length?`Choose a support for ${cn.length===ns.length?'all of them':`the ${cn.length} that can take one`}`:'None of them can take a support'}</span></div>${XB}</div>`;
@@ -1496,11 +1550,14 @@ function renderPop(){
   h+=`<p class="ky">${fits.size?'A check mark means the structure passes if all of them get that section. ':''}To add or remove members, turn on <b>Several</b> under Select<span class="kb"> or Shift-click. Arrow keys step each one lighter or heavier</span>.</p>`;
  }else if(sel&&sel.t==='n'&&m.nodes[sel.i]){
   const p=m.nodes[sel.i];
-  h=`<div class="hd"><div><h2>Node at (${p.x}, ${p.y}) m</h2><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div>${XB}</div>`;
+  h=`<div class="hd"><div><h2>Node at (${+p.x.toFixed(2)}, ${+p.y.toFixed(2)}) m</h2><span>${p.can?'Choose a support':'No support allowed here'}${p.fx||p.fy?` · load ${[p.fx?Math.abs(p.fx)+' kN '+(p.fx>0?'right':'left'):'',p.fy?Math.abs(p.fy)+' kN '+(p.fy<0?'down':'up'):''].filter(Boolean).join(', ')}`:''}</span></div>${XB}</div>`;
+  if(L.sandbox)h+='<div class="cols two"><div>';
   if(p.can)h+=`<div class="opts">${supsAt(p).map(s=>`<button data-sup="${s}" aria-pressed="${p.sup===s}">${supIcon(s)}${s[0].toUpperCase()+s.slice(1)}<small>${SUPC[s]?'+'+SUPC[s]:'free'}</small></button>`).join('')}</div><p class="ky">Roller holds vertical, pin holds both directions, fixed also holds rotation.<span class="kb"> Keys 1–4.</span></p>`;
+  if(L.sandbox)h+='</div><div>'+stepper('Load up or down','fy',p.fy,'kN',5,[['-1','down'],['1','up']])+stepper('Load sideways','fx',p.fx,'kN',5,[['-1','left'],['1','right']]);
+  if(L.sandbox)h+=`<div class="fld"><label>Position x (m)<input id="nx" type="number" step="1" value="${+p.x.toFixed(2)}"></label><label>Position y (m)<input id="ny" type="number" step="1" value="${+p.y.toFixed(2)}"></label></div></div><div>`;
   if(L.sandbox)h+=`<div class="hg"><button data-allow aria-pressed="${!!(p.allow??p.sup!=='free')}">Players may place a support here</button></div>`;
   if(L.sandbox&&(p.allow??p.sup!=='free'))h+=`<div class="hg" role="group" aria-label="Support types players may use here">${SUPS.slice(1).map(s=>`<button data-only="${s}" aria-pressed="${!p.only||p.only.includes(s)}">${s[0].toUpperCase()+s.slice(1)} allowed</button>`).join('')}</div>`;
-  if(L.sandbox)h+=`<div class="fld"><label>Fx (kN, + right)<input id="fx" type="number" step="5" value="${p.fx}"></label><label>Fy (kN, + up)<input id="fy" type="number" step="5" value="${p.fy}"></label></div>`;
+  if(L.sandbox)h+='</div></div>';
  }else if(sel&&sel.t==='m'&&m.members[sel.i]){
   const b=m.members[sel.i],A=m.nodes[b.a],B=m.nodes[b.b],Lm=Math.hypot(B.x-A.x,B.y-A.y);
   const el=res.els&&res.els.find(x=>x.i===sel.i);
@@ -1515,7 +1572,7 @@ function renderPop(){
   if(b.opt)h+=`<button data-sec="-1" aria-pressed="${b.sec<0}" class="${fits.has(-1)?'fit':''}">${secIcon(-1)}None<small>0 kg</small>${fits.has(-1)?FIT:''}</button>`;
   h+=SECS.map((s,i)=>`<button data-sec="${i}" aria-pressed="${b.sec===i}" class="${fits.has(i)?'fit':''}">${secIcon(i)}${s.n}<small>${Math.round(s.m*Lm)} kg</small>${fits.has(i)?FIT:''}</button>`).join('')+'</div>';
   h+=`<p class="ky">${fits.size?'A check mark means the whole structure passes with that choice. ':''}<span class="kb">Arrow keys step lighter or heavier.</span></p>`;
-  if(L.sandbox)h+=`<div class="fld"><label>Distributed load (kN/m, down)<input id="q" type="number" step="1" min="0" value="${b.q}"></label></div>`;
+  if(L.sandbox)h+=stepper('Distributed load, down','q',b.q,'kN/m',1,[]);
   h+='</div>';
   if(el)h+=`<div class="side eng"><div id="probe" class="probe"></div>`;
   if(el){const c=el.checks,mx=k=>Math.max(...el.pts.map(p=>Math.abs(p[k]))),nm=Math.max(...el.pts.map(p=>-p.N)),nt=Math.max(...el.pts.map(p=>p.N));
@@ -1526,6 +1583,8 @@ function renderPop(){
  }
  pop.innerHTML=h;if(h)whyOpen=false;renderDeck();renderProbe();
  const on=pop.querySelector('.opts [aria-pressed=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+ // an edit keeps the button just pressed under the finger
+ if(key&&key===popKey)$('deck').scrollTop=top;popKey=key;
  renderCoach();
 }
 // the deck under the drawing holds the editor or, when asked, the explanation; the drawing re-fits above it
@@ -1537,6 +1596,53 @@ let drag=false,skipClick=false;
 function projP(i,px,py){const P=lastPts[i];if(!P)return null;let bd=1e9,bp=null;
  for(let j=0;j<P.length-1;j++){const[x0,y0]=P[j],[x1,y1]=P[j+1],dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((px-x0)*dx+(py-y0)*dy)/l2)),d=Math.hypot(x0+u*dx-px,y0+u*dy-py);if(d<bd){bd=d;bp=(j+u)/(P.length-1)}}
  return bp}
+// ---------- drawing in the sandbox ----------
+// gest: the press under way, a line being drawn (from) or a node being moved (n, and was: the build before it); aim: the point it would use
+let gest=null,aim=null;
+const TAKEN='A node or member is in the way there';
+// the point a press means: a node, a spot on a member, or the nearest grid point, whichever is closest
+function snap(ev){const rc=svg.getBoundingClientRect(),m=md(),px=Math.max(0,Math.min(rc.width,ev.clientX-rc.left)),py=Math.max(0,Math.min(rc.height,ev.clientY-rc.top)),far=p=>Math.hypot(V.X(p.x)-px,V.Y(p.y)-py);
+ const cl=q=>Math.max(-XYMAX,Math.min(XYMAX,Math.round(q))),grid={x:cl(V.ix(px)),y:cl(V.iy(py))};
+ if(gest&&gest.n!=null)return grid;
+ const near=m.nodes.reduce((b,p)=>far(p)<far(b)?p:b,grid);if(near!==grid||nodeAt(m,grid.x,grid.y)>=0)return {x:near.x,y:near.y};
+ let on=null,d=Math.min(16,far(grid)+.5);
+ m.members.forEach((b,i)=>{const A=m.nodes[b.a],B=m.nodes[b.b],ax=V.X(A.x),ay=V.Y(A.y),dx=V.X(B.x)-ax,dy=V.Y(B.y)-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy))),e=Math.hypot(ax+t*dx-px,ay+t*dy-py);if(e<=d){d=e;on=splitPoint(m,i,t)}});
+ return on||grid}
+// makes the point, and the member from A if there is one; refused past the size limits
+function sketch(A,P){const m=structuredClone(md()),a=A?addNode(m,A.x,A.y):-1,p=addNode(m,P.x,P.y);if(A)join(m,a,p,SANDBOX_SEC);
+ if(m.nodes.length>NMAX||m.members.length>MMAX){toast(m.nodes.length>NMAX?`Up to ${NMAX} nodes`:`Up to ${MMAX} members`);return false}
+ if(JSON.stringify(m)!==JSON.stringify(md())){push();models[li]=m}
+ return true}
+function tapPoint(P){const m=md(),A=pend!=null?m.nodes[pend]:null;
+ if(A&&A.x===P.x&&A.y===P.y)pend=null;else if(sketch(A,P))pend=nodeAt(md(),P.x,P.y);
+ changed(false)}
+function dropGest(){if(gest&&gest.was&&gest.moved)models[li]=JSON.parse(gest.was);gest=null;aim=null}
+svg.addEventListener('pointerdown',ev=>{
+ if(!lv().sandbox||tool==='delete')return;
+ // a second finger means a pinch, not a line
+ if(gest){dropGest();changed(false);return}
+ if(ev.button||!ev.isPrimary)return;
+ const n=ev.target.dataset.n;
+ if(tool==='draw'){svg.setPointerCapture(ev.pointerId);aim=snap(ev);gest={from:aim,x:ev.clientX,y:ev.clientY};draw()}
+ else if(n!==undefined&&!multi&&!ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey)gest={n:+n,x:ev.clientX,y:ev.clientY};
+});
+svg.addEventListener('pointermove',ev=>{
+ if(!lv().sandbox||!gest&&(tool!=='draw'||ev.pointerType==='touch'))return;
+ if(gest&&!ev.buttons){dropGest();return}   // the release happened outside the drawing
+ if(gest&&!gest.on){if(Math.hypot(ev.clientX-gest.x,ev.clientY-gest.y)<8)return;gest.on=true;
+  if(gest.n!=null){svg.setPointerCapture(ev.pointerId);cancelAnimationFrame(anim);amp=1;gest.was=JSON.stringify(md())}}
+ const P=snap(ev);if(aim&&P.x===aim.x&&P.y===aim.y)return;aim=P;
+ if(gest&&gest.n!=null&&moveNode(md(),gest.n,P.x,P.y)){gest.moved=true;changed(false)}else draw();
+});
+svg.addEventListener('pointerup',ev=>{
+ if(!gest)return;const g=gest;gest=null;
+ if(g.n!=null){aim=null;if(!g.on)return;skipClick=true;const now=JSON.stringify(md()),p=md().nodes[g.n],P=snap(ev);if(now!==g.was)push(li,g.was);if(p.x!==P.x||p.y!==P.y)toast(TAKEN);changed();return}
+ aim=ev.pointerType==='touch'?null:aim;
+ if(g.on){const P=snap(ev);pend=null;if(P.x!==g.from.x||P.y!==g.from.y)sketch(g.from,P);changed(false)}else tapPoint(g.from);
+});
+svg.addEventListener('pointercancel',()=>{if(gest){dropGest();changed(false)}});
+svg.addEventListener('pointerleave',()=>{if(aim&&!gest){aim=null;draw()}});
+
 svg.addEventListener('pointerdown',ev=>{
  skipClick=false;const t=ev.target;if(lv().sandbox&&tool!=='select')return;if(t.dataset.m===undefined)return;
  const i=+t.dataset.m;skipClick=true;
@@ -1551,29 +1657,19 @@ let returnFocus=null;
 svg.addEventListener('keydown',ev=>{
  const t=ev.target;if(!(ev.key==='Enter'||ev.key===' ')||!t.classList||!t.classList.contains('hit'))return;
  ev.preventDefault();returnFocus=t.dataset.n!=null?`circle.hit[data-n="${t.dataset.n}"]`:`line.hit[data-m="${t.dataset.m}"]`;
+ if(lv().sandbox&&tool!=='select'){const n=t.dataset.n!=null?+t.dataset.n:null,mi=n===null?+t.dataset.m:null;
+  if(tool==='delete')remove(n,mi);else tapPoint(n!==null?{x:md().nodes[n].x,y:md().nodes[n].y}:splitPoint(md(),mi,.5));
+  const f=svg.querySelector(tool==='draw'&&pend!=null?`circle.hit[data-n="${pend}"]`:returnFocus)||svg.querySelector('.hit');if(f)f.focus();return}
  if(t.dataset.n!=null)pick('n',+t.dataset.n,ev);else pick('m',+t.dataset.m,ev,ev.shiftKey?null:0.5);
  renderPop();draw();const f=pop.querySelector('.opts button[aria-pressed=true]')||pop.querySelector('.opts button,button');if(f)f.focus();
 });
+function remove(n,mi){const m=md();if(n===null&&mi===null)return;push();
+ if(n===null)m.members.splice(mi,1);else{m.members=m.members.filter(b=>b.a!==n&&b.b!==n).map(b=>({...b,a:b.a>n?b.a-1:b.a,b:b.b>n?b.b-1:b.b}));m.nodes.splice(n,1)}
+ sel=null;changed()}
 svg.addEventListener('click',ev=>{
  if(skipClick){skipClick=false;return}
  const t=ev.target,m=md(),L=lv(),n=t.dataset.n!==undefined?+t.dataset.n:null,mi=t.dataset.m!==undefined?+t.dataset.m:null;
- if(L.sandbox&&tool!=='select'){
-  if(tool==='node'&&n===null&&mi===null){const rc=svg.getBoundingClientRect();
-   const x=Math.round(V.ix(ev.clientX-rc.left)),y=Math.round(V.iy(ev.clientY-rc.top));
-   if(m.nodes.length>=NMAX){toast(`Up to ${NMAX} nodes`);return}if(Math.abs(x)>XYMAX||Math.abs(y)>XYMAX)return;
-   if(!m.nodes.some(p=>p.x===x&&p.y===y)){push();m.nodes.push({x,y,can:1,fx:0,fy:0,sup:'free'});changed(false)}return}
-  if(tool==='member'&&n!==null){
-   if(pend===null||pend===n){pend=n;draw();return}
-   if(m.members.length>=MMAX)toast(`Up to ${MMAX} members`);
-   else if(!m.members.some(b=>(b.a===pend&&b.b===n)||(b.a===n&&b.b===pend))){push();m.members.push({a:pend,b:n,q:0,opt:0,sec:SANDBOX_SEC})}
-   pend=n;changed();return}
-  if(tool==='member'){pend=null;draw();return}
-  if(tool==='delete'){
-   if(mi!==null){push();m.members.splice(mi,1);sel=null;changed();return}
-   if(n!==null){push();m.members=m.members.filter(b=>b.a!==n&&b.b!==n).map(b=>({...b,a:b.a>n?b.a-1:b.a,b:b.b>n?b.b-1:b.b}));m.nodes.splice(n,1);sel=null;changed();return}
-  }
-  return;
- }
+ if(L.sandbox&&tool!=='select'){if(tool==='delete')remove(n,mi);return}
  if(n!==null)pick('n',n,ev);else if(mi!==null)pick('m',mi,ev);else if(!multi)sel=null;
  renderPop();draw();
 });
@@ -1582,11 +1678,18 @@ function setMode(m){mode=m;store.set('mode',m);document.body.dataset.mode=m;
  if(!eng()){vw.dia='';vw.rxn=false;ci=null;$('vRxn').setAttribute('aria-pressed',false);$('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',false))}
  changed(false)}
 $('mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
+// sets a load by its size; the direction stays, and a load that had none points down or right
+function setLoad(id,size,dir){const m=md(),it=id==='q'?m.members[sel.i]:m.nodes[sel.i],top=id==='q'?QMAX:FMAX,s=dir||Math.sign(it[id])||(id==='fy'?-1:1);
+ const v=Math.min(top,Math.max(0,size))*s||0;if(v===it[id])return;push();it[id]=v;changed()}
 pop.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const m=md();
  if(b.dataset.close!==undefined){sel=null;renderPop();draw();return}
  if(b.dataset.ck!==undefined){const hd=pop.querySelector('.hd div');$('ckT').textContent=hd.querySelector('h2').textContent;$('ckS').textContent=hd.querySelector('span').textContent;$('ckB').innerHTML=ckHtml;$('ckDlg').showModal();$('ckDlg').scrollTop=0;return}
  if(!sel)return;const ids=selIds();
+ const [,id,n]=/^(fx|fy|q)(-?\d+)$/.exec(b.dataset.dir||b.dataset.by||'')||[];
+ if(id){const was=(id==='q'?m.members:m.nodes)[sel.i][id],how=b.dataset.dir?'dir':'by',val=b.dataset[how];
+  if(how==='by')setLoad(id,Math.abs(was)+ +n);else setLoad(id,was*n>0?0:Math.abs(was)||10,+n);
+  const f=pop.querySelector(`[data-${how}="${val}"]`);if(f)f.focus({preventScroll:true});return}
  if(b.dataset.sup){push();ids.forEach(i=>{const p=m.nodes[i];if(p&&supsAt(p).includes(b.dataset.sup))p.sup=b.dataset.sup});changed()}
  if(b.dataset.only){const p=m.nodes[sel.i],cur=p.only||SUPS.slice(1),s=b.dataset.only,nx=SUPS.slice(1).filter(x=>x===s?!cur.includes(x):cur.includes(x));
   if(!nx.length){toast('Leave at least one support type, or switch off "Players may place a support here"');return}push();if(nx.length===3)delete p.only;else p.only=nx;changed()}
@@ -1596,8 +1699,12 @@ pop.addEventListener('click',ev=>{
  if(b.dataset.sec!==undefined){push();const v=+b.dataset.sec;ids.forEach(i=>{const mm=m.members[i];if(mm&&(v>=0||mm.opt))mm.sec=v});changed()}
 });
 pop.addEventListener('change',ev=>{
- const t=ev.target,m=md();if(!sel)return;const v=parseFloat(t.value)||0,cl=(lo,hi)=>Math.min(hi,Math.max(lo,v));
- push();if(t.id==='fx')m.nodes[sel.i].fx=cl(-FMAX,FMAX);if(t.id==='fy')m.nodes[sel.i].fy=cl(-FMAX,FMAX);if(t.id==='q')m.members[sel.i].q=cl(0,QMAX);changed();
+ const t=ev.target,m=md();if(!sel)return;const v=parseFloat(t.value);
+ if(t.id==='nx'||t.id==='ny'){const p=m.nodes[sel.i],was=JSON.stringify(m),to=Number.isFinite(v)?Math.min(XYMAX,Math.max(-XYMAX,v)):p[t.id[1]];
+  if(!moveNode(m,sel.i,t.id==='nx'?to:p.x,t.id==='ny'?to:p.y))toast(TAKEN);else if(was!==JSON.stringify(m)){push(li,was);changed();return}
+  renderPop();return}
+ // a minus sign typed in front still turns the load around
+ const now=(t.id==='q'?m.members:m.nodes)[sel.i][t.id];setLoad(t.id,t.id==='q'?v||0:Math.abs(v||0),v<0&&t.id!=='q'?-(Math.sign(now)||(t.id==='fy'?-1:1)):0);renderPop();
 });
 $('ideaB').addEventListener('click',()=>{const o=$('ideaB').getAttribute('aria-expanded')!=='true';$('ideaB').setAttribute('aria-expanded',o);$('lvConcept').hidden=!o});
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(b)goLevel(+b.dataset.l)});
@@ -1629,7 +1736,7 @@ $('tourB').addEventListener('click',()=>{const i=LV.findIndex(l=>l.tut);push(i);
 $('skip').addEventListener('click',ev=>{ev.preventDefault();const f=svg.querySelector('line.hit,circle.hit');if(f)f.focus()});
 $('showMe').addEventListener('click',()=>{const t=showTarget;if(!t)return;ci=t.c;res=env.cases[caseIdx()];sel={t:'m',i:t.i,p:t.p,many:null};renderCases();renderPop();draw();
  const f=svg.querySelector(`line.hit[data-m="${t.i}"]`);if(f)f.focus({preventScroll:true})});
-$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;sel=null;renderPop();renderTools();draw()});
+$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.sw!==undefined){push();md().sw=md().sw?0:1;renderTools();changed();return}tool=b.dataset.tool;pend=null;aim=null;sel=null;renderPop();renderTools();draw()});
 ['def','rxn'].forEach(k=>{const b=$('v'+k[0].toUpperCase()+k.slice(1));b.addEventListener('click',()=>{vw[k]=!vw[k];b.setAttribute('aria-pressed',vw[k]);draw()})});
 $('dia').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;vw.dia=vw.dia===b.dataset.d?'':b.dataset.d;
  $('dia').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===vw.dia));draw()});
@@ -1640,12 +1747,14 @@ function redo(){const f=fut[li];if(!f.length){toast('Nothing to redo');return}hi
 $('cases').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;
  ci=b.dataset.c==='auto'?null:+b.dataset.c;res=env.cases[caseIdx()];renderCases();renderPop();cancelAnimationFrame(anim);amp=1;draw()});
 $('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);
-// the sandbox resets to an empty grid with the Node tool in hand, since there is nothing yet to select
-$('reset').addEventListener('click',()=>{const L=lv(),m=build(L);push();if(L.sandbox){m.nodes=[];m.members=[];tool='node'}models[li]=m;sel=null;pend=null;changed();toast(`${L.sandbox?'Sandbox cleared':'Level reset'} (Undo restores it)`)});
+// the sandbox resets to an empty grid with the Draw tool in hand, since there is nothing yet to select
+$('reset').addEventListener('click',()=>{const L=lv(),m=build(L);push();if(L.sandbox){m.nodes=[];m.members=[];tool='draw'}models[li]=m;sel=null;pend=null;changed();toast(`${L.sandbox?'Sandbox cleared':'Level reset'} (Undo restores it)`)});
 addEventListener('keydown',e=>{
  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
  // an open dialog has the keys: arrows scroll it and Esc closes only it
  if(document.querySelector('dialog[open]'))return;
+ // mid-drag the keys wait; Esc drops the drag
+ if(gest&&(gest.on||gest.from)){e.preventDefault();if(e.key==='Escape'){dropGest();changed(false)}return}
  const m=md();
  const k=e.key.toLowerCase(),r=(k==='z'&&e.shiftKey)||(k==='y'&&e.ctrlKey);// Cmd+Y stays the browser's History on Mac
  if((e.ctrlKey||e.metaKey)&&(k==='z'||r)){e.preventDefault();r?redo():undo();return}
@@ -1761,7 +1870,7 @@ const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(svg);   
 ({pass:wasPass,st:wasSt}=grade(analyse(md()),lv()));
 
 document.body.dataset.mode=mode;$('mode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-renderTools();changed();openHash();
+tool=firstTool();renderTools();changed();openHash();
 
 }
 </script>

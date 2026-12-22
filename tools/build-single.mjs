@@ -6,7 +6,7 @@ const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const strip = s => s
   .replace(/^import[^;]*;\s*$/gm, '')
   .replace(/^export\s+(const|function|let)/gm, '$1');
-const core = strip(read('src/core.js')) + '\n' + strip(read('src/best-designs.js'));
+const core = strip(read('src/core.js')) + '\n' + strip(read('src/best-designs.js')) + '\n' + strip(read('src/sketch.js'));
 const app = strip(read('src/app.js'))
   .replace(/\bboard\.[a-z]+\([^;]*?\);/gi, '');   // \b: don't touch clipboard.writeText           // no scoreboard offline
 let html = read('index.html')
