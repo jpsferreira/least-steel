@@ -68,7 +68,7 @@ In `worker/wrangler.toml`, set `ALLOWED_ORIGINS` to your site, for example `"htt
 npm run deploy:worker                     # prints https://beam-lab-scores.YOUR-NAME.workers.dev
 ```
 
-Put that address in `src/config.js` as `API`, commit and push. The scoreboard appears at the bottom of the Levels list.
+Put that address in `src/config.js` as `API`, and a public email or web address for privacy requests as `CONTACT` (the tests fail if `API` is set without it). Commit and push. The scoreboard appears at the bottom of the Levels list.
 
 To redeploy the Worker automatically on push, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the *Deploy scoreboard Worker* workflow uses them; without them it skips the deploy).
 
@@ -79,6 +79,7 @@ To redeploy the Worker automatically on push, add the repository secrets `CLOUDF
 - Each player keeps only their best per level; ties go to whoever got there first.
 - Players are identified by a random key kept in their browser; the server stores only its hash. Names are checked for length, characters and a short blocklist (extend it in `worker/src/index.js`).
 - Submissions are limited to 30 per minute per IP (hashed with your `SALT`).
+- Players can delete their entry from the privacy note under the scoreboard (`DELETE /api/me`). A scheduled job clears hashed IP addresses every 10 minutes. If you change what the Worker stores, change the note in `index.html` too.
 - Overall ranking: for each level, 1000 × (best cost anyone has posted ÷ your cost), summed.
 
 What it can't stop: people copying each other's designs. That's normal for puzzle leaderboards.

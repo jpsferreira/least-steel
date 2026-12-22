@@ -12,5 +12,9 @@ database_name = "beamlab"
 # Replace with the id printed by: npx wrangler d1 create beamlab
 database_id = "00000000-0000-0000-0000-000000000000"
 
-# Optional: set a private salt for hashing IP addresses
+# Clears hashed IP addresses (see scheduled() in src/index.js)
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Required before going live: a private salt, without which hashed IP addresses can be guessed
 #   npx wrangler secret put SALT

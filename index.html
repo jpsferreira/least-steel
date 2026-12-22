@@ -277,6 +277,7 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 #rows .r{color:var(--mut)}#rows li.you .r{color:inherit}
 #bmsg{font-size:13px;color:var(--mut);margin-top:8px}
 #nameF{display:flex;gap:6px;align-items:end;margin-top:10px;max-width:420px}
+#priv{margin-top:12px;max-width:65ch}#priv p{margin:0 0 8px}#contact{overflow-wrap:anywhere}#forgetS{margin-top:8px}
 #nameF label{flex:1;font-size:13px;color:var(--mut)}
 #nameF input{display:block;width:100%;font-size:16px;padding:7px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);margin-top:2px}
 
@@ -453,6 +454,12 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
 <ol id="rows"></ol>
 <p id="bmsg"></p>
 <form id="nameF"><label>Your name on the board<input id="nick" maxlength="16" autocomplete="nickname" placeholder="2–16 characters"></label><button>Save</button></form>
+<details class="foot" id="priv"><summary>Privacy, and deleting your entry</summary>
+<p>The scoreboard is optional. Once you save a name, each design that beats your posted best is sent automatically. Your name, cost and rank are public.</p>
+<p>Your name, your best designs, their costs and when you posted them are kept until you delete them. A random key in this browser identifies you; the server keeps only a scrambled form of it. To limit spam, it also keeps a scrambled form of your IP address, for up to half an hour.</p>
+<p>Cloudflare runs the scoreboard and handles your IP address to do so. Its database backups can hold deleted entries for up to 30 days.</p>
+<p>If you clear this browser’s data, you lose the key and can’t delete your entry here. Write to <span id="contact"></span> instead.</p>
+<button id="forget">Delete my scoreboard entry</button><p id="forgetS" role="status"></p></details>
 </div>
 </div>
 </dialog>

@@ -1,5 +1,5 @@
 // Scoreboard client. Sends designs (not scores) to the Worker, which re-checks them.
-import {API} from './config.js';
+import {API, CONTACT} from './config.js';
 import {designOf} from './core.js';
 
 const $ = id => document.getElementById(id);
@@ -11,14 +11,15 @@ const store = {
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 export const online = !!API;
+const newKey = () => crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
 let key = store.get('key');
-if (!key) { key = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); store.set('key', key); }
+if (!key) { key = newKey(); store.set('key', key); }
 let name = store.get('name') || '';
-let tab = 'level', level = null, last = null, timer = 0, toast = () => {}, seq = 0;
+let tab = 'level', level = null, last = null, timer = 0, toast = () => {}, seq = 0, posting = null;
 
-async function call(path, body) {
+async function call(path, body, method = body ? 'POST' : 'GET') {
   const r = await fetch(API.replace(/\/$/, '') + path, {
-    method: body ? 'POST' : 'GET',
+    method,
     headers: {'X-Player-Key': key, ...(body ? {'Content-Type': 'application/json'} : {})},
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -68,7 +69,18 @@ export function changed(L, g, md, res) {
   if (posted != null && res.cost >= posted) return;
   if (!name) { msg('Add a name below to post this design.'); return; }
   const snap = JSON.parse(JSON.stringify(md)), cost = res.cost;
-  timer = setTimeout(() => post(L, snap, cost), 1200);
+  timer = setTimeout(() => { posting = post(L, snap, cost); }, 1200);
+}
+
+// Deletes this player on the server, then everything here that ties the browser to them.
+async function forget() {
+  clearTimeout(timer);
+  await posting;   // a post still on its way would bring the entry back
+  await call('/api/me', null, 'DELETE');
+  name = ''; store.set('name', ''); $('nick').value = '';
+  Object.keys(localStorage).filter(k => k.startsWith('beamlab:sub:')).forEach(k => localStorage.removeItem(k));
+  key = newKey(); store.set('key', key);
+  refresh();
 }
 
 export function show(L) { level = L; last = null; if (online) refresh(); }
@@ -83,6 +95,15 @@ export function init(opts) {
     tab = b.dataset.b;
     $('board').querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', x === b));
     refresh();
+  });
+  $('contact').textContent = CONTACT;
+  $('forget').addEventListener('click', async () => {
+    const b = $('forget'), say = t => { $('forgetS').textContent = t; };
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; say('This removes your name and all your posted scores. Stars on this device stay.'); return; }
+    b.disabled = true;
+    try { await forget(); say('Your entry is deleted. To post again, save a name.'); }
+    catch (e) { say(`Nothing was deleted: ${e.message}. Try again.`); }
+    b.disabled = false; delete b.dataset.sure; b.textContent = 'Delete my scoreboard entry';
   });
   $('nameF').addEventListener('submit', ev => {
     ev.preventDefault();

@@ -311,9 +311,10 @@ The scoreboard needs a small server. Cloudflare's free plan is enough. You need 
    npx wrangler deploy
    ```
    It prints an address like `https://beam-lab-scores.YOUR-NAME.workers.dev`. Open that address followed by `/api/health` in a browser; you should see `{"ok":true,...}`.
-8. **Connect the game to it.** In `src/config.js`, set:
+8. **Connect the game to it.** In `src/config.js`, set the server address, and an email or web address where players can ask about their data. The contact is public, and the tests fail without it:
    ```js
    export const API = 'https://beam-lab-scores.YOUR-NAME.workers.dev';
+   export const CONTACT = 'you@example.com';
    ```
    Commit and push. Once the site updates, a **Scoreboard** section appears at the bottom of the **Levels** list.
 
@@ -330,6 +331,12 @@ After that, the server redeploys whenever `src/core.js` or `worker/` changes. Un
 - **This level** ranks the lowest cost; ties go to whoever got there first. **Overall** gives each level 1000 × (best cost anyone posted ÷ your cost), added up.
 - The game sends the design, not the score. The server re-runs the solver and rejects anything that doesn't pass or that the level doesn't allow. Players can't type in a fake score.
 - Each player is tied to a random key saved in their browser. On a different browser or device they start a new entry.
+- **Privacy, and deleting your entry**, under the name box, says what is stored and has a button that deletes the player's name and scores.
+- If someone lost their key and writes to you, first check the entry is theirs (names aren't unique). Then, in the `worker` folder, find the player id and delete the scores before the player:
+  ```sh
+  npx wrangler d1 execute beamlab --remote --command "SELECT p.player, p.name, s.level, s.cost FROM players p JOIN scores s USING(player) WHERE p.name='NAME'"
+  npx wrangler d1 execute beamlab --remote --command "DELETE FROM scores WHERE player='ID'; DELETE FROM players WHERE player='ID'"
+  ```
 
 ## 7. Change or add levels
 

@@ -21,7 +21,7 @@ function cors(env, req) {
   const o = allow.includes('*') ? '*' : allow.includes(origin) ? origin : allow[0];
   return {
     'Access-Control-Allow-Origin': o,
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type,X-Player-Key',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
@@ -42,7 +42,6 @@ async function rateLimited(env, req) {
   const row = await env.DB.prepare(
     'INSERT INTO hits(ip,minute,n) VALUES(?,?,1) ON CONFLICT(ip,minute) DO UPDATE SET n=n+1 RETURNING n'
   ).bind(ip, minute).first();
-  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM hits WHERE minute<?').bind(minute - 5).run();
   return row.n > PER_MINUTE;
 }
 
@@ -119,7 +118,22 @@ async function submit(env, req, h) {
   return json(h, {ok: true, cost: r.cost, stars: g.st, ...board});
 }
 
+async function forget(env, req, h) {
+  const me = await playerId(req);
+  if (!me) return json(h, {error: 'missing player key'}, 400);
+  // scores first: they reference the player
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM scores WHERE player=?').bind(me),
+    env.DB.prepare('DELETE FROM players WHERE player=?').bind(me),
+  ]);
+  return json(h, {ok: true});
+}
+
 export default {
+  // the privacy note promises hashed addresses go within half an hour, even when nobody is playing
+  async scheduled(event, env) {
+    await env.DB.prepare('DELETE FROM hits WHERE minute<?').bind(Math.floor(now() / 60000) - 5).run();
+  },
   async fetch(req, env) {
     const h = cors(env, req);
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: h});
@@ -127,6 +141,7 @@ export default {
     const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get('limit')) || 10));
     try {
       if (req.method === 'POST' && p === '/api/submit') return await submit(env, req, h);
+      if (req.method === 'DELETE' && p === '/api/me') return await forget(env, req, h);
       let m;
       if (req.method === 'GET' && (m = p.match(/^\/api\/levels\/([a-z0-9-]+)$/))) {
         const L = LEVELS[m[1]];
