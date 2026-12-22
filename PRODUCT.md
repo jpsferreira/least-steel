@@ -13,7 +13,7 @@ The general public, in English. People play in four situations, all confirmed:
 - **A few minutes on a phone:** one level at a time, by touch.
 - **A sit-down session at a desk:** longer play with mouse and keyboard, Engineer view and Show working open, or the sandbox.
 - **A class or course:** a teacher shares levels or custom levels by link. Students compare designs and read the working.
-- **Engineers playing for fun:** people who know Eurocode 3 and enjoy optimising. They want the numbers and, later, a scoreboard.
+- **Engineers playing for fun:** people who know Eurocode 3 and enjoy optimising. They want the numbers and a scoreboard.
 
 Casual view is the default. Engineer view is for anyone who wants the numbers.
 
@@ -32,7 +32,7 @@ The structure is analysed the way an engineer would analyse it, and checked agai
 - In a browser, on phone and desktop, by touch or by mouse and keyboard. Dark mode follows the system.
 - Online on GitHub Pages once published. Offline as one file, `play.html`, which opens by double-click.
 - No account. Progress, sandbox builds and custom levels stay in the browser. **Share link** and **Export or import** (JSON) move designs and custom levels between people and devices. That is also how a class shares levels.
-- A scoreboard is planned, not deployed: a Cloudflare Worker re-runs the solver on each submitted design.
+- An optional online scoreboard: a Cloudflare Worker re-runs the solver on each submitted design.
 
 ## Capabilities and Constraints
 
@@ -53,8 +53,7 @@ The structure is analysed the way an engineer would analyse it, and checked agai
   - The solver and levels in `src/core.js` are shared with the scoreboard Worker.
   - English only. MIT licence.
 - **Open decisions:**
-  - **Publishing.** Named Least Steel on 2026-12-22; not online yet. The fonts are already self-hosted (GDPR).
-  - **Scoreboard.** It comes after publishing.
+  - **Publishing.** Named Least Steel and put online on 2026-12-22. The fonts are already self-hosted (GDPR).
 
 ## Brand Commitments
 

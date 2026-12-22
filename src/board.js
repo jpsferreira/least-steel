@@ -96,7 +96,7 @@ export function init(opts) {
     $('board').querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', x === b));
     refresh();
   });
-  $('contact').textContent = CONTACT;
+  $('contact').href = CONTACT;
   $('forget').addEventListener('click', async () => {
     const b = $('forget'), say = t => { $('forgetS').textContent = t; };
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; say('This removes your name and all your posted scores. Stars on this device stay.'); return; }

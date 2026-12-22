@@ -10,8 +10,8 @@ Read `tasks/lessons.md` before changing the solver or the levels.
   1. run `npm run tune -- --write` (star targets plus `src/best-designs.js`);
   2. run `node --test`;
   3. diff the star targets against `main`.
-- **Level `v`:** bump it only once the scoreboard is live. It has never been deployed.
+- **Level `v`:** the scoreboard is live, so bump it whenever a level's geometry, loads, limit or star targets change.
 - **Long lines:** `src/app.js` and `src/core.js` have lines of 300–700 chars. Find things with `grep -n`, and read a slice with `cut -c`.
-- **Remote:** there is none on purpose. The game is named (Least Steel) but not published. To publish: create a public repo, set Pages to "GitHub Actions" *before* the first push. Pushing needs the user's go-ahead.
+- **Remote:** `jpsferreira/least-steel`, public. Every push to `main` republishes the site, so pushing needs the user's go-ahead. The scoreboard Worker is deployed by hand: `npm run deploy:worker`.
 - **`beamlab`** was the working title. It stays in storage keys and data types, so saved progress and designs keep opening.
 - **Tests:** a new check gets a hand-calculation test in `test/core.test.js`. Watch it fail before you fix.

@@ -68,7 +68,7 @@ In `worker/wrangler.toml`, set `ALLOWED_ORIGINS` to your site, for example `"htt
 npm run deploy:worker                     # prints https://least-steel-scores.YOUR-NAME.workers.dev
 ```
 
-Put that address in `src/config.js` as `API`, and a public email or web address for privacy requests as `CONTACT` (the tests fail if `API` is set without it). Commit and push. The scoreboard appears at the bottom of the Levels list.
+Put that address in `src/config.js` as `API`, and your repository's issues page, for privacy requests, as `CONTACT` (the tests fail if `API` is set without it). Commit and push. The scoreboard appears at the bottom of the Levels list.
 
 To redeploy the Worker automatically on push, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the *Deploy scoreboard Worker* workflow uses them; without them it skips the deploy).
 

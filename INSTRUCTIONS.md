@@ -311,10 +311,10 @@ The scoreboard needs a small server. Cloudflare's free plan is enough. You need 
    npx wrangler deploy
    ```
    It prints an address like `https://least-steel-scores.YOUR-NAME.workers.dev`. Open that address followed by `/api/health` in a browser; you should see `{"ok":true,...}`.
-8. **Connect the game to it.** In `src/config.js`, set the server address, and an email or web address where players can ask about their data. The contact is public, and the tests fail without it:
+8. **Connect the game to it.** In `src/config.js`, set the server address, and your repository's issues page, where players can ask about their data. That page is public, and the tests fail without it:
    ```js
    export const API = 'https://least-steel-scores.YOUR-NAME.workers.dev';
-   export const CONTACT = 'you@example.com';
+   export const CONTACT = 'https://github.com/YOUR-USER/least-steel/issues';
    ```
    Commit and push. Once the site updates, a **Scoreboard** section appears at the bottom of the **Levels** list.
 
