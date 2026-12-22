@@ -332,8 +332,9 @@ dialog::backdrop{background:rgb(0 0 0/.42)}
  #lvDlg .in{padding:16px 16px 28px}
 }
 /* a phone on its side: title, tools and controls share one bar; one slim tray row; the deck sits beside the drawing */
-/* the name keeps one line on the narrowest phones; its mark gives way */
+/* the name keeps one line down to 346 px, where its mark gives way; below that it wraps */
 @media(max-width:375px){.run svg{display:none}}
+@media(max-width:345px){.run b{white-space:normal;line-height:1.15}}
 @media (orientation:landscape) and (max-height:500px){
  .app{grid-template:"ttl tools ctl" auto "cv cv deck" minmax(0,1fr) "tray tray tray" auto/auto minmax(0,1fr) auto}
  .app:has(#deck[hidden]){grid-template-areas:"ttl tools ctl" "cv cv cv" "tray tray tray"}
