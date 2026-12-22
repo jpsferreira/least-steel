@@ -172,7 +172,7 @@ function renderPanel(g){
 function renderHud(g,nb){const cl=$('costL'),was=cl.classList.contains('nb');cl.textContent=nb?'New best':'Cost';cl.classList.toggle('nb',nb);if(nb&&!was&&!reduce.matches)replay(cl,'fresh');const n=LV[li+1],b=$('hNext');b.hidden=!n;b.classList.toggle('solved',g.pass);if(n)b.innerHTML=`<small>Next puzzle${ARROW}</small><b>${n.sandbox?'':puzzleNo(li+1)+' '}${esc(n.name)}</b>`}
 function renderTools(){
  const sbx=lv().sandbox;
- $('tools').innerHTML=sbx?`<span class="dseg" role="group" aria-label="Tool"><span class="dl">Tool</span>${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span> <button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
+ $('tools').innerHTML=sbx?`<span class="gr"><span class="dl">Tool</span><span class="dseg" role="group" aria-label="Tool">${['select','node','member','delete'].map(t=>`<button data-tool="${t}" aria-pressed="${tool===t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span></span><button class="tog" data-sw aria-pressed="${!!md().sw}">Self-weight</button>`:'';
  const L=lv(),cb=$('vCmp'),can=!sbx&&!L.tut&&refOf(L);
  const ok=can&&(best[L.id]||0)>=3;cb.hidden=!ok;if(!ok)vw.cmp=false;cb.setAttribute('aria-pressed',!!vw.cmp);
  $('makeBtn').hidden=!sbx;$('pickG').hidden=sbx&&tool!=='select';$('vMulti').setAttribute('aria-pressed',multi);$('selB').classList.toggle('on',multi);

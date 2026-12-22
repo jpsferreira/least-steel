@@ -1,5 +1,9 @@
 # Lessons (newest first)
 
+## 2026-12-22: a toolbar change must be checked in the sandbox too
+- **What happened:** I moved the captions out of the button groups in `index.html` and dropped the old caption style. The sandbox's Tool group is built in `renderTools()` in `app.js`, so it kept the old markup and showed an unstyled "Tool" on the live site. My checks only opened puzzles.
+- **Rule:** before removing or changing a class, `grep` for it in `src/app.js` as well as `index.html`. Browser checks of the tool row must open the sandbox, in both views and with a tool other than Select.
+
 ## 2026-12-22: text for players says what happens to them, not how it is built
 - **What happened:** the privacy note named the hosting provider and described the random key and the scrambled IP address. The user found it too revealing.
 - **Rule:** in anything players read, name no provider and no mechanism. Keep what they need: what is public, what is kept, for how long, who else handles it (by kind: "a hosting company"), and how to delete it. Technical detail belongs in README and INSTRUCTIONS.
